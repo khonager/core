@@ -466,7 +466,50 @@ class _DetailsScreenState extends State<DetailsScreen> {
     );
   }
 
-  Future<void> chooseVersion(List<Release> releases, Release current) async {
+  ({
+    List<Release> releases,
+    Map<Release, List<Map<String, dynamic>>> downloads,
+    Iterable<Release> compatible,
+    Release? defaultRelease,
+    Release? selectedRelease,
+  })
+  releaseChoices(bool development) {
+    final releases = lib.states[p.id]!.releases
+        .where((release) => release.dev == development)
+        .toList();
+    final downloads = <Release, List<Map<String, dynamic>>>{};
+    for (final release in releases) {
+      final assets = lib.downloadApks(release);
+      if (assets.isNotEmpty) downloads[release] = assets;
+    }
+    final compatible = lib.device.android && p.packageId != null
+        ? lib.compatibleReleases(p, development).toSet()
+        : downloads.keys;
+    final rememberedTag = lib.lastSelectedReleaseTag(p, development);
+    final defaultRelease =
+        compatible.firstOrNull ??
+        downloads.keys
+            .where((release) => release.tag == rememberedTag)
+            .firstOrNull ??
+        downloads.keys.firstOrNull ??
+        releases.firstOrNull;
+    final selectedTag = selectedReleaseTags[development];
+    final selectedRelease =
+        downloads.keys
+            .where((release) => release.tag == selectedTag)
+            .firstOrNull ??
+        defaultRelease;
+    return (
+      releases: releases,
+      downloads: downloads,
+      compatible: compatible,
+      defaultRelease: defaultRelease,
+      selectedRelease: selectedRelease,
+    );
+  }
+
+  Future<void> chooseVersion() async {
+    final development = dev;
     final choice = await showModalBottomSheet<Release>(
       context: context,
       isScrollControlled: true,
@@ -482,23 +525,36 @@ class _DetailsScreenState extends State<DetailsScreen> {
               ),
               const SizedBox(height: 8),
               Expanded(
-                child: ListView.builder(
-                  itemCount: releases.length,
-                  itemBuilder: (context, index) {
-                    final release = releases[index];
-                    final selected = release.tag == current.tag;
-                    return ListTile(
-                      title: Text(release.versionLabel),
-                      subtitle: Text(
-                        MaterialLocalizations.of(
-                          context,
-                        ).formatMediumDate(release.date.toLocal()),
-                      ),
-                      selected: selected,
-                      trailing: selected
-                          ? const Icon(Icons.check_rounded)
-                          : null,
-                      onTap: () => Navigator.pop(context, release),
+                child: ListenableBuilder(
+                  listenable: lib,
+                  builder: (context, _) {
+                    final choices = releaseChoices(development);
+                    final releases = choices.downloads.keys.toList();
+                    if (releases.isEmpty) {
+                      return const Center(
+                        child: Text('No downloadable versions available.'),
+                      );
+                    }
+                    return ListView.builder(
+                      itemCount: releases.length,
+                      itemBuilder: (context, index) {
+                        final release = releases[index];
+                        final selected =
+                            release.tag == choices.selectedRelease?.tag;
+                        return ListTile(
+                          title: Text(release.versionLabel),
+                          subtitle: Text(
+                            MaterialLocalizations.of(
+                              context,
+                            ).formatMediumDate(release.date.toLocal()),
+                          ),
+                          selected: selected,
+                          trailing: selected
+                              ? const Icon(Icons.check_rounded)
+                              : null,
+                          onTap: () => Navigator.pop(context, release),
+                        );
+                      },
                     );
                   },
                 ),
@@ -579,10 +635,27 @@ class _DetailsScreenState extends State<DetailsScreen> {
     });
   }
 
+  String commitSubtitle(
+    BuildContext context,
+    ProjectCommit commit,
+    DateTime now,
+  ) {
+    final date = commit.date.toLocal();
+    final age = now.difference(date);
+    final localizations = MaterialLocalizations.of(context);
+    final dateLabel = localizations.formatMediumDate(date);
+    if (age.isNegative || age >= const Duration(hours: 24)) {
+      return '$dateLabel · ${commit.sha}';
+    }
+    final timeLabel = TimeOfDay.fromDateTime(date).format(context);
+    return '$dateLabel · $timeLabel · ${commit.sha}';
+  }
+
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: lib,
     builder: (context, _) {
+      final now = DateTime.now();
       final s = lib.states[p.id]!;
       final packageId = dev ? p.devPackageId ?? p.packageId : p.packageId;
       final installed = lib.installed[packageId];
@@ -594,30 +667,20 @@ class _DetailsScreenState extends State<DetailsScreen> {
       final transferTag = transferActive
           ? (transfer?['releaseTag'] as String?)
           : null;
-      final releases = s.releases.where((r) => r.dev == dev).toList();
-      final downloads = <Release, List<Map<String, dynamic>>>{};
-      for (final release in releases) {
-        final assets = lib.downloadApks(release);
-        if (assets.isNotEmpty) downloads[release] = assets;
-      }
-      final selectedTag = selectedReleaseTags[dev];
+      final (
+        :releases,
+        :downloads,
+        :compatible,
+        :defaultRelease,
+        :selectedRelease,
+      ) = releaseChoices(
+        dev,
+      );
       final androidApp = lib.device.android && p.packageId != null;
-      final compatible = androidApp
-          ? lib.compatibleReleases(p, dev).toSet()
-          : downloads.keys;
-      final rememberedTag = lib.lastSelectedReleaseTag(p, dev);
-      final defaultRelease =
-          compatible.firstOrNull ??
-          downloads.keys.where((r) => r.tag == rememberedTag).firstOrNull ??
-          downloads.keys.firstOrNull ??
-          releases.firstOrNull;
       final downloadedRelease = releases
           .where((r) => r.tag == transferTag)
           .firstOrNull;
-      final release =
-          downloadedRelease ??
-          downloads.keys.where((r) => r.tag == selectedTag).firstOrNull ??
-          defaultRelease;
+      final release = downloadedRelease ?? selectedRelease;
       final assets = downloads[release] ?? [];
       final releaseUrl = transferTag != null && downloadedRelease == null
           ? '${p.githubUrl}/releases/tag/${Uri.encodeComponent(transferTag)}'
@@ -799,12 +862,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                       ),
                       if (downloads.length > 1 && !transferActive)
                         TextButton(
-                          onPressed: busy
-                              ? null
-                              : () => chooseVersion(
-                                  downloads.keys.toList(),
-                                  release,
-                                ),
+                          onPressed: busy ? null : chooseVersion,
                           child: const Text('Other versions'),
                         ),
                     ],
@@ -1075,9 +1133,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(commit.title),
-                  subtitle: Text(
-                    '${MaterialLocalizations.of(context).formatMediumDate(commit.date.toLocal())} · ${commit.sha}',
-                  ),
+                  subtitle: Text(commitSubtitle(context, commit, now)),
                   trailing: const Icon(Icons.open_in_new_rounded, size: 18),
                   onTap: () => open(commit.url),
                 ),

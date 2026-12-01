@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:core_app/data/github.dart';
 import 'package:core_app/data/library.dart';
@@ -83,7 +84,12 @@ class AndroidTestDevice extends TestDevice {
   }
 }
 
-Future<Library> library({bool offline = false, Device? device}) async {
+Future<Library> library({
+  bool offline = false,
+  Device? device,
+  List<Map<String, dynamic>>? stableCommits,
+  Future<http.Response>? Function(Uri)? releaseResponse,
+}) async {
   SharedPreferences.setMockInitialValues({});
   final lib = Library(
     preferences: await SharedPreferences.getInstance(),
@@ -92,6 +98,8 @@ Future<Library> library({bool offline = false, Device? device}) async {
       client: MockClient((r) async {
         if (offline) throw Exception('offline');
         if (r.url.path.endsWith('/releases')) {
+          final response = releaseResponse?.call(r.url);
+          if (response != null) return response;
           return http.Response(
             jsonEncode([
               release('v1.2.0', false, '2026-09-01')
@@ -104,6 +112,9 @@ Future<Library> library({bool offline = false, Device? device}) async {
         }
         if (r.url.path.endsWith('/commits')) {
           final development = r.url.queryParameters['sha'] != null;
+          if (!development && stableCommits != null) {
+            return http.Response(jsonEncode(stableCommits), 200);
+          }
           return http.Response(
             jsonEncode([
               {
@@ -289,6 +300,58 @@ void main() {
     expect(device.uninstalledPackages, [
       lib.projects.firstWhere((p) => p.id == 'trans').packageId,
     ]);
+  });
+
+  testWidgets('Other versions updates while a project refresh is in flight', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    Completer<http.Response>? response;
+    final lib = (await tester.runAsync(
+      () => library(
+        releaseResponse: (url) => url.path == '/repos/khonager/Trans/releases'
+            ? response?.future
+            : null,
+      ),
+    ))!;
+    addTearDown(lib.dispose);
+    final previous = release('v1.1.0', false, '2026-08-01');
+    lib.states['trans']!.releases.add(Release(previous));
+    await tester.pumpWidget(CoreApp(library: lib));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Trans'));
+    await tester.pumpAndSettle();
+
+    final pending = response = Completer<http.Response>();
+    await tester.tap(find.byTooltip('Refresh project'));
+    await tester.pump();
+    expect(lib.states['trans']!.loading, isTrue);
+    await tester.ensureVisible(find.text('Other versions'));
+    await tester.tap(find.text('Other versions'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('App versions'), findsOneWidget);
+    expect(find.text('v1.3.0'), findsNothing);
+
+    pending.complete(
+      http.Response(
+        jsonEncode([
+          release('v1.3.0', false, '2026-10-01'),
+          release('v1.2.0', false, '2026-09-01'),
+          previous,
+        ]),
+        200,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('App versions'), findsOneWidget);
+    expect(find.widgetWithText(ListTile, 'v1.3.0'), findsOneWidget);
+    expect(
+      tester.widget<ListTile>(find.widgetWithText(ListTile, 'v1.3.0')).selected,
+      isTrue,
+    );
   });
 
   testWidgets('remembers a version when APK compatibility is unclear', (
@@ -505,21 +568,29 @@ void main() {
   testWidgets('recent commits appear in app details and open on GitHub', (
     tester,
   ) async {
-    final lib = (await tester.runAsync(() => library()))!;
-    addTearDown(lib.dispose);
-    lib.commits = [
-      ProjectCommit(
-        project: lib.projects.first,
-        json: {
-          'sha': 'abcdef123456789',
-          'html_url': 'https://github.com/khonager/core/commit/abcdef123456789',
-          'commit': {
-            'message': 'Add a new feature\nMore details',
-            'committer': {'date': '2026-10-20T12:00:00Z'},
-          },
+    final now = DateTime.now();
+    final recent = now.subtract(const Duration(hours: 23));
+    final older = now.subtract(const Duration(hours: 25));
+    final commits = [
+      {
+        'sha': 'abcdef123456789',
+        'html_url': 'https://github.com/khonager/core/commit/abcdef123456789',
+        'commit': {
+          'message': 'Add a new feature\nMore details',
+          'committer': {'date': recent.toUtc().toIso8601String()},
         },
-      ),
+      },
+      {
+        'sha': 'fedcba987654321',
+        'html_url': 'https://github.com/khonager/core/commit/fedcba987654321',
+        'commit': {
+          'message': 'Older commit',
+          'committer': {'date': older.toUtc().toIso8601String()},
+        },
+      },
     ];
+    final lib = (await tester.runAsync(() => library(stableCommits: commits)))!;
+    addTearDown(lib.dispose);
     await tester.pumpWidget(CoreApp(library: lib));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Core').last);
@@ -527,8 +598,22 @@ void main() {
     await tester.drag(find.byType(ListView).last, const Offset(0, -3000));
     await tester.pumpAndSettle();
     expect(find.text('Recent commits'), findsOneWidget);
-    expect(find.text('Add a new feature'), findsOneWidget);
-    await tester.tap(find.text('Add a new feature'));
+    final recentCommit = find.text('Add a new feature');
+    expect(recentCommit, findsOneWidget);
+    final context = tester.element(recentCommit);
+    final localizations = MaterialLocalizations.of(context);
+    final recentTime = TimeOfDay.fromDateTime(recent).format(context);
+    expect(
+      find.text(
+        '${localizations.formatMediumDate(recent)} · $recentTime · abcdef1',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text('${localizations.formatMediumDate(older)} · fedcba9'),
+      findsOneWidget,
+    );
+    await tester.tap(recentCommit);
     await tester.pumpAndSettle();
     expect((lib.device as TestDevice).openedUrls, [
       'https://github.com/khonager/core/commit/abcdef123456789',
