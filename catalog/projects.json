@@ -156,5 +156,14 @@
     "repository": "khonager/portofolio",
     "website": "https://khonager.de",
     "icon": "assets/icons/website.png"
+  },
+  {
+    "id": "unai",
+    "name": "UNAI",
+    "category": "Education",
+    "description": "Learn to read, change, and rebuild code from your own projects.",
+    "repository": "khonager/UNAI",
+    "packageId": "de.khonager.unai",
+    "devPackageId": "de.khonager.unai.dev"
   }
 ]

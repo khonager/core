@@ -56,6 +56,8 @@
         <package android:name="de.khonager.trans" />
         <package android:name="de.khonager.trans.unstable" />
         <package android:name="de.khonager.typesync" />
+        <package android:name="de.khonager.unai" />
+        <package android:name="de.khonager.unai.dev" />
         <package android:name="de.mm20.launcher2.release" />
         <package android:name="dev.khonager.core.dev" />
         <package android:name="dev.tipstroke.app" />
