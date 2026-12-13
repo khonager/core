@@ -8,6 +8,22 @@ Release release(String tag, int day, {bool dev = false}) => Release({
 });
 
 void main() {
+  test('install action compares the selected version with the device', () {
+    final selected = release('v1.2.0', 5);
+    expect(selected.installLabel(null), 'Install');
+    expect(selected.installLabel('v1.2.0'), 'Reinstall');
+    expect(selected.installLabel('1.1.9'), 'Upgrade');
+    expect(selected.installLabel('1.2.0-dev.10'), 'Upgrade');
+    expect(selected.installLabel('1.10.0'), 'Downgrade');
+    expect(selected.installLabel('unknown'), 'Install this version');
+    expect(selected.installLabel('1.2.0+42'), 'Install this version');
+    final rolling = release('dev', 6, dev: true);
+    expect(rolling.installLabel('1.2.0'), 'Install this version');
+    rolling.json['name'] = 'Core 1.2.0-dev.10';
+    expect(rolling.installLabel('1.2.0-dev.9'), 'Upgrade');
+    expect(rolling.installLabel('1.2.0'), 'Downgrade');
+  });
+
   test('reads APK versions from release notes and titles', () {
     final rolling = release('dev-latest', 5, dev: true);
     rolling.json['body'] = 'Version: `1.0.0-dev.12`';

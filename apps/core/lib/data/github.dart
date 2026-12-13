@@ -261,15 +261,9 @@ class GitHub {
               revalidate: revalidate,
             )
             as Map<String, dynamic>;
-    // Preserve the latest run of EACH workflow, so an unrelated successful job
-    // cannot hide a failing workflow. GitHub returns newest runs first.
     final all = (data['workflow_runs'] as List).cast<Map<String, dynamic>>();
-    final seen = <dynamic>{};
-    final latest = all
-        .where((r) => seen.add(r['workflow_id']))
-        .map(BuildRun.new)
-        .toList();
-    for (final run in latest) {
+    final history = all.map(BuildRun.new).toList();
+    for (final run in latestWorkflows(history)) {
       final previous = all.where(
         (candidate) =>
             candidate['workflow_id'] == run.workflowId &&
@@ -281,7 +275,7 @@ class GitHub {
         _previousSuccess[run.id] = BuildRun(previous.first);
       }
     }
-    return latest;
+    return history;
   }
 
   Future<List<ProjectCommit>> commits(

@@ -48,6 +48,29 @@ Map<String, dynamic> run(
   'html_url': 'https://github.com/owner/sample/actions/runs/$id',
 };
 void main() {
+  test('commit builds use the full SHA and newest run per workflow', () {
+    final commit = ProjectCommit(
+      project: project,
+      json: {'sha': 'abcdef123456'},
+    );
+    final state = ProjectState()
+      ..recentRuns = [
+        BuildRun(run(4, 1, 'failure')..['head_sha'] = 'abcdef100000'),
+        BuildRun(run(3, 1, 'success')),
+        BuildRun(run(2, 1, 'failure')),
+      ];
+    expect(state.status, BuildStatus.failure);
+    expect(state.commitStatus(commit), BuildStatus.success);
+    state.recentRuns.insert(0, BuildRun(run(5, 2, '', status: 'queued')));
+    expect(state.commitStatus(commit), BuildStatus.running);
+    state.recentRuns.insert(0, BuildRun(run(6, 2, 'failure')));
+    expect(state.commitStatus(commit), BuildStatus.failure);
+    state.recentRuns.insert(0, BuildRun(run(7, 2, 'cancelled')));
+    expect(state.commitStatus(commit), BuildStatus.cancelled);
+    state.recentRuns.clear();
+    expect(state.commitStatus(commit), BuildStatus.unknown);
+  });
+
   test('replacement public APKs use distinct download URLs', () async {
     final github = GitHub();
     addTearDown(github.dispose);
@@ -197,7 +220,7 @@ void main() {
           ),
         ),
       );
-      final state = ProjectState()..runs = await github.runs(project);
+      final state = ProjectState()..recentRuns = await github.runs(project);
       expect(state.runs.map((r) => r.id), [4, 3]);
       expect(state.status, BuildStatus.failure);
     },
@@ -217,7 +240,7 @@ void main() {
           );
         }),
       );
-      final current = (await github.runs(project)).single;
+      final current = (await github.runs(project)).first;
       expect((await github.previousSuccessfulRun(project, current))?.id, 7);
       expect(requests, 1);
     },

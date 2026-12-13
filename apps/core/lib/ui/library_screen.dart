@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../data/library.dart';
 import '../domain/project.dart';
 import 'details_screen.dart';
+import 'open_app.dart';
 import 'theme.dart';
 
 enum AppSort { lastUpdate, category, name }
@@ -35,20 +35,6 @@ class _LibraryScreenState extends State<LibraryScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) widget.library.pollDevice();
-  }
-
-  Future<void> openApp(String packageId) async {
-    try {
-      await widget.library.device.launchApp(packageId);
-    } catch (e) {
-      if (!mounted) return;
-      final reason = e is PlatformException
-          ? e.message ?? 'Android could not open this app.'
-          : 'This app could not be opened.';
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(reason)));
-    }
   }
 
   @override
@@ -202,10 +188,6 @@ class _LibraryScreenState extends State<LibraryScreen>
                         itemBuilder: (context, index) {
                           final p = items[index];
                           final s = widget.library.states[p.id]!;
-                          final installedPackage = [p.packageId, p.devPackageId]
-                              .whereType<String>()
-                              .where(widget.library.installed.containsKey)
-                              .firstOrNull;
                           return AppRow(
                             project: p,
                             state: s,
@@ -217,9 +199,7 @@ class _LibraryScreenState extends State<LibraryScreen>
                             ],
                             transfer: widget.library.transfer(p),
                             selected: wide && selected?.id == p.id,
-                            onOpen: installedPackage == null
-                                ? null
-                                : () => openApp(installedPackage),
+                            onOpen: appLauncher(context, widget.library, p),
                             onTap: () {
                               if (wide) {
                                 setState(() => selected = p);
@@ -310,22 +290,10 @@ class AppRow extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Tooltip(
-                      message: onOpen == null
-                          ? 'View ${project.name} details'
-                          : 'Open ${project.name}',
-                      child: Semantics(
-                        button: true,
-                        label: onOpen == null
-                            ? 'View ${project.name} details'
-                            : 'Open ${project.name}',
-                        child: InkWell(
-                          onTap: onOpen ?? onTap,
-                          borderRadius: BorderRadius.circular(20),
-                          splashFactory: InkRipple.splashFactory,
-                          child: ProjectIcon(project),
-                        ),
-                      ),
+                    ProjectIconButton(
+                      project,
+                      onOpen: onOpen,
+                      onDetails: onTap,
                     ),
                     const SizedBox(width: 18),
                     Expanded(

@@ -85,7 +85,11 @@ signing identity have not been configured yet.
 
 - Searchable curated Library and Project details; releases are inside details.
 - A paged recent-commits list at the bottom of each project's details page.
-  Entries open on GitHub; commits are fetched when details open and cached locally.
+  Entries open on GitHub. Each icon summarizes the latest run of each workflow
+  for that exact commit among the 30 most recent runs. A green check means all
+  matched workflows passed. A question mark means no result is available.
+- Tap an installed app's icon in the library or project details to launch it.
+  Details prefer the selected release channel when both copies are installed.
 - Warm eggshell surface, large rounded icons, subdued descriptions.
 - GitHub stable/prerelease data and Markdown changelogs. Stable releases are
   recovered through the latest endpoint when absent from the recent release feed;
@@ -102,7 +106,11 @@ signing identity have not been configured yet.
   logs are not silently reported as complete.
 - Android APK asset selection, DownloadManager progress, cancellation, retry,
   system install/unknown-source permission handoff, installed version detection,
-  and system-confirmed uninstall. A blue separator shows transfer state.
+  and system-confirmed uninstall. The download button compares the selected
+  release with the installed version to show Install, Upgrade, Downgrade or
+  Reinstall. Unclear comparisons show Install this version. Android checks
+  the APK's actual version code before installation.
+  A blue separator shows transfer state.
   Downloads survive app restarts. APK package IDs are checked against the
   catalog before handing off to Android's signature/compatibility checks.
 - Choose an earlier published version in each release channel. On Android,

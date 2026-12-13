@@ -7,6 +7,7 @@ import '../data/github.dart';
 import '../data/github_auth.dart';
 import '../domain/project.dart';
 import 'github_sign_in_dialog.dart';
+import 'open_app.dart';
 import 'theme.dart';
 
 class DetailsScreen extends StatefulWidget {
@@ -43,7 +44,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
     });
     buildPoll = Timer.periodic(const Duration(minutes: 2), (_) {
       if (mounted &&
-          lib.states[p.id]?.runs.any(
+          lib.states[p.id]?.recentRuns.any(
                 (run) => run.status == BuildStatus.running,
               ) ==
               true &&
@@ -635,6 +636,23 @@ class _DetailsScreenState extends State<DetailsScreen> {
     });
   }
 
+  Widget commitIndicator(BuildStatus status) {
+    final (icon, label) = switch (status) {
+      BuildStatus.success => (Icons.check_circle_outline, 'Build passed'),
+      BuildStatus.running => (Icons.schedule, 'Build queued or running'),
+      BuildStatus.failure => (Icons.error_outline, 'Build failed'),
+      BuildStatus.cancelled => (
+        Icons.remove_circle_outline,
+        'Build cancelled or skipped',
+      ),
+      BuildStatus.unknown => (Icons.help_outline, 'No build information'),
+    };
+    return Tooltip(
+      message: label,
+      child: Icon(icon, size: 20, color: CoreColors.status(status)),
+    );
+  }
+
   String commitSubtitle(
     BuildContext context,
     ProjectCommit commit,
@@ -725,7 +743,11 @@ class _DetailsScreenState extends State<DetailsScreen> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ProjectIcon(p, size: 96),
+                  ProjectIconButton(
+                    p,
+                    size: 96,
+                    onOpen: appLauncher(context, lib, p, dev: dev),
+                  ),
                   const SizedBox(width: 20),
                   Expanded(
                     child: Column(
@@ -936,11 +958,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                             ? 'View release on GitHub'
                             : !lib.device.android
                             ? 'Download APK'
-                            : installed == null
-                            ? 'Install'
-                            : release != defaultRelease
-                            ? 'Install this version'
-                            : 'Update / reinstall',
+                            : release.installLabel(installed),
                       ),
                     ),
                   ],
@@ -1132,6 +1150,8 @@ class _DetailsScreenState extends State<DetailsScreen> {
               ))
                 ListTile(
                   contentPadding: EdgeInsets.zero,
+                  leading: commitIndicator(s.commitStatus(commit)),
+                  minLeadingWidth: 20,
                   title: Text(commit.title),
                   subtitle: Text(commitSubtitle(context, commit, now)),
                   trailing: const Icon(Icons.open_in_new_rounded, size: 18),

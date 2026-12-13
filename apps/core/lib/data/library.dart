@@ -55,7 +55,7 @@ class Library extends ChangeNotifier {
             preferences.getString('cache.v1.${p.id}') ?? '{}',
           );
           state.releases = parseReleases(cache['releases'] as List? ?? []);
-          state.runs = (cache['runs'] as List? ?? [])
+          state.recentRuns = (cache['runs'] as List? ?? [])
               .cast<Map<String, dynamic>>()
               .map(BuildRun.new)
               .toList();
@@ -345,7 +345,7 @@ class Library extends ChangeNotifier {
       return;
     }
     try {
-      state.runs = await github.runs(p, revalidate: !automatic);
+      state.recentRuns = await github.runs(p, revalidate: !automatic);
       state.buildError = null;
       changed();
       await refreshBuildDetails(p);
@@ -415,7 +415,7 @@ class Library extends ChangeNotifier {
       s.buildError = github.rateLimitMessage;
     } else {
       try {
-        s.runs = await github.runs(p, revalidate: force);
+        s.recentRuns = await github.runs(p, revalidate: force);
         s.buildError = null;
       } catch (e) {
         s.buildError = _message(e);
@@ -435,7 +435,7 @@ class Library extends ChangeNotifier {
         'cache.v1.${p.id}',
         jsonEncode({
           'releases': s.releases.map((r) => r.json).toList(),
-          'runs': s.runs.map((r) => r.json).toList(),
+          'runs': s.recentRuns.map((r) => r.toCache()).toList(),
           'checked': s.checked?.toIso8601String(),
         }),
       );
@@ -567,7 +567,7 @@ class Library extends ChangeNotifier {
       );
       if (behind != null
           ? behind <= 0
-          : !_isNewerVersion(current, release.version!)) {
+          : (compareAvailableVersion(current, release.version!) ?? 0) <= 0) {
         continue;
       }
       final apks = downloadApks(release);
@@ -596,37 +596,6 @@ class Library extends ChangeNotifier {
         changed();
       }
     }
-  }
-
-  bool _isNewerVersion(String installed, String available) {
-    final pattern = RegExp(
-      r'^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$',
-    );
-    final old = pattern.firstMatch(installed);
-    final next = pattern.firstMatch(available);
-    if (old == null || next == null) return false;
-    for (var i = 1; i <= 3; i++) {
-      final comparison = int.parse(
-        next.group(i)!,
-      ).compareTo(int.parse(old.group(i)!));
-      if (comparison != 0) return comparison > 0;
-    }
-    final oldPre = old.group(4), nextPre = next.group(4);
-    if (oldPre == null) return false;
-    if (nextPre == null) return true;
-    final oldParts = oldPre.split('.'), nextParts = nextPre.split('.');
-    for (var i = 0; i < oldParts.length && i < nextParts.length; i++) {
-      final a = int.tryParse(oldParts[i]), b = int.tryParse(nextParts[i]);
-      final comparison = a != null && b != null
-          ? b.compareTo(a)
-          : a != null
-          ? 1
-          : b != null
-          ? -1
-          : nextParts[i].compareTo(oldParts[i]);
-      if (comparison != 0) return comparison > 0;
-    }
-    return nextParts.length > oldParts.length;
   }
 
   String _message(Object e) => e is GitHubException

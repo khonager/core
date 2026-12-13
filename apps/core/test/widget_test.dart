@@ -167,7 +167,10 @@ Future<Library> library({
         }
         return http.Response(
           jsonEncode({
-            'workflow_runs': [run(3, 1, 'success')],
+            'workflow_runs': [
+              run(3, 1, 'success'),
+              run(2, 1, 'success')..['head_sha'] = 'abcdef123456789',
+            ],
           }),
           200,
         );
@@ -275,6 +278,7 @@ void main() {
     await tester.tap(find.text('Trans'));
     await tester.pumpAndSettle();
     expect(find.text('Latest compatible release'), findsOneWidget);
+    expect(find.text('Reinstall'), findsOneWidget);
     await tester.ensureVisible(find.text('Other versions'));
     await tester.tap(find.text('Other versions'));
     await tester.pumpAndSettle();
@@ -285,8 +289,8 @@ void main() {
     await tester.tap(find.text('v1.1.0').last);
     await tester.pumpAndSettle();
     expect(find.text('Previous release'), findsOneWidget);
-    await tester.ensureVisible(find.text('Install this version'));
-    await tester.tap(find.text('Install this version'));
+    await tester.ensureVisible(find.text('Downgrade'));
+    await tester.tap(find.text('Downgrade'));
     await tester.pumpAndSettle();
     expect(device.downloadedApks, [('v1.1.0', 'app-arm64-v8a.apk')]);
     expect(find.text('Other versions'), findsNothing);
@@ -481,6 +485,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Recent commits'), findsOneWidget);
     expect(find.text('Add a new feature'), findsOneWidget);
+    expect(find.byTooltip('Build passed'), findsOneWidget);
     expect(find.text('View build steps'), findsOneWidget);
     await tester.tap(find.text('View build steps'));
     await tester.pumpAndSettle();
@@ -516,7 +521,7 @@ void main() {
     addTearDown(lib.dispose);
     final started = DateTime.now().toUtc().subtract(const Duration(minutes: 3));
     final state = lib.states['core']!;
-    state.runs = [
+    state.recentRuns = [
       BuildRun({
         ...run(8, 1, '', status: 'in_progress'),
         'run_started_at': started.toIso8601String(),
@@ -646,6 +651,26 @@ void main() {
     await tester.tap(find.text('Trans'));
     await tester.pumpAndSettle();
     expect(find.text('v1.2.0'), findsOneWidget);
+    await tester.tap(find.byTooltip('Open Trans'));
+    await tester.pumpAndSettle();
+    expect(
+      (lib.device as TestDevice).launchedPackages.last,
+      'de.khonager.trans.unstable',
+    );
+    lib.installed['de.khonager.trans'] = '1.0';
+    lib.changed();
+    await tester.pump();
+    await tester.tap(find.byTooltip('Open Trans'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Development'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Open Trans'));
+    await tester.pumpAndSettle();
+    expect((lib.device as TestDevice).launchedPackages.skip(2), [
+      'de.khonager.trans.unstable',
+      'de.khonager.trans',
+      'de.khonager.trans.unstable',
+    ]);
   });
 
   testWidgets('search, details, release channels and notification sheet work', (

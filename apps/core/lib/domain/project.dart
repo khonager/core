@@ -44,7 +44,8 @@ class ProjectCommit {
           .split('\n')
           .first;
   String get url => json['html_url'] as String;
-  String get sha => (json['sha'] as String).substring(0, 7);
+  String get fullSha => json['sha'] as String;
+  String get sha => fullSha.substring(0, 7);
   DateTime get date {
     final commit = json['commit'] as Map<String, dynamic>;
     final committer = commit['committer'] as Map<String, dynamic>?;
@@ -65,10 +66,26 @@ class BuildRun {
   int get workflowId => json['workflow_id'] as int;
   String get title => json['name'] as String? ?? 'Build';
   String get branch => json['head_branch'] as String? ?? '';
-  String get sha => (json['head_sha'] as String? ?? '').substring(
-    0,
-    ((json['head_sha'] as String? ?? '').length).clamp(0, 7),
-  );
+  String get fullSha => json['head_sha'] as String? ?? '';
+  String get sha => fullSha.substring(0, fullSha.length.clamp(0, 7));
+
+  // Omit embedded repository, actor and commit payloads from local storage.
+  Map<String, dynamic> toCache() => {
+    for (final key in const [
+      'id',
+      'workflow_id',
+      'head_sha',
+      'head_branch',
+      'name',
+      'html_url',
+      'status',
+      'conclusion',
+      'run_started_at',
+      'updated_at',
+    ])
+      key: json[key],
+  };
+
   String get url => json['html_url'] as String;
   DateTime? get startedAt =>
       DateTime.tryParse(json['run_started_at'] as String? ?? '');
@@ -222,6 +239,38 @@ class BuildDetails {
   }
 }
 
+/// Semantic precedence of the available version relative to the installed one.
+int? compareAvailableVersion(String installed, String available) {
+  final pattern = RegExp(
+    r'^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$',
+  );
+  final old = pattern.firstMatch(installed);
+  final next = pattern.firstMatch(available);
+  if (old == null || next == null) return null;
+  for (var i = 1; i <= 3; i++) {
+    final comparison = BigInt.parse(
+      next.group(i)!,
+    ).compareTo(BigInt.parse(old.group(i)!));
+    if (comparison != 0) return comparison;
+  }
+  final oldPre = old.group(4), nextPre = next.group(4);
+  if (oldPre == null) return nextPre == null ? 0 : -1;
+  if (nextPre == null) return 1;
+  final oldParts = oldPre.split('.'), nextParts = nextPre.split('.');
+  for (var i = 0; i < oldParts.length && i < nextParts.length; i++) {
+    final a = BigInt.tryParse(oldParts[i]), b = BigInt.tryParse(nextParts[i]);
+    final comparison = a != null && b != null
+        ? b.compareTo(a)
+        : a != null
+        ? 1
+        : b != null
+        ? -1
+        : nextParts[i].compareTo(oldParts[i]);
+    if (comparison != 0) return comparison;
+  }
+  return nextParts.length.compareTo(oldParts.length);
+}
+
 class Release {
   Release(this.json);
   final Map<String, dynamic> json;
@@ -243,6 +292,21 @@ class Release {
     return RegExp(
       '(?:^| )v?($pattern)\$',
     ).firstMatch(json['name'] as String? ?? '')?.group(1);
+  }
+
+  String installLabel(String? installed) {
+    if (installed == null) return 'Install';
+    final target = version;
+    if (target != null) {
+      if (target == installed.replaceFirst(RegExp(r'^v'), '')) {
+        return 'Reinstall';
+      }
+      final order = compareAvailableVersion(installed, target);
+      if (order != null && order != 0) {
+        return order > 0 ? 'Upgrade' : 'Downgrade';
+      }
+    }
+    return 'Install this version';
   }
 
   String get versionLabel =>
@@ -315,9 +379,33 @@ List<Release> parseReleases(List<dynamic> data) =>
         .toList()
       ..sort((a, b) => b.date.compareTo(a.date));
 
+// GitHub returns newest first. A retry supersedes only its own workflow.
+List<BuildRun> latestWorkflows(Iterable<BuildRun> history) {
+  final seen = <int>{};
+  return history.where((run) => seen.add(run.workflowId)).toList();
+}
+
+BuildStatus _workflowStatus(List<BuildRun> runs) {
+  if (runs.isEmpty) return BuildStatus.unknown;
+  if (runs.any((r) => r.status == BuildStatus.failure)) {
+    return BuildStatus.failure;
+  }
+  if (runs.any((r) => r.status == BuildStatus.running)) {
+    return BuildStatus.running;
+  }
+  if (runs.every((r) => r.status == BuildStatus.success)) {
+    return BuildStatus.success;
+  }
+  if (runs.any((r) => r.status == BuildStatus.unknown)) {
+    return BuildStatus.unknown;
+  }
+  return BuildStatus.cancelled;
+}
+
 class ProjectState {
   List<Release> releases = [];
-  List<BuildRun> runs = [];
+  List<BuildRun> recentRuns = [];
+  List<BuildRun> get runs => latestWorkflows(recentRuns);
   DateTime? checked;
   String? releaseError, buildError;
   bool loading = false;
@@ -378,18 +466,13 @@ class ProjectState {
     return parts.isEmpty ? 'Release version not checked' : parts.join(' · ');
   }
 
-  BuildStatus get status {
-    if (buildError != null || runs.isEmpty) return BuildStatus.unknown;
-    if (runs.any((r) => r.status == BuildStatus.failure)) {
-      return BuildStatus.failure;
-    }
-    if (runs.any((r) => r.status == BuildStatus.running)) {
-      return BuildStatus.running;
-    }
-    if (runs.every((r) => r.status == BuildStatus.success)) {
-      return BuildStatus.success;
-    }
-    return BuildStatus.cancelled;
+  BuildStatus get status =>
+      buildError != null ? BuildStatus.unknown : _workflowStatus(runs);
+
+  BuildStatus commitStatus(ProjectCommit commit) {
+    if (buildError != null) return BuildStatus.unknown;
+    final matches = recentRuns.where((run) => run.fullSha == commit.fullSha);
+    return _workflowStatus(latestWorkflows(matches));
   }
 
   String get label => switch (status) {
