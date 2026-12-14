@@ -7,6 +7,15 @@ on:
 permissions:
   contents: read
 jobs:
+  layout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.0'
+      - run: flutter test test/widget_test.dart
+        working-directory: apps/core
   package:
     runs-on: windows-2022
     defaults:
@@ -50,7 +59,7 @@ jobs:
           path: apps/core/Core-Windows-x64.zip*
           if-no-files-found: error
   publish:
-    needs: package
+    needs: [layout, package]
     runs-on: ubuntu-latest
     if: github.event_name == 'push'
     permissions:
