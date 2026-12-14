@@ -333,6 +333,7 @@ void main() {
     expect(device.downloadedApks, [('v1.1.0', 'app-arm64-v8a.apk')]);
     expect(find.text('Other versions'), findsNothing);
     await tester.ensureVisible(find.text('Install downloaded APK'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Install downloaded APK'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Uninstalling clears'), findsOneWidget);
@@ -746,6 +747,7 @@ void main() {
     await tester.tap(find.text('Development'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Install downloaded APK'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Install downloaded APK'));
     await tester.pumpAndSettle();
     expect(find.text('Cannot update this app'), findsOneWidget);
