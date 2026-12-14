@@ -22,7 +22,7 @@ catalog preview; installing/uninstalling apps and notifications require Android.
 
 ### Windows x64
 
-[Download the Windows preview](https://github.com/khonager/core/releases/tag/windows-v0.1.0-preview.1). Extract the ZIP and open `core.exe`. Select TipStroke and choose **Download for Windows x64** to get the drawing app. Windows downloads open in the default browser. APK installation and notifications require Android.
+[Download the Windows preview](https://github.com/khonager/core/releases/tag/windows-v0.1.0-preview.2). Extract the ZIP and open `core.exe`. Select TipStroke and choose **Download for Windows x64** to get the drawing app. Windows downloads open in the default browser. APK installation and notifications require Android.
 
 To build from the repository root with Flutter 3.47.0, Visual Studio 2022 Desktop development with C++ and Windows Developer Mode enabled, use PowerShell 7.
 
@@ -274,6 +274,12 @@ For reliable comparisons, publishers should use the APK's exact `versionName`
 in that metadata, assign a unique version to every build, and retain releases.
 Rolling releases can identify the current build when their notes include its
 version, but overwritten or deleted history cannot provide a historical count.
-Unmatched versions show “Version comparison unavailable”; Core does not guess
-from build numbers or claim that an unknown version is current. Installed
+When the installed version is absent from history, Core compares semantic
+versions and reports the direction of an update without estimating a count.
+An unversioned release or missing channel is identified separately. Installed
 versions are available on Android only.
+
+For a single APK with no architecture in its name, `singleApkAbis` in the
+catalog lists verified bundled architectures. TipStroke includes Flutter for
+arm64-v8a, armeabi-v7a and x86_64. Its Linux channel artifacts are excluded
+from Android releases.

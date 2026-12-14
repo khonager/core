@@ -2,7 +2,7 @@
   {
     "id": "core",
     "name": "Core",
-    "windowsAsset": "windows-v0.1.0-preview.1/Core-Windows-x64.zip",
+    "windowsAsset": "windows-v0.1.0-preview.2/Core-Windows-x64.zip",
     "category": "Utilities",
     "description": "Install and follow updates for your apps in one place.",
     "repository": "khonager/core",
@@ -77,6 +77,11 @@
   },
   {
     "id": "tipstroke",
+    "singleApkAbis": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "x86_64"
+    ],
     "name": "TipStroke",
     "windowsAsset": "windows-v0.1.2-preview.1/TipStroke-Windows-x64.zip",
     "category": "Creative",

@@ -485,13 +485,25 @@ class Library extends ChangeNotifier {
 
   String updateKey(Project p, bool dev) => '${p.id}.${dev ? 'dev' : 'stable'}';
 
-  List<Map<String, dynamic>> downloadApks(Release release) => device.android
-      ? release.matchingApks(_supportedAbis, allowUnknown: true)
+  List<Map<String, dynamic>> downloadApks(
+    Release release, {
+    Project? project,
+  }) => device.android
+      ? release.matchingApks(
+          _supportedAbis,
+          allowUnknown: true,
+          singleApkAbis: project?.singleApkAbis ?? const [],
+        )
       : release.apks;
 
-  Iterable<Release> compatibleReleases(Project p, bool dev) => states[p.id]!
-      .releases
-      .where((r) => r.dev == dev && r.matchingApks(_supportedAbis).isNotEmpty);
+  Iterable<Release> compatibleReleases(Project p, bool dev) =>
+      states[p.id]!.releases.where(
+        (r) =>
+            r.dev == dev &&
+            r
+                .matchingApks(_supportedAbis, singleApkAbis: p.singleApkAbis)
+                .isNotEmpty,
+      );
 
   String? versionSummary(Project p, bool dev) {
     final packageId = dev ? p.devPackageId ?? p.packageId : p.packageId;
@@ -570,7 +582,7 @@ class Library extends ChangeNotifier {
           : (compareAvailableVersion(current, release.version!) ?? 0) <= 0) {
         continue;
       }
-      final apks = downloadApks(release);
+      final apks = downloadApks(release, project: p);
       final asset = apks.singleOrNull;
       if (asset == null) {
         autoUpdateErrors[key] = 'Choose an APK manually for this release.';

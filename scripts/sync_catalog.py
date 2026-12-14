@@ -19,6 +19,9 @@ for project in projects:
     ids.add(project['id'])
     assert re.fullmatch(r'[\w.-]+/[\w.-]+', project['repository']), 'Invalid repository'
     assert project['name'] and project['description'], 'Name and description are required'
+    if 'singleApkAbis' in project:
+        abis = project['singleApkAbis']
+        assert isinstance(abis, list) and abis and set(abis) <= {'arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86', 'riscv64'}, 'Invalid APK architectures'
     if project.get('windowsAsset'):
         assert re.fullmatch(r'windows-[\w.-]+/[\w.-]+-Windows-x64\.zip', project['windowsAsset']), 'Invalid Windows release asset'
     if project.get('website'):

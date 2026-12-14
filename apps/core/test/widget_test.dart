@@ -213,6 +213,36 @@ void main() {
     }
   });
 
+  testWidgets('TipStroke compares the Android APK and excludes Pantheon', (
+    tester,
+  ) async {
+    final lib = (await tester.runAsync(
+      () => library(device: AndroidTestDevice()),
+    ))!;
+    addTearDown(lib.dispose);
+    final p = lib.projects.singleWhere((p) => p.id == 'tipstroke');
+    lib.installed[p.packageId!] = '0.1.2';
+    lib.states[p.id]!.releases = parseReleases([
+      release('linux-unstable-${'a' * 40}', true, '2026-12-14')
+        ..['assets'] = [
+          {'name': 'TipStroke.apk'},
+          {'name': 'tipstroke.json'},
+        ],
+      release('dev', true, '2026-12-13')
+        ..['body'] = 'Version: 0.1.3-dev.205'
+        ..['assets'] = [
+          {'name': 'TipStroke-dev.apk'},
+        ],
+      release('v0.1.2', false, '2026-12-10')
+        ..['assets'] = [
+          {'name': 'TipStroke-v0.1.2.apk'},
+        ],
+    ]);
+    expect(lib.compatibleReleases(p, true).single.tag, 'dev');
+    expect(lib.versionSummary(p, true), contains('Update available'));
+    expect(lib.versionSummary(p, false), contains('Up to date'));
+  });
+
   test('Windows previews leave Android channel selection intact', () {
     final parsed = parseReleases([
       release('windows-v0.1.2-preview.1', true, '2026-12-13')..['assets'] = [],

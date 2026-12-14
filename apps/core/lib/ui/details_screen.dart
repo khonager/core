@@ -480,7 +480,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
         .toList();
     final downloads = <Release, List<Map<String, dynamic>>>{};
     for (final release in releases) {
-      final assets = lib.downloadApks(release);
+      final assets = lib.downloadApks(release, project: p);
       if (assets.isNotEmpty) downloads[release] = assets;
     }
     final compatible = lib.device.android && p.packageId != null

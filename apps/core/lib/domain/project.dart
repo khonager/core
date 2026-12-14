@@ -8,6 +8,7 @@ class Project {
     this.icon,
     this.website,
     this.windowsAsset,
+    this.singleApkAbis = const [],
     this.packageId,
     this.devPackageId,
   });
@@ -15,6 +16,7 @@ class Project {
   final String category;
   final String? icon, website, packageId, devPackageId;
   final String? windowsAsset;
+  final List<String> singleApkAbis;
   String? get windowsDownload => windowsAsset == null
       ? null
       : '$githubUrl/releases/download/$windowsAsset';
@@ -33,6 +35,7 @@ class Project {
       icon: j['icon'] as String?,
       website: j['website'] as String?,
       windowsAsset: j['windowsAsset'] as String?,
+      singleApkAbis: (j['singleApkAbis'] as List?)?.cast<String>() ?? const [],
       packageId: j['packageId'] as String?,
       devPackageId: j['devPackageId'] as String?,
     );
@@ -349,10 +352,12 @@ class Release {
   List<Map<String, dynamic>> matchingApks(
     List<String> supportedAbis, {
     bool allowUnknown = false,
+    List<String> singleApkAbis = const [],
   }) {
     final matches = <Map<String, dynamic>>[];
     var bestRank = supportedAbis.length + 1;
-    for (final apk in apks) {
+    final files = apks;
+    for (final apk in files) {
       final name = (apk['name'] as String).toLowerCase();
       final abi = switch (_apkAbi.firstMatch(name)?.group(1)) {
         'aarch64' || 'arm64' || 'arm64_v8a' => 'arm64-v8a',
@@ -363,6 +368,13 @@ class Release {
       final rank = switch (abi) {
         final abi? when supportedAbis.isNotEmpty => supportedAbis.indexOf(abi),
         null when _universalApk.hasMatch(name) => supportedAbis.length,
+        // A catalog entry can declare the ABIs bundled in a single APK.
+        // Never apply it to a split release or override an explicit ABI.
+        null
+            when files.length == 1 &&
+                singleApkAbis.isNotEmpty &&
+                supportedAbis.isNotEmpty =>
+          supportedAbis.any(singleApkAbis.contains) ? supportedAbis.length : -1,
         _ when allowUnknown => supportedAbis.length + 1,
         _ => -1,
       };
@@ -382,6 +394,16 @@ List<Release> parseReleases(List<dynamic> data) =>
         .cast<Map<String, dynamic>>()
         .where((r) => r['draft'] != true)
         .map(Release.new)
+        // Pantheon publishes emulator APKs and channel manifests together.
+        .where(
+          (r) =>
+              !(RegExp(
+                    r'^linux-(?:un)?stable(?:-[0-9a-f]{40})?$',
+                  ).hasMatch(r.tag) &&
+                  (r.json['assets'] as List? ?? []).any(
+                    (a) => a['name'] == 'tipstroke.json',
+                  )),
+        )
         // Dedicated desktop previews must not replace the Android dev channel.
         .where((r) => !r.tag.startsWith('windows-') || r.apks.isNotEmpty)
         .toList()
@@ -462,7 +484,17 @@ class ProjectState {
     if (installed != null) {
       final behind = versionsBehind(installed, dev, history: history);
       parts.add(switch (behind) {
-        null => 'Version comparison unavailable',
+        null when release == null =>
+          checked == null
+              ? 'Release version not checked'
+              : 'No matching release in this channel',
+        null when release?.version == null => 'Release has no version number',
+        null => switch (compareAvailableVersion(installed, release!.version!)) {
+          final int order when order > 0 => 'Update available',
+          final int order when order < 0 => 'Installed version is newer',
+          0 => 'Same version, different build',
+          _ => 'Installed version has no comparable number',
+        },
         0 => 'Up to date',
         1 => '1 version behind',
         _ => '$behind versions behind',
