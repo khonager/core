@@ -48,6 +48,39 @@ Map<String, dynamic> run(
   'html_url': 'https://github.com/owner/sample/actions/runs/$id',
 };
 void main() {
+  test('selects a device build for the current channel, even from cache', () {
+    BuildRun workflow(String name, [String? path]) => BuildRun(
+      BuildRun({...run(1, 1, 'success'), 'name': name, 'path': path}).toCache(),
+    );
+    final runs = [
+      workflow('Verify published Android update from Core'),
+      workflow('Android CI'),
+      workflow('Build Windows Desktop'),
+      workflow('Build Linux Desktop'),
+      workflow('Dev Web Build & Deploy'),
+      workflow('Android dev release'),
+      workflow('Production Android Release'),
+    ];
+    expect(primaryBuild(runs, BuildTarget.android, dev: false), runs[6]);
+    expect(primaryBuild(runs, BuildTarget.android, dev: true), runs[5]);
+    expect(primaryBuild(runs, BuildTarget.windows, dev: false), runs[2]);
+    expect(primaryBuild(runs, BuildTarget.linux, dev: false), runs[3]);
+    expect(primaryBuild(runs, BuildTarget.web, dev: true), runs[4]);
+    final generic = [
+      workflow('CI'),
+      workflow('Build', '.github/workflows/android.yml'),
+    ];
+    expect(
+      primaryBuild(generic, BuildTarget.android, dev: false),
+      generic.last,
+    );
+    expect(
+      primaryBuild(generic, BuildTarget.windows, dev: false),
+      generic.first,
+    );
+    expect(primaryBuild([], BuildTarget.android, dev: true), isNull);
+  });
+
   test('commit builds use the full SHA and newest run per workflow', () {
     final commit = ProjectCommit(
       project: project,

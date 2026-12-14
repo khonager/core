@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Platform;
+
 import 'package:core_app/data/github.dart';
 import 'package:core_app/data/library.dart';
 import 'package:core_app/domain/project.dart';
@@ -14,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import 'github_test.dart' show release, run;
 
 class TestDevice extends Device {
@@ -560,6 +562,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Compile'), findsOneWidget);
     expect((lib.device as TestDevice).openedUrls, isEmpty);
+  });
+
+  testWidgets('only the device build is visible until other workflows expand', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final lib = (await tester.runAsync(
+      () => library(device: AndroidTestDevice()),
+    ))!;
+    addTearDown(lib.dispose);
+    lib.states['core']!.recentRuns = [
+      BuildRun(run(9, 3, 'success')..['name'] = 'Core Windows'),
+      BuildRun(run(8, 2, 'success')..['name'] = 'Flutter Quality'),
+      BuildRun(run(7, 1, 'failure')..['name'] = 'Core app'),
+    ];
+    await tester.pumpWidget(CoreApp(library: lib));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Core').last);
+    await tester.pumpAndSettle();
+    final toggle = find.text('Other workflows (2)');
+    expect(find.text('Core app'), findsOneWidget);
+    expect(find.text('Core Windows'), findsNothing);
+    expect(find.text('Flutter Quality'), findsNothing);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(find.text('Core app'), findsOneWidget);
+    expect(find.text('Core Windows'), findsOneWidget);
+    expect(find.text('Flutter Quality'), findsOneWidget);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(find.text('Copy full log'), findsOneWidget);
   });
 
   testWidgets('development tab shows commits from its release tag', (

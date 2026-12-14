@@ -1,7 +1,9 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+
 import '../data/library.dart';
 import '../data/github.dart';
 import '../data/github_auth.dart';
@@ -112,6 +114,85 @@ class _DetailsScreenState extends State<DetailsScreen> {
     final left = expected - elapsed;
     return left.isNegative ? Duration.zero : left;
   }
+
+  Iterable<Widget> buildActivity(ProjectState state) sync* {
+    final runs = state.runs;
+    final target = lib.device.android
+        ? BuildTarget.android
+        : lib.device.windows
+        ? BuildTarget.windows
+        : lib.device.linux
+        ? BuildTarget.linux
+        : BuildTarget.web;
+    final primary = primaryBuild(runs, target, dev: dev);
+    if (primary == null) return;
+    yield buildCard(primary, state);
+    if (runs.length > 1) {
+      yield ExpansionTile(
+        key: ValueKey(p.id),
+        tilePadding: EdgeInsets.zero,
+        title: Text('Other workflows (${runs.length - 1})'),
+        children: [
+          for (final run in runs)
+            if (run != primary) buildCard(run, state),
+        ],
+      );
+    }
+  }
+
+  Widget buildCard(BuildRun run, ProjectState s) => Padding(
+    key: ValueKey(run.id),
+    padding: const EdgeInsets.only(top: 12),
+    child: Material(
+      color: CoreColors.surface,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: () => open(run.url),
+        onLongPress: () => logs(run),
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    switch (run.status) {
+                      BuildStatus.success => Icons.check_circle_outline,
+                      BuildStatus.failure => Icons.error_outline,
+                      BuildStatus.running => Icons.schedule,
+                      _ => Icons.remove_circle_outline,
+                    },
+                    color: CoreColors.status(run.status),
+                    size: 20,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      run.label,
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                  ),
+                  const Icon(Icons.open_in_new_rounded, size: 18),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(run.title, style: Theme.of(context).textTheme.titleMedium),
+              Text('${run.branch} · ${run.sha}'),
+              buildProgress(run, s),
+              const SizedBox(height: 8),
+              TextButton.icon(
+                onPressed: copying ? null : () => logs(run),
+                icon: const Icon(Icons.copy_rounded, size: 18),
+                label: Text(copying ? 'Getting logs…' : 'Copy full log'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 
   Widget buildProgress(BuildRun run, ProjectState state) {
     final details = state.buildDetails[run.id];
@@ -1045,67 +1126,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                   padding: EdgeInsets.symmetric(vertical: 8),
                   child: LinearProgressIndicator(),
                 ),
-              for (final run in s.runs)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Material(
-                    color: CoreColors.surface,
-                    borderRadius: BorderRadius.circular(16),
-                    child: InkWell(
-                      onTap: () => open(run.url),
-                      onLongPress: () => logs(run),
-                      borderRadius: BorderRadius.circular(16),
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Icon(
-                                  switch (run.status) {
-                                    BuildStatus.success =>
-                                      Icons.check_circle_outline,
-                                    BuildStatus.failure => Icons.error_outline,
-                                    BuildStatus.running => Icons.schedule,
-                                    _ => Icons.remove_circle_outline,
-                                  },
-                                  color: CoreColors.status(run.status),
-                                  size: 20,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    run.label,
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.titleSmall,
-                                  ),
-                                ),
-                                const Icon(Icons.open_in_new_rounded, size: 18),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              run.title,
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
-                            Text('${run.branch} · ${run.sha}'),
-                            buildProgress(run, s),
-                            const SizedBox(height: 8),
-                            TextButton.icon(
-                              onPressed: copying ? null : () => logs(run),
-                              icon: const Icon(Icons.copy_rounded, size: 18),
-                              label: Text(
-                                copying ? 'Getting logs…' : 'Copy full log',
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+              ...buildActivity(s),
               const SizedBox(height: 16),
               TextButton.icon(
                 onPressed: () => open('${p.githubUrl}/actions'),

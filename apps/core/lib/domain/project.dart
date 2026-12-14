@@ -83,6 +83,7 @@ class BuildRun {
     for (final key in const [
       'id',
       'workflow_id',
+      'path',
       'head_sha',
       'head_branch',
       'name',
@@ -413,6 +414,84 @@ List<Release> parseReleases(List<dynamic> data) =>
 List<BuildRun> latestWorkflows(Iterable<BuildRun> history) {
   final seen = <int>{};
   return history.where((run) => seen.add(run.workflowId)).toList();
+}
+
+enum BuildTarget {
+  android({'android', 'apk', 'aab'}),
+  windows({'windows', 'win', 'win64', 'exe', 'msix'}),
+  linux({'linux', 'appimage', 'deb'}),
+  web({'web', 'hosting', 'pages'});
+
+  const BuildTarget(this.keywords);
+  final Set<String> keywords;
+}
+
+/// GitHub lists runs newest first. Keep that order for ties and unknown names.
+BuildRun? primaryBuild(
+  List<BuildRun> runs,
+  BuildTarget target, {
+  required bool dev,
+}) {
+  BuildRun? best;
+  var bestScore = -1;
+  for (final run in runs) {
+    final path = (run.json['path'] as String? ?? '').split('/').last;
+    final words = '${run.title} $path'
+        .toLowerCase()
+        .split(RegExp('[^a-z0-9]+'))
+        .toSet();
+    bool has(Set<String> terms) => terms.any(words.contains);
+    final matches = has(target.keywords);
+    final platformSpecific =
+        BuildTarget.values.any((t) => has(t.keywords)) ||
+        has(const {'ios', 'macos', 'testflight'});
+    final checks = has(const {
+      'verify',
+      'check',
+      'checks',
+      'quality',
+      'lint',
+      'test',
+      'tests',
+      'review',
+      'diagnostics',
+    });
+    if (checks || (!matches && platformSpecific)) continue;
+
+    final development = has(const {
+      'dev',
+      'development',
+      'unstable',
+      'nightly',
+      'beta',
+    });
+    final stable = has(const {'stable', 'production', 'prod'});
+    final packages = has(const {
+      'release',
+      'publish',
+      'package',
+      'apk',
+      'installer',
+      'deploy',
+    });
+    final builds = has(const {'build', 'app', 'apps', 'desktop'});
+
+    // Some mobile workflows use neutral names like "Core app" or "Release Stable".
+    var score =
+        (matches ? 4 : 0) +
+        (packages
+            ? 3
+            : builds
+            ? 2
+            : 0);
+    if (dev ? development : stable) score += 4;
+    if (dev ? stable : development) score -= 4;
+    if (score > bestScore) {
+      best = run;
+      bestScore = score;
+    }
+  }
+  return best ?? runs.firstOrNull;
 }
 
 BuildStatus _workflowStatus(List<BuildRun> runs) {
