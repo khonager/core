@@ -19,6 +19,8 @@ for project in projects:
     ids.add(project['id'])
     assert re.fullmatch(r'[\w.-]+/[\w.-]+', project['repository']), 'Invalid repository'
     assert project['name'] and project['description'], 'Name and description are required'
+    if project.get('windowsAsset'):
+        assert re.fullmatch(r'windows-[\w.-]+/[\w.-]+-Windows-x64\.zip', project['windowsAsset']), 'Invalid Windows release asset'
     if project.get('website'):
         assert urlparse(project['website']).scheme == 'https', 'Websites must use HTTPS'
     if project.get('icon'):

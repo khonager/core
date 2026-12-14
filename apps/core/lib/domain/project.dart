@@ -7,12 +7,17 @@ class Project {
     this.category = 'Other',
     this.icon,
     this.website,
+    this.windowsAsset,
     this.packageId,
     this.devPackageId,
   });
   final String id, name, description, repository;
   final String category;
   final String? icon, website, packageId, devPackageId;
+  final String? windowsAsset;
+  String? get windowsDownload => windowsAsset == null
+      ? null
+      : '$githubUrl/releases/download/$windowsAsset';
   String get githubUrl => 'https://github.com/$repository';
   factory Project.fromJson(Map<String, dynamic> j) {
     final repo = j['repository'] as String;
@@ -27,6 +32,7 @@ class Project {
       category: j['category'] as String? ?? 'Other',
       icon: j['icon'] as String?,
       website: j['website'] as String?,
+      windowsAsset: j['windowsAsset'] as String?,
       packageId: j['packageId'] as String?,
       devPackageId: j['devPackageId'] as String?,
     );
@@ -376,6 +382,8 @@ List<Release> parseReleases(List<dynamic> data) =>
         .cast<Map<String, dynamic>>()
         .where((r) => r['draft'] != true)
         .map(Release.new)
+        // Dedicated desktop previews must not replace the Android dev channel.
+        .where((r) => !r.tag.startsWith('windows-') || r.apks.isNotEmpty)
         .toList()
       ..sort((a, b) => b.date.compareTo(a.date));
 

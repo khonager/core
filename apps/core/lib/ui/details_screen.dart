@@ -782,7 +782,26 @@ class _DetailsScreenState extends State<DetailsScreen> {
                     label: const Text('Open website'),
                   ),
                 ),
+              if (p.windowsDownload case final url?) ...[
+                FilledButton.icon(
+                  onPressed: busy ? null : () => open(url),
+                  icon: const Icon(Icons.desktop_windows_rounded),
+                  label: const Text('Download for Windows x64'),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Unsigned preview. Extract the ZIP before opening the app.',
+                ),
+                const SizedBox(height: 20),
+              ],
               if (p.packageId != null) ...[
+                if (p.windowsAsset != null) ...[
+                  Text(
+                    'Android releases',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 SegmentedButton<bool>(
                   segments: const [
                     ButtonSegment(value: false, label: Text('Stable')),

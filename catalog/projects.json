@@ -2,6 +2,7 @@
   {
     "id": "core",
     "name": "Core",
+    "windowsAsset": "windows-v0.1.0-preview.1/Core-Windows-x64.zip",
     "category": "Utilities",
     "description": "Install and follow updates for your apps in one place.",
     "repository": "khonager/core",
@@ -77,8 +78,9 @@
   {
     "id": "tipstroke",
     "name": "TipStroke",
+    "windowsAsset": "windows-v0.1.2-preview.1/TipStroke-Windows-x64.zip",
     "category": "Creative",
-    "description": "A local-first drawing app for Android and Linux.",
+    "description": "A local-first drawing app for Android, iOS, Linux and Windows.",
     "repository": "khonager/TipStroke",
     "packageId": "dev.tipstroke.app",
     "icon": "assets/icons/tipstroke.png"

@@ -8,7 +8,9 @@ class Device {
   bool get android =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
   bool get linux => !kIsWeb && defaultTargetPlatform == TargetPlatform.linux;
-  bool get secureStorage => android || linux;
+  bool get windows =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
+  bool get secureStorage => android || linux || windows;
 
   Future<List<String>> supportedAbis() async {
     if (!android) return [];

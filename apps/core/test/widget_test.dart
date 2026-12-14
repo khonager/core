@@ -5,6 +5,7 @@ import 'package:core_app/data/library.dart';
 import 'package:core_app/domain/project.dart';
 import 'package:core_app/main.dart';
 import 'package:core_app/platform/device.dart';
+import 'package:core_app/ui/details_screen.dart';
 import 'package:core_app/ui/library_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -183,6 +184,42 @@ Future<Library> library({
 }
 
 void main() {
+  testWidgets('Core and TipStroke open their Windows preview ZIPs', (
+    tester,
+  ) async {
+    final device = TestDevice();
+    final lib = (await tester.runAsync(() => library(device: device)))!;
+    addTearDown(lib.dispose);
+    for (final name in ['Core', 'TipStroke']) {
+      final project = lib.projects.singleWhere((p) => p.name == name);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: DetailsScreen(
+            key: ValueKey(name),
+            project: project,
+            library: lib,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Download for Windows x64'));
+      await tester.pumpAndSettle();
+      expect(
+        device.openedUrls.last,
+        startsWith('${project.githubUrl}/releases/download/windows-v'),
+      );
+      expect(device.openedUrls.last, endsWith('/$name-Windows-x64.zip'));
+    }
+  });
+
+  test('Windows previews leave Android channel selection intact', () {
+    final parsed = parseReleases([
+      release('windows-v0.1.2-preview.1', true, '2026-12-13')..['assets'] = [],
+      release('dev', true, '2026-12-12'),
+    ]);
+    expect(parsed.single.tag, 'dev');
+  });
+
   testWidgets('sorts apps by update, category, and name', (tester) async {
     final lib = (await tester.runAsync(() => library()))!;
     addTearDown(lib.dispose);

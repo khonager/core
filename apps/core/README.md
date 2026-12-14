@@ -20,6 +20,21 @@ python3 scripts/sync_catalog.py
 For a browser preview: `./core run -d chrome`. The web target is a design and
 catalog preview; installing/uninstalling apps and notifications require Android.
 
+### Windows x64
+
+[Download the Windows preview](https://github.com/khonager/core/releases/tag/windows-v0.1.0-preview.1). Extract the ZIP and open `core.exe`. Select TipStroke and choose **Download for Windows x64** to get the drawing app. Windows downloads open in the default browser. APK installation and notifications require Android.
+
+To build from the repository root with Flutter 3.47.0, Visual Studio 2022 Desktop development with C++ and Windows Developer Mode enabled, use PowerShell 7.
+
+```powershell
+./scripts/prepare-windows.ps1
+Set-Location apps/core
+flutter test
+flutter build windows --release
+```
+
+Distribute the whole `build/windows/x64/runner/Release` folder. The catalog field `windowsAsset` pins a GitHub release tag and ZIP filename for each verified Windows build.
+
 ### Linux desktop
 
 On a Linux laptop with a graphical session, run from the repository root:
