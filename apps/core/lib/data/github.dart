@@ -1,5 +1,7 @@
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
+
 import '../domain/project.dart';
 
 class GitHubException implements Exception {
@@ -153,7 +155,7 @@ class GitHub {
       : 'GitHub rate limit reached. Try again later.';
 
   /// Resolve a release asset while the GitHub token is still in this process.
-  /// DownloadManager receives only GitHub's short-lived storage URL, never the
+  /// The Android worker receives only GitHub's short-lived storage URL, never the
   /// token. A public release still uses its normal browser URL.
   Future<String> apkDownloadUrl(Map<String, dynamic> asset) async {
     final publicUrl = asset['browser_download_url'] as String;
@@ -174,7 +176,11 @@ class GitHub {
           )
           .toString();
     }
-    final apiUrl = Uri.tryParse(asset['url'] as String? ?? '');
+    return signedApkUrl(asset['url'] as String? ?? '');
+  }
+
+  Future<String> signedApkUrl(String url) async {
+    final apiUrl = Uri.tryParse(url);
     if (apiUrl == null ||
         apiUrl.scheme != 'https' ||
         apiUrl.host != 'api.github.com' ||

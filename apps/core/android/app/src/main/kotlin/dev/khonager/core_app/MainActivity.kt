@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
+import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -19,10 +20,14 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.net.URL
+import java.util.UUID
+import androidx.work.WorkManager
 
 class MainActivity : FlutterActivity() {
     private val prefs by lazy { getSharedPreferences("core.downloads.v1", Context.MODE_PRIVATE) }
     private val manager by lazy { getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager }
+    private val scheduledJobs = mutableSetOf<String>()
     private var permissionResult: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -35,26 +40,38 @@ class MainActivity : FlutterActivity() {
                     when (call.method) {
                         "supportedAbis" -> result.success(Build.SUPPORTED_ABIS.toList())
                         "status" -> result.success(status(id, pkg))
-                        "download" -> {
-                            val url = Uri.parse(call.argument<String>("url")!!)
-                            val publicRelease = url.host == "github.com" && url.path?.contains("/releases/download/") == true
-                            val signedAsset = url.host == "release-assets.githubusercontent.com" || url.host == "objects.githubusercontent.com"
-                            require(url.scheme == "https" && (publicRelease || signedAsset)) { "Only GitHub release APKs can be downloaded." }
-                            require(!pkg.isNullOrBlank()) { "This project has no configured Android package ID." }
-                            cancel(id)
-                            val file = apkFile(id)
-                            val request = DownloadManager.Request(url)
-                                .setTitle(call.argument<String>("name"))
-                                .setDescription("Core app download")
-                                .setMimeType("application/vnd.android.package-archive")
-                                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                                .setDestinationUri(Uri.fromFile(file))
-                            val downloadId = manager.enqueue(request)
-                            prefs.edit()
-                                .putLong("$id.download", downloadId)
-                                .putString("$id.package", pkg)
-                                .putString("$id.releaseTag", call.argument<String>("releaseTag"))
-                                .apply()
+                        "download", "renewDownload" -> {
+                            val source = call.argument<String>("url")!!
+                            require(allowedAsset(URL(source))) { "Only GitHub release APKs can be downloaded." }
+                            apkFile(id) // Validate the project key before passing it to a worker.
+                            synchronized(ApkWorker.lock) {
+                                if (call.method == "download") {
+                                    require(!pkg.isNullOrBlank()) { "This project has no configured Android package ID." }
+                                    val size = call.argument<Number>("size")?.toLong() ?: 0L
+                                    require(size > 0) { "Missing APK size. Refresh releases and try again." }
+                                    cancel(id)
+                                    val job = UUID.randomUUID().toString()
+                                    prefs.edit().putString("$id.job", job)
+                                        .putString("$id.state", "downloading")
+                                        .putString("$id.source", source)
+                                        .putString("$id.api", call.argument<String>("api"))
+                                        .putLong("$id.size", size)
+                                        .putString("$id.digest", call.argument<String>("digest"))
+                                        .putString("$id.package", pkg)
+                                        .putString("$id.releaseTag", call.argument<String>("releaseTag"))
+                                        .apply()
+                                    ApkWorker.schedule(this, id, job)
+                                    scheduledJobs.add(job)
+                                } else {
+                                    val job = call.argument<String>("job")!!
+                                    if (prefs.getString("$id.job", null) == job &&
+                                        prefs.getString("$id.state", null) == "refresh") {
+                                        prefs.edit().putString("$id.source", source)
+                                            .putString("$id.state", "downloading").apply()
+                                        ApkWorker.schedule(this, id, job, renew = true)
+                                    }
+                                }
+                            }
                             result.success(null)
                         }
                         "cancel" -> { cancel(id); result.success(null) }
@@ -152,7 +169,8 @@ class MainActivity : FlutterActivity() {
     }
     private fun apkFile(id: String): File {
         require(id.matches(Regex("[a-zA-Z0-9._-]+")))
-        return File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "$id.apk")
+        val name = prefs.getString("$id.job", null) ?: id
+        return File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "$name.apk")
     }
     @Suppress("DEPRECATION")
     private fun versionCode(info: PackageInfo): Long =
@@ -169,11 +187,18 @@ class MainActivity : FlutterActivity() {
         }
         return signatures?.map { it.toCharsString() }?.toSet() ?: emptySet()
     }
-    private fun cancel(id: String) {
+    private fun cancel(id: String) = synchronized(ApkWorker.lock) {
+        prefs.getString("$id.job", null)?.let { job ->
+            scheduledJobs.remove(job)
+            WorkManager.getInstance(this).cancelUniqueWork(job)
+            File(apkFile(id).parentFile, "$job.part").delete()
+        }
         val downloadId = prefs.getLong("$id.download", -1)
         if (downloadId != -1L) manager.remove(downloadId)
         apkFile(id).delete()
-        val editor = prefs.edit().remove("$id.download").remove("$id.package")
+        val editor = prefs.edit().remove("$id.job").remove("$id.state").remove("$id.source")
+            .remove("$id.api").remove("$id.size").remove("$id.digest").remove("$id.etag")
+            .remove("$id.download").remove("$id.package")
             .remove("$id.installing").remove("$id.installedAt").remove("$id.releaseTag")
         if (prefs.getString("active.install", null) == id) editor.remove("active.install")
         editor.apply()
@@ -197,6 +222,35 @@ class MainActivity : FlutterActivity() {
                 return data
             }
         }
+        prefs.getString("$id.job", null)?.let { job ->
+            val state = prefs.getString("$id.state", null)
+            val file = apkFile(id)
+            val total = prefs.getLong("$id.size", 0)
+            data["releaseTag"] = prefs.getString("$id.releaseTag", null)
+            data["phase"] = when {
+                state == "failed" -> "failed"
+                state == "ready" && !file.exists() -> "failed"
+                prefs.getBoolean("$id.installing", false) -> "installing"
+                state == "ready" -> "ready"
+                else -> "downloading"
+            }
+            // Recover if the process died between saving metadata and enqueueing.
+            if (state == "downloading" && scheduledJobs.add(job)) ApkWorker.schedule(this, id, job)
+            if (state == "downloading") {
+                val network = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+                data["offline"] = network.activeNetwork == null
+            }
+            if (state == "refresh") {
+                data["job"] = job
+                data["api"] = prefs.getString("$id.api", null)
+            }
+            if (total > 0) {
+                val done = File(file.parentFile, "$job.part").length()
+                data["progress"] = if (state == "ready") 1.0 else (done.toDouble() / total).coerceIn(0.0, 1.0)
+            }
+            return data
+        }
+        // Keep downloads queued by earlier versions accessible after upgrading.
         val downloadId = prefs.getLong("$id.download", -1)
         if (downloadId == -1L) return data
         data["releaseTag"] = prefs.getString("$id.releaseTag", null)

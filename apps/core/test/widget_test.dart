@@ -67,6 +67,7 @@ class AndroidTestDevice extends TestDevice {
     String url,
     String? packageId, {
     String? releaseTag,
+    Map<String, dynamic>? asset,
   }) async {
     downloadedApks.add((releaseTag, name));
     this.releaseTag = releaseTag;

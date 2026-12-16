@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../domain/project.dart';
 import '../platform/device.dart';
 import 'github.dart';
@@ -596,6 +598,7 @@ class Library extends ChangeNotifier {
           asset['name'] as String,
           url,
           pkg,
+          asset: asset,
           releaseTag: release.tag,
         );
         await preferences.setBool('autoUpdate.pending.$key', true);
@@ -691,6 +694,23 @@ class Library extends ChangeNotifier {
     await refresh();
   }
 
+  final _renewAfter = <String, DateTime>{};
+
+  Future<void> _renewDownload(String key, String job, String api) async {
+    if (!github.connected || _disposed) return;
+    final now = DateTime.now();
+    if (_renewAfter[job]?.isAfter(now) ?? false) return;
+    _renewAfter[job] = now.add(const Duration(seconds: 30));
+    try {
+      await _ensureAuth();
+      final url = await github.signedApkUrl(api);
+      await device.renewDownload(key, job, url);
+      _renewAfter.remove(job);
+    } catch (_) {
+      // Preserve the checkpoint and try again on a later poll.
+    }
+  }
+
   Future<void> pollDevice() async {
     if (_polling || !device.android || _disposed) return;
     _polling = true;
@@ -701,6 +721,9 @@ class Library extends ChangeNotifier {
           final pkg = dev ? p.devPackageId ?? p.packageId : p.packageId;
           final data = await device.status(key, pkg);
           downloads[key] = data;
+          if (data['job'] case final String job) {
+            unawaited(_renewDownload(key, job, data['api'] as String));
+          }
           if (pkg != null) {
             if (data['version'] != null) {
               installed[pkg] = data['version'] as String;

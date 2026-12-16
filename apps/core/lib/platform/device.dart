@@ -63,6 +63,7 @@ class Device {
     String url,
     String? packageId, {
     String? releaseTag,
+    Map<String, dynamic>? asset,
   }) async {
     if (!android) {
       await open(url);
@@ -74,8 +75,14 @@ class Device {
       'url': url,
       'package': packageId,
       'releaseTag': releaseTag,
+      'size': asset?['size'],
+      'digest': asset?['digest'],
+      'api': asset?['url'],
     });
   }
+
+  Future<void> renewDownload(String id, String job, String url) =>
+      channel.invokeMethod('renewDownload', {'id': id, 'job': job, 'url': url});
 
   Future<void> install(String id) =>
       channel.invokeMethod('install', {'id': id});

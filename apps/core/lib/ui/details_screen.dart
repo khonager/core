@@ -710,6 +710,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
         asset['name'] as String,
         url,
         packageId,
+        asset: asset,
         releaseTag: release.tag,
       );
       await rememberRelease(release);
@@ -1012,6 +1013,10 @@ class _DetailsScreenState extends State<DetailsScreen> {
                           ? 'Download ready to install'
                           : phase == 'installing'
                           ? 'Complete installation in Android'
+                          : transfer?['job'] != null
+                          ? 'Progress saved · Waiting for GitHub access'
+                          : transfer?['offline'] == true
+                          ? 'Progress saved · Waiting for internet'
                           : 'Downloading${transfer?['progress'] == null ? '…' : ' · ${((transfer!['progress'] as num) * 100).round()}%'}',
                     ),
                     if (phase == 'ready' || phase == 'installing')

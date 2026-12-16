@@ -119,7 +119,7 @@ signing identity have not been configured yet.
 - Copy every available job log in a build using Copy full log or long-pressing
   its build card. Expired/restricted/incomplete logs show a useful error; partial
   logs are not silently reported as complete.
-- Android APK asset selection, DownloadManager progress, cancellation, retry,
+- Android APK asset selection, resumable transfer progress, cancellation, retry,
   system install/unknown-source permission handoff, installed version detection,
   and system-confirmed uninstall. The download button compares the selected
   release with the installed version to show Install, Upgrade, Downgrade or
@@ -227,13 +227,21 @@ permissions and the app installation.
 Core stores release/build metadata and notification preferences locally. GitHub
 access also allows reading private metadata and downloading private release
 APKs. Core requests the APK through GitHub's authenticated API and passes only
-the short-lived GitHub asset URL to Android's DownloadManager. Expired logs remain
+a short-lived GitHub asset URL to the Android worker. If that link expires,
+reopen Core while signed in to refresh it and keep the saved bytes. Expired logs remain
 unavailable even with a token. Large logs are loaded into memory for copying;
 web previews may encounter cross-origin limits. No OAuth client registration or
 backend is required for the token flow.
 
-Android stores downloads in Core's own external-files directory. Cancel/dismiss
-removes the associated download; successful installation clears it. Uninstalling
+Android stores partial downloads in Core's own external-files directory.
+WorkManager waits for connectivity and retries network failures with backoff.
+There is no time limit on saved progress. Android may delay background work.
+Core requests the remaining bytes and checks the file size and GitHub SHA-256
+digest when available. If a release changes or the server cannot safely resume,
+start a fresh download. Downloads started with older versions still use Android's
+DownloadManager.
+
+Cancelling, dismissing or installing an APK clears its saved download. Uninstalling
 Core removes its local data. Notification delivery still depends on Android
 permission and channel settings. Phone app settings remain the settings surface.
 

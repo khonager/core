@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:core_app/data/github.dart';
@@ -38,6 +39,7 @@ class UpdateDevice extends TestDevice {
     String url,
     String? packageId, {
     String? releaseTag,
+    Map<String, dynamic>? asset,
   }) async {
     downloadsStarted.add((id, releaseTag));
   }
@@ -48,8 +50,63 @@ class UpdateDevice extends TestDevice {
   }
 }
 
+class InterruptedDevice extends UpdateDevice {
+  final renewed = Completer<(String, String, String)>();
+
+  @override
+  Future<Map<String, dynamic>> status(String id, String? packageId) async =>
+      id == 'sample.stable'
+      ? {
+          'phase': 'downloading',
+          'progress': 0.6,
+          'job': 'original-job',
+          'api':
+              'https://api.github.com/repos/owner/sample/releases/assets/123',
+        }
+      : {'phase': 'none'};
+
+  @override
+  Future<void> renewDownload(String id, String job, String url) async {
+    renewed.complete((id, job, url));
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('an expired APK link renews the same partial download', () async {
+    SharedPreferences.setMockInitialValues({});
+    final device = InterruptedDevice();
+    const signed = 'https://release-assets.githubusercontent.com/new';
+    final github = GitHub(
+      client: MockClient((request) async {
+        expect(request.url.path, '/repos/owner/sample/releases/assets/123');
+        return http.Response('', 302, headers: {'location': signed});
+      }),
+    )..token = 'test-token';
+    final library =
+        Library(
+            preferences: await SharedPreferences.getInstance(),
+            github: github,
+            device: device,
+          )
+          ..projects = [
+            const Project(
+              id: 'sample',
+              name: 'Sample',
+              description: '',
+              repository: 'owner/sample',
+            ),
+          ];
+    addTearDown(library.dispose);
+    await library.pollDevice();
+    expect(await device.renewed.future, (
+      'sample.stable',
+      'original-job',
+      signed,
+    ));
+    expect(device.downloadsStarted, isEmpty);
+    expect(library.downloads['sample.stable']?['progress'], 0.6);
+  });
   test(
     'a new launch uses cached metadata during the refresh interval',
     () async {
