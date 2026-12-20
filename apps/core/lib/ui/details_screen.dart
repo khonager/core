@@ -8,6 +8,7 @@ import '../data/library.dart';
 import '../data/github.dart';
 import '../data/github_auth.dart';
 import '../domain/project.dart';
+import 'build_activity.dart';
 import 'github_sign_in_dialog.dart';
 import 'open_app.dart';
 import 'theme.dart';
@@ -1120,27 +1121,35 @@ class _DetailsScreenState extends State<DetailsScreen> {
                   ),
                 ],
               ),
-              if (s.buildError != null)
-                Notice(
-                  s.buildError!,
-                  onRetry: lib.github.rateLimited
-                      ? null
-                      : () => lib.refreshProject(p),
-                  onSignIn:
-                      lib.device.secureStorage &&
-                          lib.auth.configured &&
-                          !lib.github.connected
-                      ? signIn
-                      : null,
+              BuildActivity(
+                reload: () => lib.refreshBuilds(p),
+                builder: (_) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (s.buildError != null)
+                      Notice(
+                        s.buildError!,
+                        onRetry: lib.github.rateLimited
+                            ? null
+                            : () => lib.refreshProject(p),
+                        onSignIn:
+                            lib.device.secureStorage &&
+                                lib.auth.configured &&
+                                !lib.github.connected
+                            ? signIn
+                            : null,
+                      ),
+                    if (s.runs.isEmpty && !s.loading && s.buildError == null)
+                      const Text('No recent workflow runs.'),
+                    if (s.loading)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 8),
+                        child: LinearProgressIndicator(),
+                      ),
+                    ...buildActivity(s),
+                  ],
                 ),
-              if (s.runs.isEmpty && !s.loading && s.buildError == null)
-                const Text('No recent workflow runs.'),
-              if (s.loading)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 8),
-                  child: LinearProgressIndicator(),
-                ),
-              ...buildActivity(s),
+              ),
               const SizedBox(height: 16),
               TextButton.icon(
                 onPressed: () => open('${p.githubUrl}/actions'),

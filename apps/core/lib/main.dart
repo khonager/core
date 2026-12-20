@@ -3,11 +3,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'data/github.dart';
 import 'data/library.dart';
 import 'platform/device.dart';
+import 'ui/build_activity.dart';
 import 'ui/library_screen.dart';
 import 'ui/theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  installBuildActivityFallback();
   final preferences = await SharedPreferences.getInstance();
   final library = Library(
     preferences: preferences,
