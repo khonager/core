@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 
@@ -1081,16 +1081,24 @@ class _DetailsScreenState extends State<DetailsScreen> {
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                   const SizedBox(height: 12),
-                  MarkdownBody(
-                    data: release.notes.isEmpty
-                        ? 'No release notes were provided.'
-                        : release.notes,
-                    selectable: true,
-                    onTapLink: (text, href, title) {
-                      if (href != null) {
-                        open(Uri.parse(release.url).resolve(href).toString());
-                      }
-                    },
+                  SelectionArea(
+                    child: MarkdownBody(
+                      data: release.notes.isEmpty
+                          ? 'No release notes were provided.'
+                          : release.notes,
+                      styleSheet: MarkdownStyleSheet(
+                        p: Theme.of(context).textTheme.bodyMedium,
+                        listBullet: Theme.of(context).textTheme.bodyMedium,
+                        a: TextStyle(
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                      onTapLink: (text, href, title) {
+                        if (href != null) {
+                          open(Uri.parse(release.url).resolve(href).toString());
+                        }
+                      },
+                    ),
                   ),
                 ],
                 const SizedBox(height: 28),

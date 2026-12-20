@@ -9,7 +9,7 @@ import 'package:core_app/main.dart';
 import 'package:core_app/platform/device.dart';
 import 'package:core_app/ui/details_screen.dart';
 import 'package:core_app/ui/library_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
