@@ -101,6 +101,24 @@ class BuildRun {
       DateTime.tryParse(json['run_started_at'] as String? ?? '');
   DateTime? get completedAt =>
       DateTime.tryParse(json['updated_at'] as String? ?? '');
+  Duration? elapsedAt(DateTime now) {
+    final start = startedAt;
+    if (json['status'] != 'in_progress' || start == null) return null;
+    return now.isBefore(start) ? Duration.zero : now.difference(start);
+  }
+
+  double? estimatedProgress(DateTime now, Duration? expected) {
+    if (status == BuildStatus.success) return 1;
+    final elapsed = elapsedAt(now);
+    if (elapsed == null ||
+        expected == null ||
+        expected <= Duration.zero ||
+        elapsed >= expected) {
+      return null;
+    }
+    return elapsed.inMicroseconds / expected.inMicroseconds;
+  }
+
   BuildStatus get status {
     if (json['status'] != 'completed') return BuildStatus.running;
     return switch (json['conclusion']) {
@@ -231,21 +249,6 @@ class BuildDetails {
     final start = starts.reduce((a, b) => a.isBefore(b) ? a : b);
     final end = ends.reduce((a, b) => a.isAfter(b) ? a : b);
     return end.isAfter(start) ? end.difference(start) : null;
-  }
-
-  double progress(DateTime now) {
-    if (steps.isEmpty) return 0;
-    var completed = steps.where((pair) => pair.$2.done).length.toDouble();
-    final active = activeStep;
-    if (active != null) {
-      final prior = previousStepDuration(active.$1, active.$2);
-      final started = active.$2.startedAt;
-      if (prior != null && prior.inSeconds > 0 && started != null) {
-        completed += (now.difference(started).inSeconds / prior.inSeconds)
-            .clamp(0.0, 0.95);
-      }
-    }
-    return (completed / steps.length).clamp(0.0, 1.0);
   }
 }
 
@@ -431,6 +434,7 @@ BuildRun? primaryBuild(
   List<BuildRun> runs,
   BuildTarget target, {
   required bool dev,
+  bool allowFallback = true,
 }) {
   BuildRun? best;
   var bestScore = -1;
@@ -491,7 +495,7 @@ BuildRun? primaryBuild(
       bestScore = score;
     }
   }
-  return best ?? runs.firstOrNull;
+  return best ?? (allowFallback ? runs.firstOrNull : null);
 }
 
 BuildStatus _workflowStatus(List<BuildRun> runs) {
@@ -588,10 +592,25 @@ class ProjectState {
   BuildStatus get status =>
       buildError != null ? BuildStatus.unknown : _workflowStatus(runs);
 
-  BuildStatus commitStatus(ProjectCommit commit) {
+  BuildStatus commitStatus(ProjectCommit commit, BuildTarget target) {
     if (buildError != null) return BuildStatus.unknown;
-    final matches = recentRuns.where((run) => run.fullSha == commit.fullSha);
-    return _workflowStatus(latestWorkflows(matches));
+    final primary = primaryBuild(
+      runs,
+      target,
+      dev: commit.dev,
+      allowFallback: false,
+    );
+    if (primary == null) return BuildStatus.unknown;
+    // Newest first, so a retry supersedes an older result for this commit.
+    return recentRuns
+            .where(
+              (run) =>
+                  run.workflowId == primary.workflowId &&
+                  run.fullSha == commit.fullSha,
+            )
+            .firstOrNull
+            ?.status ??
+        BuildStatus.unknown;
   }
 
   String get label => switch (status) {

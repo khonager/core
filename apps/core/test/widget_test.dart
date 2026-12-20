@@ -173,7 +173,7 @@ Future<Library> library({
         return http.Response(
           jsonEncode({
             'workflow_runs': [
-              run(3, 1, 'success'),
+              run(3, 1, 'success')..['name'] = 'Core app',
               run(2, 1, 'success')..['head_sha'] = 'abcdef123456789',
             ],
           }),
@@ -672,6 +672,17 @@ void main() {
     await tester.drag(find.byType(ListView).last, const Offset(0, -700));
     await tester.pumpAndSettle();
     expect(find.text('Now: Android · Compile'), findsOneWidget);
+    expect(find.text('Estimated progress · 30%'), findsOneWidget);
+    expect(find.text('0 of 1 steps completed'), findsOneWidget);
+    final bar = tester.widget<LinearProgressIndicator>(
+      find
+          .descendant(
+            of: find.byType(DetailsScreen),
+            matching: find.byType(LinearProgressIndicator),
+          )
+          .first,
+    );
+    expect(bar.value, closeTo(0.30, 0.01));
     expect(find.textContaining('Current step: ~10 min total'), findsOneWidget);
     expect(find.textContaining('Build: ~10 min total'), findsOneWidget);
   });

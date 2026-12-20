@@ -263,6 +263,7 @@ class GitHub {
     final data =
         await get(
               '/repos/${p.repository}/actions/runs',
+              query: {'per_page': '100'},
               maxAge: const Duration(seconds: 30),
               revalidate: revalidate,
             )

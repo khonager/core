@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:core_app/data/github.dart';
 import 'package:core_app/domain/project.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -93,15 +94,43 @@ void main() {
         BuildRun(run(2, 1, 'failure')),
       ];
     expect(state.status, BuildStatus.failure);
-    expect(state.commitStatus(commit), BuildStatus.success);
-    state.recentRuns.insert(0, BuildRun(run(5, 2, '', status: 'queued')));
-    expect(state.commitStatus(commit), BuildStatus.running);
-    state.recentRuns.insert(0, BuildRun(run(6, 2, 'failure')));
-    expect(state.commitStatus(commit), BuildStatus.failure);
-    state.recentRuns.insert(0, BuildRun(run(7, 2, 'cancelled')));
-    expect(state.commitStatus(commit), BuildStatus.cancelled);
+    expect(
+      state.commitStatus(commit, BuildTarget.android),
+      BuildStatus.success,
+    );
+    state.recentRuns.insert(
+      0,
+      BuildRun(run(5, 2, 'failure')..['name'] = 'Linux package channels'),
+    );
+    expect(
+      state.commitStatus(commit, BuildTarget.android),
+      BuildStatus.success,
+    );
+    expect(state.commitStatus(commit, BuildTarget.linux), BuildStatus.failure);
+    expect(
+      state.commitStatus(commit, BuildTarget.windows),
+      BuildStatus.unknown,
+    );
+    state.recentRuns.insert(0, BuildRun(run(6, 1, '', status: 'queued')));
+    expect(
+      state.commitStatus(commit, BuildTarget.android),
+      BuildStatus.running,
+    );
+    state.recentRuns.insert(0, BuildRun(run(7, 1, 'failure')));
+    expect(
+      state.commitStatus(commit, BuildTarget.android),
+      BuildStatus.failure,
+    );
+    state.recentRuns.insert(0, BuildRun(run(8, 1, 'cancelled')));
+    expect(
+      state.commitStatus(commit, BuildTarget.android),
+      BuildStatus.cancelled,
+    );
     state.recentRuns.clear();
-    expect(state.commitStatus(commit), BuildStatus.unknown);
+    expect(
+      state.commitStatus(commit, BuildTarget.android),
+      BuildStatus.unknown,
+    );
   });
 
   test('replacement public APKs use distinct download URLs', () async {
@@ -491,7 +520,34 @@ void main() {
         }),
       );
       expect(withRunTiming.previousTotalDuration, const Duration(minutes: 12));
-      expect(details.progress(DateTime.parse('2026-10-20T10:06:00Z')), 0.75);
+      final running = BuildRun({
+        ...run(3, 1, '', status: 'in_progress'),
+        'run_started_at': '2026-10-20T10:00:00Z',
+      });
+      final now = DateTime.parse('2026-10-20T10:06:00Z');
+      expect(
+        running.estimatedProgress(now, details.previousTotalDuration),
+        0.6,
+      );
+      expect(
+        running.estimatedProgress(now, withRunTiming.previousTotalDuration),
+        0.5,
+      );
+      expect(running.estimatedProgress(now, null), isNull);
+      expect(
+        running.estimatedProgress(now, const Duration(minutes: 6)),
+        isNull,
+      );
+      expect(
+        running.estimatedProgress(now, const Duration(minutes: 5)),
+        isNull,
+      );
+      running.json['status'] = 'queued';
+      expect(
+        running.estimatedProgress(now, details.previousTotalDuration),
+        isNull,
+      );
+      expect(BuildRun(run(4, 1, 'success')).estimatedProgress(now, null), 1);
       current.json['steps'] = [
         step(
           1,

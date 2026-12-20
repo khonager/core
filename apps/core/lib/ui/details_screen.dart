@@ -115,15 +115,16 @@ class _DetailsScreenState extends State<DetailsScreen> {
     return left.isNegative ? Duration.zero : left;
   }
 
+  BuildTarget get target => lib.device.android
+      ? BuildTarget.android
+      : lib.device.windows
+      ? BuildTarget.windows
+      : lib.device.linux
+      ? BuildTarget.linux
+      : BuildTarget.web;
+
   Iterable<Widget> buildActivity(ProjectState state) sync* {
     final runs = state.runs;
-    final target = lib.device.android
-        ? BuildTarget.android
-        : lib.device.windows
-        ? BuildTarget.windows
-        : lib.device.linux
-        ? BuildTarget.linux
-        : BuildTarget.web;
     final primary = primaryBuild(runs, target, dev: dev);
     if (primary == null) return;
     yield buildCard(primary, state);
@@ -180,7 +181,13 @@ class _DetailsScreenState extends State<DetailsScreen> {
               const SizedBox(height: 8),
               Text(run.title, style: Theme.of(context).textTheme.titleMedium),
               Text('${run.branch} · ${run.sha}'),
-              buildProgress(run, s),
+              if (run.status == BuildStatus.running)
+                StreamBuilder<int>(
+                  stream: Stream.periodic(const Duration(seconds: 5), (i) => i),
+                  builder: (_, _) => buildProgress(run, s),
+                )
+              else
+                buildProgress(run, s),
               const SizedBox(height: 8),
               TextButton.icon(
                 onPressed: copying ? null : () => logs(run),
@@ -203,8 +210,8 @@ class _DetailsScreenState extends State<DetailsScreen> {
     final done = steps.where((pair) => pair.$2.done).length;
     final now = DateTime.now();
     final priorTotal = details?.previousTotalDuration;
-    final started = run.startedAt;
-    final elapsed = started == null ? null : now.difference(started);
+    final elapsed = run.elapsedAt(now);
+    final progress = run.estimatedProgress(now, priorTotal);
     final priorStep = active == null
         ? null
         : details?.previousStepDuration(active.$1, active.$2);
@@ -213,22 +220,17 @@ class _DetailsScreenState extends State<DetailsScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 10),
-        LinearProgressIndicator(
-          minHeight: 6,
-          borderRadius: BorderRadius.circular(4),
-          color: CoreColors.status(run.status),
-          backgroundColor: CoreColors.background,
-          value:
-              details == null ||
-                  (details.steps.isEmpty && run.status == BuildStatus.running)
-              ? run.status == BuildStatus.success
-                    ? 1
-                    : run.status == BuildStatus.running
-                    ? null
-                    : 0
-              : details.progress(now),
-        ),
-        const SizedBox(height: 8),
+        if (run.status == BuildStatus.running ||
+            run.status == BuildStatus.success) ...[
+          LinearProgressIndicator(
+            minHeight: 6,
+            borderRadius: BorderRadius.circular(4),
+            color: CoreColors.status(run.status),
+            backgroundColor: CoreColors.background,
+            value: progress,
+          ),
+          const SizedBox(height: 8),
+        ],
         if (failed != null)
           Text(
             'Failed at ${failed.$1.name} · ${failed.$2.name}',
@@ -245,10 +247,9 @@ class _DetailsScreenState extends State<DetailsScreen> {
           const Text('Waiting for the next GitHub Actions step')
         else if (run.status == BuildStatus.success)
           const Text('All steps completed'),
-        if (steps.isNotEmpty)
-          Text(
-            '$done of ${steps.length} steps completed · ${(details!.progress(now) * 100).round()}%',
-          ),
+        if (elapsed != null && progress != null)
+          Text('Estimated progress · ${(progress * 100).floor()}%'),
+        if (steps.isNotEmpty) Text('$done of ${steps.length} steps completed'),
         if (active != null && priorStep != null && stepStarted != null)
           Text(
             now.difference(stepStarted) > priorStep
@@ -259,7 +260,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
         if (priorTotal != null)
           Text(
             run.status == BuildStatus.running && elapsed != null
-                ? elapsed > priorTotal
+                ? elapsed >= priorTotal
                       ? 'Build: running longer than the previous ~${estimate(priorTotal)}'
                       : 'Build: ~${estimate(priorTotal)} total · ~${estimate(remaining(priorTotal, elapsed))} left'
                 : 'Previous successful build: ${estimate(priorTotal)}',
@@ -1195,7 +1196,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
               ))
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: commitIndicator(s.commitStatus(commit)),
+                  leading: commitIndicator(s.commitStatus(commit, target)),
                   minLeadingWidth: 20,
                   title: Text(commit.title),
                   subtitle: Text(commitSubtitle(context, commit, now)),

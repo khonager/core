@@ -100,9 +100,10 @@ signing identity have not been configured yet.
 
 - Searchable curated Library and Project details; releases are inside details.
 - A paged recent-commits list at the bottom of each project's details page.
-  Entries open on GitHub. Each icon summarizes the latest run of each workflow
-  for that exact commit among the 30 most recent runs. A green check means all
-  matched workflows passed. A question mark means no result is available.
+  Entries open on GitHub. Each icon shows the newest run of the device’s
+  primary build workflow for the selected channel and exact commit. Core
+  searches the 100 most recent repository runs. A question mark means no
+  matching result is available.
 - Tap an installed app's icon in the library or project details to launch it.
   Details prefer the selected release channel when both copies are installed.
 - Warm eggshell surface, large rounded icons, subdued descriptions.
@@ -110,12 +111,13 @@ signing identity have not been configured yet.
   recovered through the latest endpoint when absent from the recent release feed;
   development releases are found by paging through published releases.
 - Latest workflow runs, condensed status separators, links to GitHub Actions.
-  Build cards show GitHub Actions step progress, the running or failed step, and
-  time estimates from the previous successful run of the same workflow.
-  Red means any tracked workflow failed; orange means one is still running;
-  green means all tracked workflows passed. Cancelled/missing/unavailable data
-  is neutral, never falsely green. The first 30 recent runs define the tracked
-  workflow set; older inactive workflows may not appear.
+  Build cards show completed steps separately from estimated progress. The
+  bar and percentage compare elapsed time with the previous successful run
+  of the same workflow and branch. Queued builds, missing timing data and
+  overruns show an indeterminate bar. Only a successful build fills the bar.
+  The project summary covers all tracked workflows. Red means a failure,
+  orange means a build is pending, and green means all passed. Cancelled or
+  unavailable results are neutral.
 - Copy every available job log in a build using Copy full log or long-pressing
   its build card. Expired/restricted/incomplete logs show a useful error; partial
   logs are not silently reported as complete.
