@@ -57,6 +57,12 @@ class Device {
     );
   }
 
+  Future<String?> installedDigest(String packageId, String identity) =>
+      channel.invokeMethod<String>('installedDigest', {
+        'package': packageId,
+        'identity': identity,
+      });
+
   Future<void> download(
     String id,
     String name,

@@ -104,6 +104,12 @@ signing identity have not been configured yet.
   primary build workflow for the selected channel and exact commit. Core
   searches the 100 most recent repository runs. A question mark means no
   matching result is available.
+- On Android, **Not installed ↑** separates newer commits from the installed
+  commit. Core checks the installed APK locally against the selected channel’s
+  GitHub asset digest and full publisher-provided commit SHA. It remembers a verified
+  match if the release rolls over. The line stays hidden when up to date,
+  when the source cannot be verified or when the loaded history has no clear
+  boundary. Use **Load more commits** to reach older installs.
 - Tap an installed app's icon in the library or project details to launch it.
   Details prefer the selected release channel when both copies are installed.
 - Warm eggshell surface, large rounded icons, subdued descriptions.

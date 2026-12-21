@@ -54,7 +54,7 @@ class ProjectCommit {
           .first;
   String get url => json['html_url'] as String;
   String get fullSha => json['sha'] as String;
-  String get sha => fullSha.substring(0, 7);
+  String get sha => fullSha.substring(0, fullSha.length.clamp(0, 7));
   DateTime get date {
     final commit = json['commit'] as Map<String, dynamic>;
     final committer = commit['committer'] as Map<String, dynamic>?;
@@ -64,6 +64,65 @@ class ProjectCommit {
         ) ??
         DateTime(1970);
   }
+}
+
+final _sourceSha = RegExp(r'^[0-9a-f]{40}$');
+
+/// Require a contiguous path to the installed row. Mixed pages after a
+/// force push and interleaved merge histories may have no single boundary.
+int? installedBoundary(List<ProjectCommit> rows, String? sha) {
+  if (sha == null || !_sourceSha.hasMatch(sha)) return null;
+  for (var i = 0; i < rows.length; i++) {
+    final row = rows[i];
+    if (row.fullSha == sha) return i == 0 ? null : i;
+    if (i + 1 == rows.length || !_sourceSha.hasMatch(row.fullSha)) return null;
+    final parents = row.json['parents'];
+    if (parents is! List ||
+        !parents.any((p) => p is Map && p['sha'] == rows[i + 1].fullSha)) {
+      return null;
+    }
+  }
+  return null;
+}
+
+/// A rolling tag may disappear on the next refresh. Remember only a
+/// verified digest/source pair, never the tag or the download intent.
+String? installedSource(
+  Iterable<Release> releases,
+  bool dev,
+  String digest,
+  String? saved, {
+  String? repository,
+  String? installedVersion,
+}) {
+  if (!RegExp(r'^sha256:[0-9a-f]{64}$').hasMatch(digest)) return null;
+  final sources = <String>{};
+  final previous = saved?.split(':').last;
+  if (previous != null &&
+      saved == '$digest:$previous' &&
+      _sourceSha.hasMatch(previous)) {
+    sources.add(previous);
+  }
+  for (final release in releases) {
+    if (release.dev != dev || !release.apks.any((a) => a['digest'] == digest)) {
+      continue;
+    }
+    final target = release.json['target_commitish'];
+    if (repository == 'khonager/TipStroke' && dev && release.tag == 'dev') {
+      // The publisher replaces the asset before editing the rolling notes.
+      // Require the exact installed version as well as the asset digest.
+      final match = RegExp(
+        r'^Version: (\d+\.\d+\.\d+-dev\.\d+)\n\nLatest dev build from ([0-9a-f]{40})\.$',
+      ).firstMatch(release.notes);
+      if (match == null || match[1] != installedVersion) return null;
+      sources.add(match[2]!);
+      if (target is String && _sourceSha.hasMatch(target)) sources.add(target);
+    } else {
+      if (target is! String || !_sourceSha.hasMatch(target)) return null;
+      sources.add(target);
+    }
+  }
+  return sources.length == 1 ? sources.single : null;
 }
 
 enum BuildStatus { unknown, running, success, failure, cancelled }

@@ -25,6 +25,8 @@ class Library extends ChangeNotifier {
   List<Project> projects = [];
   final states = <String, ProjectState>{};
   final downloads = <String, Map<String, dynamic>>{};
+  final _digests = <String, Future<String?>>{};
+  final _identities = <String, String>{};
   final installed = <String, String>{};
   final autoUpdateErrors = <String, String>{};
   List<String> _supportedAbis = [];
@@ -408,7 +410,17 @@ class Library extends ChangeNotifier {
     final oldRuns = {for (final r in s.runs) r.id: r.status};
     final hadBaseline = s.checked != null;
     try {
-      s.releases = await github.releases(p, revalidate: force);
+      final releases = await github.releases(p, revalidate: force);
+      // The development tab may still be closed when an automatic refresh
+      // replaces its rolling release. Check the outgoing asset while we can.
+      final previous = s.latest(true);
+      final identity = installIdentity(p, true);
+      if (identity != null &&
+          previous?.tag == 'dev' &&
+          previous!.apks.any((a) => a['digest'] != null)) {
+        unawaited(verifySource(p, true, identity));
+      }
+      s.releases = releases;
       s.releaseError = null;
     } catch (e) {
       s.releaseError = _message(e);
@@ -711,6 +723,41 @@ class Library extends ChangeNotifier {
     }
   }
 
+  String? installIdentity(Project p, bool dev) =>
+      _identities[dev ? p.devPackageId ?? p.packageId : p.packageId];
+
+  Future<String?> verifySource(Project p, bool dev, String identity) async {
+    final pkg = dev ? p.devPackageId ?? p.packageId : p.packageId;
+    if (pkg == null || installIdentity(p, dev) != identity) return null;
+    final key = 'installed.source.v1.${commitKey(p, dev)}.$pkg';
+    final before = states[p.id]!.releases;
+    try {
+      final digest = await (_digests[identity] ??= device.installedDigest(
+        pkg,
+        identity,
+      ));
+      if (digest == null) _digests.remove(identity);
+      if (digest == null || installIdentity(p, dev) != identity) return null;
+      final current = states[p.id]!.releases;
+      final sha = installedSource(
+        identical(before, current) ? current : [...before, ...current],
+        dev,
+        digest,
+        preferences.getString(key),
+        repository: p.repository,
+        installedVersion: installed[pkg],
+      );
+      if (sha != null && preferences.getString(key) != '$digest:$sha') {
+        await preferences.setString(key, '$digest:$sha');
+      }
+      return sha;
+    } catch (_) {
+      _digests.remove(identity);
+      // Unreadable APKs and unavailable metadata have no reliable boundary.
+      return null;
+    }
+  }
+
   Future<void> pollDevice() async {
     if (_polling || !device.android || _disposed) return;
     _polling = true;
@@ -725,6 +772,10 @@ class Library extends ChangeNotifier {
             unawaited(_renewDownload(key, job, data['api'] as String));
           }
           if (pkg != null) {
+            _identities.remove(pkg);
+            if (data['identity'] case final String identity) {
+              _identities[pkg] = identity;
+            }
             if (data['version'] != null) {
               installed[pkg] = data['version'] as String;
             } else {
@@ -753,10 +804,14 @@ class Library extends ChangeNotifier {
       }
       changed();
     } catch (_) {
+      _identities.clear();
       deviceError =
           'Android app status could not be read. Restart Core to retry.';
       changed();
     } finally {
+      _digests.removeWhere(
+        (identity, _) => !_identities.containsValue(identity),
+      );
       _polling = false;
     }
   }

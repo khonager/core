@@ -21,7 +21,9 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.net.URL
+import java.security.MessageDigest
 import java.util.UUID
+import kotlin.concurrent.thread
 import androidx.work.WorkManager
 
 class MainActivity : FlutterActivity() {
@@ -39,6 +41,14 @@ class MainActivity : FlutterActivity() {
                     val pkg = call.argument<String>("package")
                     when (call.method) {
                         "supportedAbis" -> result.success(Build.SUPPORTED_ABIS.toList())
+                        "installedDigest" -> {
+                            val expected = call.argument<String>("identity")
+                            require(!pkg.isNullOrBlank() && expected != null)
+                            thread(name = "core-installed-apk") {
+                                val digest = runCatching { installedDigest(pkg, expected) }.getOrNull()
+                                runOnUiThread { result.success(digest) }
+                            }
+                        }
                         "status" -> result.success(status(id, pkg))
                         "download", "renewDownload" -> {
                             val source = call.argument<String>("url")!!
@@ -203,10 +213,34 @@ class MainActivity : FlutterActivity() {
         if (prefs.getString("active.install", null) == id) editor.remove("active.install")
         editor.apply()
     }
+    // Only invalidate cached work with this identity. Source attribution
+    // always requires an exact digest of the installed base APK.
+    private fun identity(info: PackageInfo): String =
+        "${info.packageName}:${versionCode(info)}:${info.lastUpdateTime}:${info.applicationInfo?.sourceDir}"
+
+    private fun installedDigest(pkg: String, expected: String): String? {
+        val info = packageManager.getPackageInfo(pkg, 0)
+        if (identity(info) != expected || !info.splitNames.isNullOrEmpty()) return null
+        val file = File(info.applicationInfo?.sourceDir ?: return null)
+        val hash = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                hash.update(buffer, 0, count)
+            }
+        }
+        if (identity(packageManager.getPackageInfo(pkg, 0)) != expected) return null
+        return "sha256:" + hash.digest().joinToString("") { "%02x".format(it) }
+    }
+
     private fun status(id: String, pkg: String?): Map<String, Any?> {
         val data = mutableMapOf<String, Any?>("phase" to "none")
         if (!pkg.isNullOrBlank()) try {
-            data["version"] = packageManager.getPackageInfo(pkg, 0).versionName
+            val info = packageManager.getPackageInfo(pkg, 0)
+            data["version"] = info.versionName
+            data["identity"] = identity(info)
         } catch (_: PackageManager.NameNotFoundException) { }
         if (prefs.getBoolean("$id.installing", false) && !pkg.isNullOrBlank()) {
             val installedAt = prefs.getLong("$id.installedAt", -1L)

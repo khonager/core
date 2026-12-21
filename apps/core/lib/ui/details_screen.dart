@@ -33,6 +33,22 @@ class _DetailsScreenState extends State<DetailsScreen> {
   bool refreshingDetails = false;
   Future<void>? initialRefresh;
   final selectedReleaseTags = <bool, String>{};
+  (bool, String?, List<Release>)? verification;
+  String? installedSha;
+
+  void checkInstallation() async {
+    final identity = lib.installIdentity(p, dev);
+    final request = (dev, identity, lib.states[p.id]!.releases);
+    if (verification == request) return;
+    verification = request;
+    installedSha = null;
+    if (identity == null) return;
+    final sha = await lib.verifySource(p, dev, identity);
+    if (mounted && verification == request) {
+      setState(() => installedSha = sha);
+    }
+  }
+
   int pollTicks = 0;
   Timer? buildPoll;
   Project get p => widget.project;
@@ -59,6 +75,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
   }
 
   Future<void> loadProject() async {
+    checkInstallation();
     await lib.refreshProject(p, automatic: true);
     if (!mounted) return;
     initialMetadataReady = true;
@@ -67,6 +84,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
   }
 
   void loadVisibleBuilds() {
+    checkInstallation();
     if (!initialMetadataReady) return;
     final state = lib.states[p.id];
     if (state == null) return;
@@ -91,6 +109,8 @@ class _DetailsScreenState extends State<DetailsScreen> {
     setState(() => refreshingDetails = true);
     try {
       await initialRefresh;
+      if (!mounted) return;
+      await lib.pollDevice();
       if (!mounted) return;
       await lib.refreshProject(p, force: true);
       if (!mounted) return;
@@ -761,6 +781,13 @@ class _DetailsScreenState extends State<DetailsScreen> {
       final s = lib.states[p.id]!;
       final packageId = dev ? p.devPackageId ?? p.packageId : p.packageId;
       final installed = lib.installed[packageId];
+      final rows = lib.commits
+          .where(
+            (entry) =>
+                entry.project.repository == p.repository && entry.dev == dev,
+          )
+          .toList();
+      final boundary = installedBoundary(rows, installedSha);
       final key = lib.updateKey(p, dev);
       final transfer = lib.downloads[key];
       final phase = transfer?['phase'];
@@ -894,6 +921,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                   selected: {dev},
                   onSelectionChanged: (v) {
                     setState(() => dev = v.first);
+                    checkInstallation();
                     lib.refreshCommits(p, dev: dev);
                   },
                 ),
@@ -1198,19 +1226,32 @@ class _DetailsScreenState extends State<DetailsScreen> {
               if (lib.commitsLoading.contains(lib.commitKey(p, dev)))
                 const LinearProgressIndicator(),
               if (!lib.commitsLoading.contains(lib.commitKey(p, dev)) &&
-                  lib.commits
-                      .where(
-                        (entry) =>
-                            entry.project.repository == p.repository &&
-                            entry.dev == dev,
-                      )
-                      .isEmpty)
+                  rows.isEmpty)
                 const Text('No recent commits available.'),
-              for (final commit in lib.commits.where(
-                (entry) =>
-                    entry.project.repository == p.repository &&
-                    entry.dev == dev,
-              ))
+              for (final (index, commit) in rows.indexed) ...[
+                if (index == boundary)
+                  Row(
+                    children: [
+                      const Expanded(child: Divider()),
+                      Flexible(
+                        flex: 4,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: Text(
+                            'Not installed ↑',
+                            semanticsLabel:
+                                'Changes above are not installed. Installed commit follows.',
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.labelSmall
+                                ?.copyWith(
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                          ),
+                        ),
+                      ),
+                      const Expanded(child: Divider()),
+                    ],
+                  ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: commitIndicator(s.commitStatus(commit, target)),
@@ -1220,24 +1261,10 @@ class _DetailsScreenState extends State<DetailsScreen> {
                   trailing: const Icon(Icons.open_in_new_rounded, size: 18),
                   onTap: () => open(commit.url),
                 ),
-              if (lib.commits
-                      .where(
-                        (entry) =>
-                            entry.project.repository == p.repository &&
-                            entry.dev == dev,
-                      )
-                      .isNotEmpty &&
+              ],
+              if (rows.isNotEmpty &&
                   (lib.commitsHasMore[lib.commitKey(p, dev)] ??
-                      lib.commits
-                                  .where(
-                                    (entry) =>
-                                        entry.project.repository ==
-                                            p.repository &&
-                                        entry.dev == dev,
-                                  )
-                                  .length %
-                              5 ==
-                          0))
+                      rows.length % 5 == 0))
                 Center(
                   child: TextButton(
                     onPressed:
