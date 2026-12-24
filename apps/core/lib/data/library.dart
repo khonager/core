@@ -531,6 +531,12 @@ class Library extends ChangeNotifier {
     return state.versionSummary(version, dev, history: history);
   }
 
+  bool prefersDevelopment(Project p) =>
+      preferences.get('release.development.${p.id}') == true;
+
+  Future<bool> rememberChannel(Project p, bool dev) =>
+      preferences.setBool('release.development.${p.id}', dev);
+
   String? lastSelectedReleaseTag(Project p, bool dev) =>
       preferences.getString('release.selected.${updateKey(p, dev)}');
 

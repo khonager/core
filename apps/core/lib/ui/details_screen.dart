@@ -28,7 +28,8 @@ class DetailsScreen extends StatefulWidget {
 }
 
 class _DetailsScreenState extends State<DetailsScreen> {
-  bool dev = false, busy = false, copying = false;
+  late bool dev;
+  bool busy = false, copying = false;
   bool initialMetadataReady = false;
   bool refreshingDetails = false;
   Future<void>? initialRefresh;
@@ -57,6 +58,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
   @override
   void initState() {
     super.initState();
+    dev = lib.prefersDevelopment(p);
     lib.addListener(loadVisibleBuilds);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) initialRefresh = loadProject();
@@ -673,6 +675,18 @@ class _DetailsScreenState extends State<DetailsScreen> {
     await rememberRelease(choice);
   }
 
+  Future<void> selectChannel(bool development) async {
+    setState(() => dev = development);
+    checkInstallation();
+    lib.refreshCommits(p, dev: dev);
+    try {
+      if (await lib.rememberChannel(p, development)) return;
+    } catch (_) {
+      // Keep the selected tab usable even when storage is unavailable.
+    }
+    message('Could not save your release channel.');
+  }
+
   Future<void> rememberRelease(Release release) async {
     if (!lib.device.android) return;
     try {
@@ -919,11 +933,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                     ButtonSegment(value: true, label: Text('Development')),
                   ],
                   selected: {dev},
-                  onSelectionChanged: (v) {
-                    setState(() => dev = v.first);
-                    checkInstallation();
-                    lib.refreshCommits(p, dev: dev);
-                  },
+                  onSelectionChanged: (v) => selectChannel(v.first),
                 ),
                 if (lib.device.android) ...[
                   SwitchListTile.adaptive(

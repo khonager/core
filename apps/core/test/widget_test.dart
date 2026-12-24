@@ -90,12 +90,17 @@ class AndroidTestDevice extends TestDevice {
 }
 
 Future<Library> library({
+  bool restart = false,
   bool offline = false,
   Device? device,
   List<Map<String, dynamic>>? stableCommits,
   Future<http.Response>? Function(Uri)? releaseResponse,
 }) async {
-  SharedPreferences.setMockInitialValues({});
+  if (restart) {
+    SharedPreferences.resetStatic();
+  } else {
+    SharedPreferences.setMockInitialValues({});
+  }
   final lib = Library(
     preferences: await SharedPreferences.getInstance(),
     device: device ?? TestDevice(),
@@ -597,6 +602,89 @@ void main() {
     await tester.tap(toggle);
     await tester.pumpAndSettle();
     expect(find.text('Copy full log'), findsOneWidget);
+  });
+
+  testWidgets(
+    'each project remembers its release channel across refresh and restart',
+    (tester) async {
+      Future<Library> launch({bool restart = false}) async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        final lib = (await tester.runAsync(
+          () => library(restart: restart, device: AndroidTestDevice()),
+        ))!;
+        addTearDown(lib.dispose);
+        await tester.pumpWidget(CoreApp(library: lib));
+        await tester.pumpAndSettle();
+        return lib;
+      }
+
+      Future<void> tap(Finder finder) async {
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> back() async {
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+      }
+
+      void expectChannel(bool development) {
+        final selector = tester.widget<SegmentedButton<bool>>(
+          find.byType(SegmentedButton<bool>),
+        );
+        expect(selector.selected, {development});
+        expect(
+          find.text(development ? 'v1.3.0-dev.4' : 'v1.2.0'),
+          findsOneWidget,
+        );
+      }
+
+      final first = await launch();
+      await tap(find.text('Trans'));
+      expectChannel(false);
+      await tap(find.text('Development'));
+      await tap(find.byTooltip('Refresh project'));
+      expectChannel(true);
+      await back();
+      await first.refresh();
+      await tester.pumpAndSettle();
+      await tap(find.text('Core').last);
+      expectChannel(false);
+      await back();
+      await tap(find.text('Trans'));
+      expectChannel(true);
+
+      final second = await launch(restart: true);
+      await tap(find.text('Trans'));
+      expectChannel(true);
+      final state = second.states['trans']!;
+      state.releases.removeWhere((release) => release.dev);
+      second.changed();
+      await tester.pumpAndSettle();
+      expect(
+        find.text('No development release published yet.'),
+        findsOneWidget,
+      );
+      await tap(find.byTooltip('Refresh project'));
+      expectChannel(true);
+      await tap(find.text('Stable'));
+      expectChannel(false);
+
+      await launch(restart: true);
+      await tap(find.text('Trans'));
+      expectChannel(false);
+    },
+  );
+
+  testWidgets('invalid saved channel opens Stable', (tester) async {
+    final lib = (await tester.runAsync(() => library()))!;
+    addTearDown(lib.dispose);
+    await lib.preferences.setString('release.development.trans', 'invalid');
+    await tester.pumpWidget(CoreApp(library: lib));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Trans'));
+    await tester.pumpAndSettle();
+    expect(find.text('v1.2.0'), findsOneWidget);
   });
 
   testWidgets('development tab shows commits from its release tag', (
