@@ -916,6 +916,9 @@ class _DetailsScreenState extends State<DetailsScreen> {
                   const Text(
                     'Unsigned preview. Extract the ZIP before playing.',
                   ),
+              ] else if (preview && !showAndroid && p.linuxX64 == null) ...[
+                const Notice('This preview is available on Android only.'),
+                const SizedBox(height: 16),
               ] else if (p.linuxX64 != null && !showAndroid) ...[
                 Notice(
                   s.loading
@@ -955,8 +958,10 @@ class _DetailsScreenState extends State<DetailsScreen> {
                   onSelectionChanged: (v) => selectChannel(v.first),
                 ),
                 if (preview)
-                  const Notice(
-                    'Choose Development for the test-signed APK. Version 0.4.0 uses a new key and cannot update 0.2 or 0.3 in place. Keep your existing copy to protect saved progress.',
+                  Notice(
+                    p.id == 'shadow-strike-arena'
+                        ? 'Choose Development for the test-signed APK. Version 0.4.0 uses a new key and cannot update 0.2 or 0.3 in place. Keep your existing copy to protect saved progress.'
+                        : 'Choose Development for the test-signed Android preview. Keep your current copy if Android cannot update it.',
                   )
                 else if (lib.device.android) ...[
                   SwitchListTile.adaptive(

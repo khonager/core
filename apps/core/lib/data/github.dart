@@ -301,14 +301,14 @@ class GitHub {
     bool revalidate = false,
   }) async {
     if (p.distributionSha case final sha?) {
-      if (page != 1 || dev) return [];
+      if (page != 1 || dev != p.distributionDev) return [];
       final data = await get(
         '/repos/${p.repository}/commits/$sha',
         maxAge: const Duration(minutes: 30),
         revalidate: revalidate,
       );
       if (data is! Map<String, dynamic> || data['sha'] != sha) return [];
-      return [ProjectCommit(project: p, json: data)];
+      return [ProjectCommit(project: p, json: data, dev: dev)];
     }
     final query = {'per_page': '5', 'page': '$page'};
     if (ref != null) query['sha'] = ref;

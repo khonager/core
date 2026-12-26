@@ -48,13 +48,12 @@ class GameDelivery {
     if (spec is! Map) return null;
     final tag = spec['tag'], name = spec['name'];
     final size = spec['size'], digest = spec['digest'];
-    final stable =
-        project.linuxX64?['distribution'] ?? project.linuxX64?['bundled'];
+    final pin = project.distribution ?? project.linuxX64?['bundled'];
     final projectTag =
-        !dev &&
-        stable is Map &&
-        stable['tag'] == tag &&
-        tag == '${project.id}-${stable['version']}';
+        dev == project.distributionDev &&
+        pin is Map &&
+        pin['tag'] == tag &&
+        tag == '${project.id}-${pin['version']}';
     if (!RegExp(
           r'^[A-Za-z0-9][A-Za-z0-9-]*/[\w][\w.-]*$',
         ).hasMatch(project.repository) ||
@@ -78,7 +77,9 @@ class GameDelivery {
     }
 
     final matching = releases.where((r) => r.json['tag_name'] == tag).toList();
-    if (matching.length != 1) return null;
+    if (matching.length != 1 || !project.includesRelease(matching.single)) {
+      return null;
+    }
     final release = matching.single.json;
     final date = release['published_at'], assets = release['assets'];
     if (release['draft'] != false ||

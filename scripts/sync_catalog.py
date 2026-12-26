@@ -79,14 +79,22 @@ for project in projects:
             suffix = {'windowsX64': r'-Windows-x86_64\.zip', 'macosUniversal': r'-macOS(?:-universal)?\.(zip|dmg)', 'androidPreview': r'-Android\.apk'}
             assert platform in suffix and re.fullmatch(r'[\w][\w.-]*' + suffix[platform], spec['name'])
             if platform == 'androidPreview':
-                assert project.get('packageId') and project.get('singleApkAbis') and 'id' in spec and spec['tag'].startswith('native-v')
+                assert project.get('packageId') and project.get('singleApkAbis') and 'id' in spec
+                if project['repository'] == 'khonager/core':
+                    assert 'linuxX64' not in project
+                    assert re.fullmatch(r'[a-z][a-z0-9_-]*', project['id'])
+                    assert re.fullmatch(r'\d+\.\d+\.\d+', spec['version'])
+                    assert spec['tag'] == project['id'] + '-' + spec['version']
+                    assert re.fullmatch(r'[a-f0-9]{40}', spec['sha'])
+                else:
+                    assert spec['tag'].startswith('native-v')
             if 'id' in spec:
                 assert type(spec['id']) is int and spec['id'] > 0
             metadata = project.get('linuxX64', {})
             stable_tag = metadata.get('distribution', metadata.get('bundled', {})).get('tag')
             if 'distribution' in metadata:
                 assert spec['tag'] == stable_tag and 'id' in spec
-            assert (stable_tag and spec['tag'] == stable_tag) or re.fullmatch(r'(?:native-)?v\d+\.\d+\.\d+(?:-[a-zA-Z0-9]+(?:[.-][a-zA-Z0-9]+)*)?', spec['tag'])
+            assert (platform == 'androidPreview' and project['repository'] == 'khonager/core') or (stable_tag and spec['tag'] == stable_tag) or re.fullmatch(r'(?:native-)?v\d+\.\d+\.\d+(?:-[a-zA-Z0-9]+(?:[.-][a-zA-Z0-9]+)*)?', spec['tag'])
             assert re.fullmatch(r'sha256:[0-9a-f]{64}', spec['digest'])
             assert type(spec['size']) is int and spec['size'] > 0
     if project.get('windowsAsset'):

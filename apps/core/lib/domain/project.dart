@@ -26,8 +26,12 @@ class Project {
       : '$githubUrl/releases/download/$windowsAsset';
   String get githubUrl => 'https://github.com/$repository';
   // A shared distribution repository has one independent history per game.
-  String? get distributionTag => linuxX64?['distribution']?['tag'] as String?;
-  String? get distributionSha => linuxX64?['distribution']?['sha'] as String?;
+  Map? get distribution => repository == 'khonager/core'
+      ? (linuxX64?['distribution'] ?? gameDelivery?['androidPreview']) as Map?
+      : null;
+  bool get distributionDev => distribution != null && linuxX64 == null;
+  String? get distributionTag => distribution?['tag'] as String?;
+  String? get distributionSha => distribution?['sha'] as String?;
   String? get distributionBranch =>
       distributionTag == null ? null : 'distribution/$distributionTag';
   String get activityKey =>
@@ -41,7 +45,8 @@ class Project {
             !run.branch.startsWith('distribution/');
 
   bool includesRelease(Release release) => distributionTag != null
-      ? release.tag == distributionTag &&
+      ? release.dev == distributionDev &&
+            release.tag == distributionTag &&
             release.json['target_commitish'] == distributionSha
       : repository != 'khonager/core' ||
             !RegExp(r'^[a-z][a-z0-9_-]*-\d+\.\d+\.\d+$').hasMatch(release.tag);

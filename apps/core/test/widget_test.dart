@@ -214,6 +214,82 @@ Future<Library> library({
 }
 
 void main() {
+  testWidgets('Music Rumble opens the signed public APK only in Development', (
+    tester,
+  ) async {
+    final metadata = {
+      "name": "Music Rumble 0.2",
+      "tag_name": "music-rumble-0.2.0",
+      "draft": false,
+      "prerelease": true,
+      "target_commitish": "542dd38dfde76177643c54d28126a3a4af2caaa7",
+      "html_url":
+          "https://github.com/khonager/core/releases/tag/music-rumble-0.2.0",
+      "published_at": "2026-12-26T05:11:21Z",
+      "assets": [
+        {
+          "name": "MusicRumble-0.2-Android.apk",
+          "digest":
+              "sha256:62ddf57787d3fee5772c7826266760aa3991bf4eeae1699b0e68a33b394630ea",
+          "id": 944588201,
+          "size": 2695656,
+          "state": "uploaded",
+          "url":
+              "https://api.github.com/repos/khonager/core/releases/assets/944588201",
+          "browser_download_url":
+              "https://github.com/khonager/core/releases/download/music-rumble-0.2.0/MusicRumble-0.2-Android.apk",
+        },
+      ],
+    };
+    final phone = PreviewDevice();
+    final lib = (await tester.runAsync(
+      () => library(
+        device: phone,
+        releaseResponse: (uri) =>
+            uri.path.endsWith('/releases/tags/music-rumble-0.2.0')
+            ? Future.value(http.Response(jsonEncode(metadata), 200))
+            : null,
+      ),
+    ))!;
+    addTearDown(lib.dispose);
+    expect(lib.github.connected, isFalse);
+    await tester.pumpWidget(CoreApp(library: lib));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'music rumble');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Music Rumble').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Install'), findsNothing);
+    await tester.tap(find.text('Development'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('0.4.0 uses'), findsNothing);
+    await tester.ensureVisible(find.text('Install'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Install'));
+    await tester.pumpAndSettle();
+    expect(phone.downloadedPackage, 'dev.musicrumble');
+    expect(phone.downloadedApks, [
+      ('music-rumble-0.2.0', 'MusicRumble-0.2-Android.apk'),
+    ]);
+    expect(
+      phone.downloadedUrl,
+      'https://github.com/khonager/core/releases/download/music-rumble-0.2.0/MusicRumble-0.2-Android.apk?core_asset=944588201',
+    );
+    final project = lib.projects.singleWhere((p) => p.id == 'music-rumble');
+    expect(project.linuxX64, isNull);
+    expect(
+      lib.downloadApks(
+        Release({...metadata, 'target_commitish': '1' * 40}),
+        project: project,
+      ),
+      isEmpty,
+    );
+    final asset = (metadata['assets'] as List).single as Map;
+    asset['digest'] = 'sha256:${'0' * 64}';
+    expect(lib.downloadApks(Release(metadata), project: project), isEmpty);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets(
     'ShadowStrikeArena native preview uses the verified Development release only',
     (tester) async {

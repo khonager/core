@@ -290,5 +290,31 @@
       "arm64-v8a",
       "x86_64"
     ]
+  },
+  {
+    "id": "music-rumble",
+    "name": "Music Rumble",
+    "category": "Music",
+    "description": "Play local music and guess which song is vibrating. Android 8 or newer.",
+    "repository": "khonager/core",
+    "packageId": "dev.musicrumble",
+    "singleApkAbis": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "x86_64",
+      "x86",
+      "riscv64"
+    ],
+    "gameDelivery": {
+      "androidPreview": {
+        "tag": "music-rumble-0.2.0",
+        "version": "0.2.0",
+        "name": "MusicRumble-0.2-Android.apk",
+        "size": 2695656,
+        "digest": "sha256:62ddf57787d3fee5772c7826266760aa3991bf4eeae1699b0e68a33b394630ea",
+        "id": 944588201,
+        "sha": "542dd38dfde76177643c54d28126a3a4af2caaa7"
+      }
+    }
   }
 ]

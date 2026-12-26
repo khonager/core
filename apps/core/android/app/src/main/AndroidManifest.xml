@@ -61,6 +61,7 @@
         <package android:name="de.khonager.unai.dev" />
         <package android:name="de.mm20.launcher2.release" />
         <package android:name="dev.khonager.core.dev" />
+        <package android:name="dev.musicrumble" />
         <package android:name="dev.tipstroke.app" />
         <package android:name="org.gram.game" />
         <package android:name="org.khonager.shadowstrikearena" />

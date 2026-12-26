@@ -75,6 +75,11 @@ key that differs from 0.2 and 0.3. Keep an existing copy to protect its
 local progress. Core hides automatic updates and uninstall for this preview. There is no iOS install
 until a signed distribution is available.
 
+For Music Rumble 0.2 on Android 8 or newer, choose **Development → Install**.
+This [public preview](https://github.com/khonager/core/releases/tag/music-rumble-0.2.0)
+uses the same test certificate as 0.1. It uses your own local music. The
+catalog has no desktop game or iOS build for Music Rumble.
+
 Odd Shift is public. After updating Core, choose **Odd Shift → Stable → Install**
 or **Update**. No GitHub sign-in or file transfer is needed. The Windows x64
 download uses the same [release](https://github.com/khonager/core/releases/tag/odd-shift-1.3.0).
