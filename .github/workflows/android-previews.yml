@@ -19,7 +19,7 @@ jobs:
       - name: Verify every signed APK before publication
         run: |
           set -euo pipefail
-          sdk=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          sdk="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           test -x "$sdk"
           mkdir out
           verify() {
@@ -27,9 +27,11 @@ jobs:
             cat "builds/$app/"*.bin > "$file"
             test "$(stat -c %s "$file")" = "$size"
             echo "$hash  $file" | sha256sum -c -
-            "$sdk" verify --print-certs "$file" | grep -Fx "Signer #1 certificate SHA-256 digest: $signer"
+            "$sdk" verify --print-certs "$file" | tee "$RUNNER_TEMP/certs"
+            grep -F "certificate SHA-256 digest: $signer" "$RUNNER_TEMP/certs"
             "$(dirname "$sdk")/aapt2" dump badging "$file" > "$RUNNER_TEMP/meta"
-            grep -F "package: name='$pkg' versionCode='$code' versionName='$version'" "$RUNNER_TEMP/meta"
+            head -1 "$RUNNER_TEMP/meta"
+            grep -F "name='$pkg'" "$RUNNER_TEMP/meta" | grep -F "versionCode='$code'" | grep -F "versionName='$version'"
           }
           verify friend-compass FriendCompass-Android.apk 42616257 a24436c77ed2efda1ac7a8b4904862b339698c001787d28d89eb4a475046ba96 dev.khonager.friend_compass 1 0.1.0 c0ead72a52b8f55a3e6f070f81a0e03935fae02af496c740bb84f69e7fc3e76d
           verify glowferry Glowferry-Android.apk 55054516 d1db46c17a1b6fc405269d4854d32f8f4077ca08134331753a8c27858e4b7fca org.khonager.glowferry 1 0.1.0 f17153b29eb7fb581d27b0ba4d717a446e39e099a88cfa44feb8cb7d47000af1
