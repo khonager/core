@@ -65,7 +65,7 @@ nix develop
    choose **Install** or **Update**, then **Play**. Quit from the game to return
    to Core. Steam's Stop command may close both. **Exit Core** returns to Steam.
 
-Choose **Stable** for Odd Shift 1.5.0 and **Development** for the
+Choose **Stable** for Odd Shift 1.6.0 and **Development** for the
 private ShadowStrikeArena preview. Linux and Windows use
 [0.4.1](https://github.com/khonager/ShadowStrikeArena/releases/tag/native-v0.4.1).
 Android and macOS stay on 0.4.0. Linux also accepts the separately verified
@@ -87,8 +87,9 @@ uses the same test certificate as 0.1. It uses your own local music. The
 catalog has no desktop game or iOS build for Music Rumble.
 
 Odd Shift is public. After updating Core, choose **Odd Shift → Stable → Install**
-or **Update** for the 29-game version with Quick Shift and Weekend Specials. No GitHub sign-in or file transfer is needed. The Windows x64
-download uses the same [release](https://github.com/khonager/core/releases/tag/odd-shift-1.5.0).
+or **Update** to play all 30 games, including Custard’s Last Stand.
+No GitHub sign-in or file transfer is needed. The Windows x64
+download uses the same [release](https://github.com/khonager/core/releases/tag/odd-shift-1.6.0).
 Earlier personal packages and the original 1.3.0 archive in `~/Downloads`
 still work offline. Core checks those bytes against independent local hashes.
 

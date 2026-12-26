@@ -177,7 +177,7 @@
     "id": "odd-shift",
     "name": "Odd Shift",
     "category": "Games",
-    "description": "A couch party for one to eight players. Play 29 mini-games with friends or bots.",
+    "description": "A couch party for one to eight players. Play 30 mini-games with friends or bots.",
     "repository": "khonager/core",
     "linuxX64": {
       "schema": 1,
@@ -210,22 +210,22 @@
       ],
       "iconDigest": "sha256:aa6721bc296785855af1f2f66d00abb12070bedb7e9313379301eed78ae7eca5",
       "distribution": {
-        "version": "1.5.0",
-        "tag": "odd-shift-1.5.0",
-        "name": "OddShift-1.5.0-Linux-x86_64.tar.gz",
-        "size": 37604569,
-        "digest": "sha256:83f248d4b7d3e1ab7988b0b18c3ea8cefcb12b790bd04242829abbdd8c93ad48",
-        "id": 945225102,
-        "sha": "031e670528bfa7ed9d193acbaa48c4f340c9813f"
+        "version": "1.6.0",
+        "tag": "odd-shift-1.6.0",
+        "name": "OddShift-1.6.0-Linux-x86_64.tar.gz",
+        "size": 37662304,
+        "digest": "sha256:a196b43e4af7b9a03db6b1046ae285d401f81a887b2e366c8ce819c8231a5b46",
+        "id": 945837821,
+        "sha": "fb3a1877498978498ea600b54656a53ee76f664d"
       }
     },
     "gameDelivery": {
       "windowsX64": {
-        "tag": "odd-shift-1.5.0",
-        "name": "OddShift-1.5.0-Windows-x86_64.zip",
-        "size": 44754930,
-        "digest": "sha256:135f611ea94876cf29abe8d6bfb95532dc69979bdea8e67ee5bcdce9e1306fc6",
-        "id": 945225081
+        "tag": "odd-shift-1.6.0",
+        "name": "OddShift-1.6.0-Windows-x86_64.zip",
+        "size": 44812818,
+        "digest": "sha256:ecd2be25fa20302960cd228f2d4ffd4ca62ac7cbac69bdb848946f23561d1b6d",
+        "id": 945837824
       }
     }
   },
