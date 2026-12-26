@@ -480,36 +480,36 @@ void main() {
     tester,
   ) async {
     const owner = 'khonager/core';
-    const name = 'OddShift-1.3.0-Windows-x86_64.zip';
+    const name = 'OddShift-1.4.0-Windows-x86_64.zip';
     const address =
-        'https://github.com/$owner/releases/download/odd-shift-1.3.0/$name';
+        'https://github.com/$owner/releases/download/odd-shift-1.4.0/$name';
     final device = TestDevice();
     final lib = (await tester.runAsync(
       () => library(
         device: device,
         releaseResponse: (url) =>
-            url.path.endsWith('/releases/tags/odd-shift-1.3.0')
+            url.path.endsWith('/releases/tags/odd-shift-1.4.0')
             ? Future.value(
                 http.Response(
                   jsonEncode({
                     'target_commitish':
-                        '649e0daa3e72b2e6c9bbbbd056083eb4e8658e39',
-                    'tag_name': 'odd-shift-1.3.0',
+                        '73152ff3ec199fde5b7e559b358a0af6e58a0c93',
+                    'tag_name': 'odd-shift-1.4.0',
                     'draft': false,
                     'prerelease': false,
                     'published_at': '2026-12-26T00:00:00Z',
                     'html_url':
-                        'https://github.com/$owner/releases/tag/odd-shift-1.3.0',
+                        'https://github.com/$owner/releases/tag/odd-shift-1.4.0',
                     'assets': [
                       {
-                        'id': 944550225,
+                        'id': 945035503,
                         'state': 'uploaded',
                         'name': name,
-                        'size': 43488268,
+                        'size': 44441689,
                         'digest':
-                            'sha256:7b614134b2e2635e1f85b168bbdfc6b15f27483f4fe4c0da29e41bc32f4790a9',
+                            'sha256:5ee27e4c9c7e7b3096356f1c2880ae076e13e169505fc8f3b186b5acc7f6c9d0',
                         'url':
-                            'https://api.github.com/repos/$owner/releases/assets/944550225',
+                            'https://api.github.com/repos/$owner/releases/assets/945035503',
                         'browser_download_url': address,
                       },
                     ],
