@@ -31,6 +31,9 @@ class LinuxGame extends ChangeNotifier {
            ),
        dev = library.prefersDevelopment(project);
   final Project project;
+  late final Project _source = project.linuxReleaseProject;
+  static String label(String version) =>
+      version.replaceFirst('+p2.', ' · P2 fix ');
   final Library library;
   final LinuxStore store;
   final Directory offline, cache;
@@ -46,13 +49,26 @@ class LinuxGame extends ChangeNotifier {
   String? problem, notice;
 
   bool get locked => action != null || external;
-  bool get isPrivate => project.linuxX64!['private'] == true;
+  bool get isPrivate => _source.linuxX64!['private'] == true;
   bool get needsAccess => isPrivate && !library.github.connected;
   bool get differentChannel => installed != null && installed!['dev'] != dev;
   bool get canInstall {
     if (offer == null) return false;
     if (installed == null) return true;
     if (installed!['digest'] == offer!.digest) return false;
+    // Only the verified base package may advance within the same game version.
+    final pin = project.linuxX64?['publicRevision'];
+    final base = project.linuxX64?['nativeTar'];
+    if (dev &&
+        installed!['dev'] == true &&
+        pin is Map &&
+        base is Map &&
+        offer!.digest == pin['digest'] &&
+        installed!['digest'] == base['digest'] &&
+        base['tag'] == 'native-v${installed!['version']}' &&
+        offer!.version == "${installed!['version']}+p2.1") {
+      return true;
+    }
     return differentChannel ||
         (compareAvailableVersion(installed!['version'], offer!.version) ?? 0) >
             0;
@@ -67,7 +83,7 @@ class LinuxGame extends ChangeNotifier {
   void _choose() {
     final home = Platform.environment['HOME'];
     offer = LinuxBuild.latest(
-      project,
+      _source,
       _releases,
       dev,
       offline,
@@ -107,10 +123,10 @@ class LinuxGame extends ChangeNotifier {
       action = null;
       _choose();
       if (needsAccess) return;
-      final source = library.releaseSource(project);
+      final source = library.releaseSource(_source);
       if (isPrivate) await library.ensureAuth();
       final account = source.headers['Authorization'];
-      final releases = await source.releases(project, revalidate: force);
+      final releases = await source.releases(_source, revalidate: force);
       if (_disposed || account != source.headers['Authorization']) {
         return;
       }
@@ -151,7 +167,7 @@ class LinuxGame extends ChangeNotifier {
     problem = null;
     bytes = 0;
     final transfer = _transfer = LinuxDownload(
-      library.releaseSource(project),
+      library.releaseSource(_source),
       cache,
     );
     action = build.local == null
@@ -160,7 +176,7 @@ class LinuxGame extends ChangeNotifier {
     _changed();
     try {
       if (isPrivate && build.local == null) await library.ensureAuth();
-      final file = await transfer.fetch(project, build, (value) {
+      final file = await transfer.fetch(_source, build, (value) {
         if (value - bytes >= 131072 || value == build.size) {
           bytes = value;
           _changed();

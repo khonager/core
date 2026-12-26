@@ -31,12 +31,19 @@ for project in projects:
             assert re.fullmatch(r'[A-Za-z0-9_-][\w.-]*/[A-Za-z0-9_-][\w.-]*', path), 'Invalid Linux path'
         if 'iconDigest' in linux:
             assert re.fullmatch(r'sha256:[0-9a-f]{64}', linux['iconDigest'])
-        if 'distribution' in linux:
-            hosted = linux['distribution']
-            assert project['repository'] == 'khonager/core' and not linux['private']
-            assert not {'nativeZip', 'nativeTar'}.intersection(linux)
-            assert re.fullmatch(r'[a-z][a-z0-9_-]*', project['id'])
-            assert re.fullmatch(r'\d+\.\d+\.\d+', hosted['version'])
+        if 'distribution' in linux or 'publicRevision' in linux:
+            if 'publicRevision' in linux:
+                hosted = linux['publicRevision']
+                assert 'distribution' not in linux and linux['private']
+                base = linux['nativeTar']
+                assert 'branch' not in base and hosted['digest'] != base['digest']
+                assert hosted['version'] == base['tag'].removeprefix('native-v') + '-p2.1'
+            else:
+                hosted = linux['distribution']
+                assert project['repository'] == 'khonager/core' and not linux['private']
+                assert not {'nativeZip', 'nativeTar'}.intersection(linux)
+                assert re.fullmatch(r'[a-z][a-z0-9_-]*', project['id'])
+                assert re.fullmatch(r'\d+\.\d+\.\d+', hosted['version'])
             assert hosted['tag'] == project['id'] + '-' + hosted['version']
             assert hosted['name'] == linux['asset'].replace('{version}', hosted['version'])
             assert type(hosted['id']) is int and hosted['id'] > 0

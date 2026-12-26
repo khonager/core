@@ -119,6 +119,10 @@ right or A to return to the selected game’s controls. B closes dialogs
 or cancels a game transfer. Touch, arrow keys, Enter, Escape and Tab also work. If the
 controller isn't detected, map Steam Input to arrow keys, Enter, Escape, Tab and
 Shift+Tab. Those bindings also apply to games started from the same shortcut.
+For Steam Deck or Steam Controller trackpads, edit the Core shortcut’s Steam Input
+layout. Set the right pad to **As Mouse**, its click to **Left Mouse Click**, and
+the left pad to **Scroll Wheel**. Keep the D-pad and face buttons as gamepad inputs.
+
 **Apps & builds** opens the existing project catalog.
 
 Core checks releases on launch and **Refresh**. Each game's selected **Stable**

@@ -260,6 +260,15 @@
         "digest": "sha256:0a33b98eceb1eb1737c7b79a62512b5908b3d869d9f9437be068db2e4f8acc38",
         "id": 945158912,
         "sha": "94e7474d0999a413eb7e01aca8b0ef476524d7ef"
+      },
+      "publicRevision": {
+        "version": "0.4.1-p2.1",
+        "tag": "shadow-strike-arena-0.4.1-p2.1",
+        "name": "ShadowStrikeArena-0.4.1-p2.1-Linux-x86_64.tar.gz",
+        "size": 37159060,
+        "digest": "sha256:d06959ee0bb66dbaf80ceb4384eafc42533d3aabd4c27a518a4cd1593900b81a",
+        "id": 946397311,
+        "sha": "02e54fe2d022b8ff26ed3c1a5adb0fd2c3d7d420"
       }
     },
     "gameDelivery": {

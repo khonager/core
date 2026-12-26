@@ -411,7 +411,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     if (item.differentChannel &&
         !await confirm(
           'Switch release channel?',
-          'Replace the installed build with ${item.dev ? 'Development' : 'Stable'} ${item.offer!.version}? Your saves stay on this device.',
+          'Replace the installed build with ${item.dev ? 'Development' : 'Stable'} ${LinuxGame.label(item.offer!.version)}? Your saves stay on this device.',
           'Switch',
         )) {
       return;
@@ -645,7 +645,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
             ? 'Switch to'
             : installed == null
             ? 'Available'
-            : 'Update to'} ${build!.version}  ·  ${(build.size / 1000000).toStringAsFixed(1)} MB${build.local != null ? '  ·  Included offline' : ''}',
+            : 'Update to'} ${LinuxGame.label(build!.version)}  ·  ${(build.size / 1000000).toStringAsFixed(1)} MB${build.local != null ? '  ·  Included offline' : ''}',
       null when installed != null && !g.differentChannel =>
         'Ready to play offline',
       _ when g.checking => 'Checking releases…',
@@ -825,7 +825,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
                   Text(
                     record == null
                         ? 'Not installed'
-                        : 'Installed  ${record['version']}   ·   ${record['dev'] == true ? 'Development' : 'Stable'}${sha == null ? '' : '   ·   ${sha.substring(0, 7)}'}',
+                        : 'Installed  ${LinuxGame.label(record['version'])}   ·   ${record['dev'] == true ? 'Development' : 'Stable'}${sha == null ? '' : '   ·   ${sha.substring(0, 7)}'}',
                     style: textTheme.bodyMedium?.copyWith(
                       color: record == null
                           ? CoreColors.muted

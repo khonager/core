@@ -20,6 +20,19 @@ class Project {
   final String? windowsAsset;
   final Map<String, dynamic>? linuxX64;
   final Map<String, dynamic>? gameDelivery;
+  // A Linux binary can be public while mobile and other platforms stay private.
+  Project get linuxReleaseProject {
+    final revision = linuxX64?['publicRevision'];
+    if (revision is! Map) return this;
+    return Project(
+      id: id,
+      name: name,
+      description: description,
+      repository: 'khonager/core',
+      linuxX64: {...linuxX64!, 'private': false, 'distribution': revision},
+    );
+  }
+
   bool get hasNativePreview =>
       linuxX64?['nativeTar'] is Map || linuxX64?['nativeZip'] is Map;
   final List<String> singleApkAbis;

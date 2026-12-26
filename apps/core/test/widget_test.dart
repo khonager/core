@@ -26,7 +26,12 @@ class _PreviousPreview extends LinuxStore {
   @override
   Future<Map<String, dynamic>?> installed(String id) async =>
       id == 'shadow-strike-arena'
-      ? {'version': '0.4.0', 'dev': true, 'digest': 'sha256:${'0' * 64}'}
+      ? {
+          'version': '0.4.1',
+          'dev': true,
+          'digest':
+              'sha256:0a33b98eceb1eb1737c7b79a62512b5908b3d869d9f9437be068db2e4f8acc38',
+        }
       : null;
 
   @override
@@ -619,7 +624,13 @@ void main() {
         () => library(
           device: device,
           releaseResponse: (url) async =>
-              http.Response(jsonEncode([desktop, metadata]), 200),
+              url.path ==
+                  '/repos/khonager/core/releases/tags/shadow-strike-arena-0.4.1-p2.1'
+              ? http.Response(
+                  '{"tag_name":"shadow-strike-arena-0.4.1-p2.1","target_commitish":"02e54fe2d022b8ff26ed3c1a5adb0fd2c3d7d420","prerelease":true,"draft":false,"html_url":"https://github.com/khonager/core/releases/tag/shadow-strike-arena-0.4.1-p2.1","assets":[{"name":"ShadowStrikeArena-0.4.1-p2.1-Linux-x86_64.tar.gz","id":946397311,"size":37159060,"digest":"sha256:d06959ee0bb66dbaf80ceb4384eafc42533d3aabd4c27a518a4cd1593900b81a","state":"uploaded"}]}',
+                  200,
+                )
+              : http.Response(jsonEncode([desktop, metadata]), 200),
         ),
       ))!;
       addTearDown(lib.dispose);
@@ -696,7 +707,7 @@ void main() {
       if (LinuxStore.supported) {
         tester.view.physicalSize = const Size(1280, 800);
         tester.view.devicePixelRatio = 1;
-        lib.github.token = 'test-only';
+        lib.github.token = null;
         await tester.pumpWidget(
           MaterialApp(
             home: GameLibrary(
@@ -708,8 +719,11 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.textContaining('Installed  0.4.0'), findsOneWidget);
-        expect(find.textContaining('Update to 0.4.1'), findsOneWidget);
+        expect(find.textContaining('Installed  0.4.1'), findsOneWidget);
+        expect(
+          find.textContaining('Update to 0.4.1 · P2 fix 1'),
+          findsOneWidget,
+        );
         expect(find.text('Update'), findsOneWidget);
         expect(find.text('Play'), findsOneWidget);
         tester.view.resetPhysicalSize();

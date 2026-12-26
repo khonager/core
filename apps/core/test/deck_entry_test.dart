@@ -6,6 +6,7 @@ import 'package:core_app/domain/project.dart';
 import 'package:core_app/main.dart';
 import 'package:core_app/platform/device.dart';
 import 'package:core_app/ui/linux_home.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
@@ -65,12 +66,44 @@ void main() {
           }
 
           expect(FocusManager.instance.primaryFocus?.debugLabel, 'Game action');
+          final title = find.text('ShadowStrikeArena').first;
+          final mouse = await tester.createGesture(
+            kind: PointerDeviceKind.mouse,
+          );
+          await mouse.addPointer();
+          await mouse.moveTo(tester.getCenter(title));
+          await tester.pumpAndSettle();
+          final pane = Scrollable.of(tester.element(title)).position;
+          final before = pane.pixels;
+          await tester.sendEventToBinding(
+            PointerScrollEvent(
+              position: tester.getCenter(title),
+              scrollDelta: const Offset(0, 48),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(pane.pixels, greaterThan(before));
+          await mouse.moveTo(tester.getCenter(title));
+          await mouse.down(tester.getCenter(title));
+          await mouse.up();
+          await tester.pumpAndSettle();
+          expect(find.text('ShadowStrikeArena'), findsNWidgets(2));
+          expect(find.text('Private games'), findsNothing);
+          await mouse.removePointer();
           await tap(13);
+          expect(FocusManager.instance.primaryFocus?.debugLabel, 'Game 1');
+          await tap(11);
           expect(FocusManager.instance.primaryFocus?.debugLabel, 'Game 0');
           await tap(12);
           expect(FocusManager.instance.primaryFocus?.debugLabel, 'Game 1');
           await tap(0);
           expect(FocusManager.instance.primaryFocus?.debugLabel, 'Game action');
+          await tap(0);
+          expect(find.text('Private games'), findsNothing);
+          await tap(1);
+          await tap(12);
+          expect(FocusManager.instance.primaryFocus?.debugLabel, 'Game 2');
+          await tap(0);
           await tap(0); // Development preview or GitHub access.
           if (find.text('View development build').evaluate().isEmpty &&
               find.text('Private games').evaluate().isEmpty) {
@@ -80,6 +113,7 @@ void main() {
           await tap(1);
           expect(find.text('Private games'), findsNothing);
           await tap(1);
+          await tap(11);
           expect(FocusManager.instance.primaryFocus?.debugLabel, 'Game 1');
           await tap(11);
           expect(FocusManager.instance.primaryFocus?.debugLabel, 'Game 0');

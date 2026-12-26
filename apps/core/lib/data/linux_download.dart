@@ -127,20 +127,23 @@ class LinuxBuild {
       final hosted = spec['distribution'];
       if (hosted is Map) {
         final label = hosted['version'];
-        if (dev ||
+        if (dev != project.distributionDev ||
             label is! String ||
-            !RegExp(r'^\d+\.\d+\.\d+$').hasMatch(label) ||
+            !(dev
+                    ? RegExp(r'^\d+\.\d+\.\d+-p2\.1$')
+                    : RegExp(r'^\d+\.\d+\.\d+$'))
+                .hasMatch(label) ||
             tag != '${project.id}-$label' ||
             tag != hosted['tag'] ||
-            release.json['prerelease'] != false ||
+            release.json['prerelease'] != dev ||
             release.json['draft'] != false ||
             release.json['target_commitish'] != hosted['sha'] ||
             release.json['html_url'] !=
                 '${project.githubUrl}/releases/tag/$tag') {
           continue;
         }
-        version = label;
-        name = (spec['asset'] as String).replaceAll('{version}', version);
+        version = label.replaceFirst('-', '+');
+        name = (spec['asset'] as String).replaceAll('{version}', label);
         if (hosted['name'] != name) continue;
         pin = hosted;
       } else if (dev && spec['nativeTar'] is Map) {
