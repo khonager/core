@@ -254,21 +254,22 @@
         "localDigest": "sha256:b5ac213b7edb0a9ee2179443434cd10b52963955ba3152a7ad41a10eff548662"
       },
       "nativeTar": {
-        "tag": "native-v0.4.0",
-        "name": "ShadowStrikeArena-0.4.0-Linux-x86_64.tar.gz",
-        "size": 37123140,
-        "digest": "sha256:c1c2ebc65e51a231732101a256ebb224ac4321e7b6f07d3dde1ffbd593398a57",
-        "id": 944471200,
-        "sha": "4855b1e966503926b0f084ade1a6cadacb0e206b"
+        "tag": "native-v0.4.1",
+        "name": "ShadowStrikeArena-0.4.1-Linux-x86_64.tar.gz",
+        "size": 37139300,
+        "digest": "sha256:0a33b98eceb1eb1737c7b79a62512b5908b3d869d9f9437be068db2e4f8acc38",
+        "id": 945158912,
+        "sha": "94e7474d0999a413eb7e01aca8b0ef476524d7ef"
       }
     },
     "gameDelivery": {
       "windowsX64": {
-        "tag": "native-v0.4.0",
-        "name": "ShadowStrikeArena-Windows-x86_64.zip",
-        "size": 44276989,
-        "digest": "sha256:f6d32a676f3c23ebbe67b0bffdf4d83ae0bfcf4454bc19e2faae06d2d77bbdcb",
-        "id": 944471112
+        "tag": "native-v0.4.1",
+        "name": "ShadowStrikeArena-0.4.1-Windows-x86_64.zip",
+        "size": 44294212,
+        "digest": "sha256:0cc693b1f9152dc3ca2df4ff59d279910e7f3b7eecfbe71c56486080afab9b50",
+        "id": 945158902,
+        "sha": "94e7474d0999a413eb7e01aca8b0ef476524d7ef"
       },
       "macosUniversal": {
         "tag": "native-v0.4.0",

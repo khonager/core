@@ -384,6 +384,8 @@ class Release {
   /// Publishers may use a rolling tag but include the APK version in notes.
   String? get version {
     const pattern = r'\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.+-]+)?';
+    final native = RegExp(r'^native-v(\d+\.\d+\.\d+)$').firstMatch(tag);
+    if (native != null) return native[1];
     final tagVersion = RegExp('^v?($pattern)\$').firstMatch(tag);
     if (tagVersion != null) return tagVersion.group(1);
     final documented = RegExp(

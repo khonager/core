@@ -72,9 +72,9 @@ class Library extends ChangeNotifier {
           final cache = jsonDecode(
             preferences.getString('cache.v1.${p.id}') ?? '{}',
           );
-          state.releases = parseReleases(
-            cache['releases'] as List? ?? [],
-            project: p,
+          state.releases = _deviceReleases(
+            p,
+            parseReleases(cache['releases'] as List? ?? [], project: p),
           );
           state.recentRuns = (cache['runs'] as List? ?? [])
               .cast<Map<String, dynamic>>()
@@ -449,7 +449,7 @@ class Library extends ChangeNotifier {
           previous!.apks.any((a) => a['digest'] != null)) {
         unawaited(verifySource(p, true, identity));
       }
-      s.releases = releases;
+      s.releases = _deviceReleases(p, releases);
       s.releaseError = null;
     } catch (e) {
       s.releaseError = _message(e);
@@ -528,6 +528,13 @@ class Library extends ChangeNotifier {
 
   String updateKey(Project p, bool dev) => '${p.id}.${dev ? 'dev' : 'stable'}';
 
+  // Keep Android's release labels, notifications and commit history on the
+  // verified APK even when a newer desktop-only prerelease is published.
+  List<Release> _deviceReleases(Project p, List<Release> releases) =>
+      device.android && p.gameDelivery?['androidPreview'] != null
+      ? releases.where((r) => _approvedApk(p, r)).toList()
+      : releases;
+
   bool _approvedApk(Project? project, Release release) {
     if (project == null || project.gameDelivery?['androidPreview'] == null) {
       return true;
@@ -566,12 +573,19 @@ class Library extends ChangeNotifier {
                 .isNotEmpty,
       );
 
-  String? versionSummary(Project p, bool dev) {
+  String? versionSummary(Project p, bool dev, {TargetPlatform? platform}) {
     final packageId = dev ? p.devPackageId ?? p.packageId : p.packageId;
     final state = states[p.id]!;
-    final history = device.android && p.packageId != null
-        ? compatibleReleases(p, dev)
-        : null;
+    final target = platform ?? defaultTargetPlatform;
+    Iterable<Release>? history;
+    if (device.android && p.packageId != null) {
+      history = compatibleReleases(p, dev);
+    } else if (p.gameDelivery != null &&
+        (target == TargetPlatform.windows || target == TargetPlatform.macOS)) {
+      history = state.releases.where(
+        (r) => GameDelivery.resolve(p, [r], target, dev) != null,
+      );
+    }
     final version = installed[packageId];
     final latest = history == null ? state.latest(dev) : history.firstOrNull;
     if (version == null && latest == null) return null;

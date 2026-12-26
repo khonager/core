@@ -203,7 +203,11 @@ class _LibraryScreenState extends State<LibraryScreen>
                             state: s,
                             versions: [
                               for (final dev in [false, true])
-                                if (widget.library.versionSummary(p, dev)
+                                if (widget.library.versionSummary(
+                                      p,
+                                      dev,
+                                      platform: Theme.of(context).platform,
+                                    )
                                     case final summary?)
                                   '${dev ? 'Dev' : 'Stable'}: $summary',
                             ],

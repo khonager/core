@@ -84,6 +84,8 @@ class GameDelivery {
     final date = release['published_at'], assets = release['assets'];
     if (release['draft'] != false ||
         release['prerelease'] != dev ||
+        (spec.containsKey('sha') &&
+            release['target_commitish'] != spec['sha']) ||
         date is! String ||
         DateTime.tryParse(date) == null ||
         release['html_url'] != '${project.githubUrl}/releases/tag/$tag' ||

@@ -143,21 +143,28 @@ class LinuxBuild {
         name = (spec['asset'] as String).replaceAll('{version}', version);
         if (hosted['name'] != name) continue;
         pin = hosted;
+      } else if (dev && spec['nativeTar'] is Map) {
+        // Desktop updates can ship without a new personal ZIP. Only the
+        // separately pinned hosted tarball can supply a source commit.
+        final tar = spec['nativeTar'] as Map;
+        if (native == null ||
+            tag != tar['tag'] ||
+            release.json['draft'] != false ||
+            release.json['target_commitish'] != tar['sha'] ||
+            release.json['html_url'] !=
+                '${project.githubUrl}/releases/tag/$tag') {
+          continue;
+        }
+        version = native[1]!;
+        name = (spec['asset'] as String).replaceAll('{version}', version);
+        if (name != tar['name']) continue;
+        pin = tar;
       } else if (native != null) {
         if (floor == null || zipName is! String) continue;
         version = native[1]!;
-        final tar = spec['nativeTar'];
-        // This publisher includes a versioned tarball alongside its ZIP.
-        // Prefer that exact asset for hosted installs. Personal ZIPs remain
-        // independently hashed and have no attributed GitHub commit.
-        name = tar is Map
-            ? (spec['asset'] as String).replaceAll('{version}', version)
-            : zipName;
+        name = zipName;
         if (tag == pinnedTag) {
-          if (tar is Map && (tar['tag'] != tag || tar['name'] != name)) {
-            continue;
-          }
-          pin = tar is Map ? tar : zip;
+          pin = zip;
         } else if ((compareAvailableVersion(floor[1]!, version) ?? 0) <= 0) {
           continue;
         }

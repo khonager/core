@@ -66,10 +66,11 @@ nix develop
    to Core. Steam's Stop command may close both. **Exit Core** returns to Steam.
 
 Choose **Stable** for Odd Shift 1.4.0 and **Development** for the
-ShadowStrikeArena 0.4.0 native preview. The latter uses the private
-`khonager/ShadowStrikeArena` release. Linux installs the versioned tarball or
-a separately verified personal ZIP. Windows and macOS open the matching ZIP
-in a signed-in browser. Windows is unsigned and macOS is ad-hoc signed without
+private ShadowStrikeArena preview. Linux and Windows use
+[0.4.1](https://github.com/khonager/ShadowStrikeArena/releases/tag/native-v0.4.1).
+Android and macOS stay on 0.4.0. Linux also accepts the separately verified
+0.4.0 personal ZIP offline. Windows and macOS open the matching ZIP in a
+signed-in browser. Windows is unsigned and macOS is ad-hoc signed without
 notarization. On Android, connect GitHub in Core and choose **Development**
 then **Install** on ARM64 or x86_64. This test APK has a temporary signing
 key that differs from 0.2 and 0.3. Keep an existing copy to protect its
@@ -174,7 +175,9 @@ with a unique tag such as `core-linux-v0.1.0-dev.3`. The matching Linux archive
 is `Core-0.1.0-dev.3-Linux-x86_64.tar.gz`. Android signing and tags are separate.
 The bundled catalog may pin a game's first `native-vX.Y.Z` ZIP prerelease by
 name, ID, SHA-256, size and source commit in `linuxX64.nativeZip`. The Development
-tab accepts later versions with the same approved asset name. An optional
+tab accepts later versions with the same approved asset name for ZIP-only
+publishers. With `linuxX64.nativeTar`, hosted development installs instead
+require the exact versioned tarball and source commit in that pin. An optional
 local digest identifies separately verified, privately packaged bytes. Local
 archives never inherit the remote release's source identity.
 

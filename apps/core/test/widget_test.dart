@@ -8,7 +8,9 @@ import 'package:core_app/data/linux_download.dart';
 import 'package:core_app/domain/project.dart';
 import 'package:core_app/main.dart';
 import 'package:core_app/platform/device.dart';
+import 'package:core_app/platform/linux_store.dart';
 import 'package:core_app/ui/details_screen.dart';
+import 'package:core_app/ui/linux_home.dart';
 import 'package:core_app/ui/library_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -18,6 +20,18 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'github_test.dart' show release, run;
+
+class _PreviousPreview extends LinuxStore {
+  @override
+  Future<Map<String, dynamic>?> installed(String id) async => {
+    'version': '0.4.0',
+    'dev': true,
+    'digest': 'sha256:${'0' * 64}',
+  };
+
+  @override
+  Future<bool> running(String id) async => false;
+}
 
 class TestDevice extends Device {
   final launchedPackages = <String>[];
@@ -296,29 +310,33 @@ void main() {
       const owner = 'khonager/ShadowStrikeArena';
       const web = 'https://github.com/$owner/releases';
       const tag = 'native-v0.4.0';
-      const win = 'ShadowStrikeArena-Windows-x86_64.zip';
+      const desktopTag = 'native-v0.4.1';
+      const desktopSha = '94e7474d0999a413eb7e01aca8b0ef476524d7ef';
+      const win = 'ShadowStrikeArena-0.4.1-Windows-x86_64.zip';
       const apk = 'ShadowStrikeArena-Android.apk';
       const mac = 'ShadowStrikeArena-macOS.zip';
-      const linux = 'ShadowStrikeArena-0.4.0-Linux-x86_64.tar.gz';
+      const linux = 'ShadowStrikeArena-0.4.1-Linux-x86_64.tar.gz';
       Map<String, dynamic> asset(
         String name,
         int id,
         int size,
-        String digest,
-      ) => {
+        String digest, {
+        String releaseTag = tag,
+      }) => {
         'id': id,
         'state': 'uploaded',
         'name': name,
         'size': size,
         'digest': 'sha256:$digest',
         'url': 'https://api.github.com/repos/$owner/releases/assets/$id',
-        'browser_download_url': '$web/download/$tag/$name',
+        'browser_download_url': '$web/download/$releaseTag/$name',
       };
       final native = asset(
         linux,
-        944471200,
-        37123140,
-        'c1c2ebc65e51a231732101a256ebb224ac4321e7b6f07d3dde1ffbd593398a57',
+        945158912,
+        37139300,
+        '0a33b98eceb1eb1737c7b79a62512b5908b3d869d9f9437be068db2e4f8acc38',
+        releaseTag: desktopTag,
       );
       final android = asset(
         apk,
@@ -333,7 +351,6 @@ void main() {
         'published_at': '2026-12-26T00:00:00Z',
         'html_url': '$web/tag/$tag',
         'assets': [
-          native,
           android,
           asset(
             mac,
@@ -341,11 +358,23 @@ void main() {
             66043302,
             '1535f8bfd420345283b756472dec999cba2e56fc46a5dd130fe0d52af0f32d7d',
           ),
+        ],
+      };
+      final desktop = {
+        'tag_name': desktopTag,
+        'target_commitish': desktopSha,
+        'draft': false,
+        'prerelease': true,
+        'published_at': '2026-12-26T07:43:47Z',
+        'html_url': '$web/tag/$desktopTag',
+        'assets': [
+          native,
           asset(
             win,
-            944471112,
-            44276989,
-            'f6d32a676f3c23ebbe67b0bffdf4d83ae0bfcf4454bc19e2faae06d2d77bbdcb',
+            945158902,
+            44294212,
+            '0cc693b1f9152dc3ca2df4ff59d279910e7f3b7eecfbe71c56486080afab9b50',
+            releaseTag: desktopTag,
           ),
         ],
       };
@@ -354,7 +383,7 @@ void main() {
         () => library(
           device: device,
           releaseResponse: (url) async =>
-              http.Response(jsonEncode([metadata]), 200),
+              http.Response(jsonEncode([desktop, metadata]), 200),
         ),
       ))!;
       addTearDown(lib.dispose);
@@ -363,17 +392,29 @@ void main() {
       );
       LinuxBuild? lookup(bool dev) => LinuxBuild.latest(
         project,
-        [Release(metadata)],
+        [Release(desktop), Release(metadata)],
         dev,
         Directory('no-offline-build'),
       );
       expect(lookup(false), isNull);
       final found = lookup(true)!;
-      expect(found.assetId, 944471200);
-      expect(found.sha, '4855b1e966503926b0f084ade1a6cadacb0e206b');
-      expect(found.version, '0.4.0');
-      native['digest'] = 'sha256:${'0' * 64}';
+      expect(found.assetId, 945158912);
+      expect(found.sha, desktopSha);
+      expect(found.version, '0.4.1');
+      for (final change in [
+        {'id': 944471200},
+        {'size': 37123140},
+        {'digest': 'sha256:${'0' * 64}'},
+        {'name': 'ShadowStrikeArena-0.4.0-Linux-x86_64.tar.gz'},
+      ]) {
+        final original = Map.of(native);
+        native.addAll(change);
+        expect(lookup(true), isNull);
+        native.addAll(original);
+      }
+      desktop['target_commitish'] = '0' * 40;
       expect(lookup(true), isNull);
+      desktop['target_commitish'] = desktopSha;
 
       await tester.pumpWidget(
         MaterialApp(
@@ -389,7 +430,15 @@ void main() {
       expect(download, findsOneWidget);
       await tester.tap(download);
       await tester.pumpAndSettle();
-      expect(device.openedUrls, ['$web/download/$tag/$win']);
+      expect(device.openedUrls, ['$web/download/$desktopTag/$win']);
+      expect(
+        lib.versionSummary(project, true, platform: TargetPlatform.windows),
+        'Latest 0.4.1',
+      );
+      expect(
+        lib.versionSummary(project, true, platform: TargetPlatform.macOS),
+        'Latest 0.4.0',
+      );
       for (final platform in [TargetPlatform.macOS, TargetPlatform.iOS]) {
         await tester.pumpWidget(
           MaterialApp(
@@ -408,6 +457,28 @@ void main() {
           expect(find.textContaining('No verified build'), findsOneWidget);
         }
       }
+      if (LinuxStore.supported) {
+        tester.view.physicalSize = const Size(1280, 800);
+        tester.view.devicePixelRatio = 1;
+        lib.github.token = 'test-only';
+        await tester.pumpWidget(
+          MaterialApp(
+            home: GameLibrary(
+              library: lib,
+              projects: [project],
+              store: _PreviousPreview(),
+              offline: Directory('no-offline-build'),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Installed  0.4.0'), findsOneWidget);
+        expect(find.textContaining('Update to 0.4.1'), findsOneWidget);
+        expect(find.text('Update'), findsOneWidget);
+        expect(find.text('Play'), findsOneWidget);
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      }
       await tester.pumpWidget(const SizedBox.shrink());
       final phone = PreviewDevice();
       const signed =
@@ -416,7 +487,7 @@ void main() {
         () => library(
           device: phone,
           releaseResponse: (url) async =>
-              http.Response(jsonEncode([metadata]), 200),
+              http.Response(jsonEncode([desktop, metadata]), 200),
           assetResponse: (r) {
             expect(r.headers['Authorization'], 'Bearer test-only');
             expect(
@@ -440,6 +511,10 @@ void main() {
       expect(find.text('Install'), findsNothing);
       await tester.tap(find.text('Development'));
       await tester.pumpAndSettle();
+      expect(find.text('0.4.0'), findsOneWidget);
+      expect(find.textContaining('0.4.1'), findsNothing);
+      expect(mobile.versionSummary(fighter, true), 'Latest 0.4.0');
+      expect(mobile.states[fighter.id]!.latest(true)?.tag, tag);
       expect(find.text('Automatic updates'), findsNothing);
       expect(find.textContaining('test-signed'), findsOneWidget);
       expect(find.textContaining('cannot update 0.2 or 0.3'), findsOneWidget);
@@ -470,8 +545,16 @@ void main() {
       expect(phone.uninstalledPackages, isEmpty);
       await tester.tap(find.text('Close'));
       await tester.pumpAndSettle();
+      mobile.downloads.remove('shadow-strike-arena.dev');
+      mobile.installed[fighter.packageId!] = '0.4.0';
+      expect(mobile.versionSummary(fighter, true), contains('Up to date'));
       android['id'] = 42;
       expect(mobile.downloadApks(Release(metadata), project: fighter), isEmpty);
+      await tester.runAsync(() => mobile.refreshProject(fighter, force: true));
+      await tester.pumpAndSettle();
+      expect(mobile.states[fighter.id]!.latest(true), isNull);
+      expect(find.textContaining('0.4.1'), findsNothing);
+      expect(find.text('Install'), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );

@@ -57,7 +57,14 @@ for project in projects:
                 assert re.fullmatch(r'sha256:[a-f0-9]{64}', spec['localDigest'])
         if 'nativeTar' in linux:
             tar = linux['nativeTar']
-            assert tar['tag'] == linux['nativeZip']['tag'] and tar['sha'] == linux['nativeZip']['sha']
+            assert re.fullmatch(r'native-v\d+\.\d+\.\d+', tar['tag'])
+            assert re.fullmatch(r'[a-f0-9]{40}', tar['sha'])
+            if 'nativeZip' in linux:
+                archive = linux['nativeZip']
+                def native_version(item):
+                    return tuple(map(int, item['tag'].removeprefix('native-v').split('.')))
+                assert native_version(tar) >= native_version(archive)
+                assert tar['tag'] != archive['tag'] or tar['sha'] == archive['sha']
             assert tar['name'] == linux['asset'].replace('{version}', tar['tag'].removeprefix('native-v'))
             assert type(tar['size']) is int and 0 < tar['size'] <= 512 * 1024 * 1024
             assert type(tar['id']) is int and tar['id'] > 0
@@ -88,6 +95,8 @@ for project in projects:
                     assert re.fullmatch(r'[a-f0-9]{40}', spec['sha'])
                 else:
                     assert spec['tag'].startswith('native-v')
+            if 'sha' in spec:
+                assert re.fullmatch(r'[a-f0-9]{40}', spec['sha'])
             if 'id' in spec:
                 assert type(spec['id']) is int and spec['id'] > 0
             metadata = project.get('linuxX64', {})
