@@ -1,0 +1,73 @@
+name: Core Linux
+on:
+  push:
+    branches: [unstable]
+  pull_request:
+    paths:
+      - apps/core/**
+      - catalog/**
+      - scripts/**
+      - .github/workflows/core-linux.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: core-linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.0'
+          channel: stable
+          cache: true
+      - name: Install Linux build tools on the runner
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev \
+            libstdc++-12-dev binutils patchelf desktop-file-utils libsdl2-2.0-0
+      - run: python3 scripts/sync_catalog.py --check
+      - name: Test and build Core
+        working-directory: apps/core
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+          flutter build linux --release --no-pub
+      - name: Package and verify the standalone Core installer
+        run: |
+          set -euo pipefail
+          unset CORE_OFFLINE_ASSET
+          scripts/package-core-linux.sh "$RUNNER_TEMP/core-linux"
+          cd "$RUNNER_TEMP/core-linux"
+          sha256sum -c ./*.sha256
+          tar -xzf ./*.tar.gz
+          test ! -e Core-Deck/offline
+          grep -Fx "Source $GITHUB_SHA" Core-Deck/VERSION
+          export HOME="$RUNNER_TEMP/test-home"
+          export XDG_DATA_HOME="$HOME/.local/share"
+          Core-Deck/install.sh
+          test -x "$HOME/.local/bin/core-deck"
+          desktop-file-validate "$XDG_DATA_HOME/applications/dev.khonager.core.deck.desktop"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Core-Linux-x86_64-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/core-linux/*.tar.gz
+            ${{ runner.temp }}/core-linux/*.tar.gz.sha256
+          if-no-files-found: error
+          retention-days: 14

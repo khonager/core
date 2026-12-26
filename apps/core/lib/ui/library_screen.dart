@@ -8,8 +8,9 @@ import 'theme.dart';
 enum AppSort { lastUpdate, category, name }
 
 class LibraryScreen extends StatefulWidget {
-  const LibraryScreen({super.key, required this.library});
+  const LibraryScreen({super.key, required this.library, this.onGames});
   final Library library;
+  final void Function(Project?)? onGames;
   @override
   State<LibraryScreen> createState() => _LibraryScreenState();
 }
@@ -103,6 +104,15 @@ class _LibraryScreenState extends State<LibraryScreen>
                                   ).textTheme.headlineLarge,
                                 ),
                               ),
+                              if (widget.onGames != null)
+                                IconButton(
+                                  autofocus: true,
+                                  tooltip: 'Games',
+                                  onPressed: () => widget.onGames!(null),
+                                  icon: const Icon(
+                                    Icons.sports_esports_rounded,
+                                  ),
+                                ),
                               PopupMenuButton<AppSort>(
                                 tooltip: 'Sort apps',
                                 icon: const Icon(Icons.sort_rounded),
@@ -201,7 +211,10 @@ class _LibraryScreenState extends State<LibraryScreen>
                             selected: wide && selected?.id == p.id,
                             onOpen: appLauncher(context, widget.library, p),
                             onTap: () {
-                              if (wide) {
+                              if (widget.onGames != null &&
+                                  p.linuxX64 != null) {
+                                widget.onGames!(p);
+                              } else if (wide) {
                                 setState(() => selected = p);
                               } else {
                                 Navigator.of(context).push(

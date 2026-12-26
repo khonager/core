@@ -4,7 +4,7 @@ import 'data/github.dart';
 import 'data/library.dart';
 import 'platform/device.dart';
 import 'ui/build_activity.dart';
-import 'ui/library_screen.dart';
+import 'ui/home.dart' if (dart.library.io) 'ui/linux_home.dart';
 import 'ui/theme.dart';
 
 Future<void> main() async {
@@ -28,6 +28,6 @@ class CoreApp extends StatelessWidget {
     title: 'Core',
     debugShowCheckedModeBanner: false,
     theme: coreTheme(),
-    home: LibraryScreen(library: library),
+    home: coreHome(library),
   );
 }

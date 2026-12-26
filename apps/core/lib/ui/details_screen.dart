@@ -440,66 +440,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
   }
 
   Future<void> access() async {
-    final controller = TextEditingController();
-    final token = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('GitHub access'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                lib.device.secureStorage
-                    ? 'For private releases and build logs, add a fine-grained GitHub token with Contents: read and Actions: read permission for the selected repositories. It is stored in this device\'s secure storage.'
-                    : 'Tokens in this browser preview are held in memory for this session only. Log downloads may require the desktop or Android app.',
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: controller,
-                obscureText: true,
-                autocorrect: false,
-                enableSuggestions: false,
-                decoration: const InputDecoration(labelText: 'GitHub token'),
-              ),
-              TextButton(
-                onPressed: () => lib.device
-                    .open(
-                      'https://github.com/settings/personal-access-tokens/new',
-                    )
-                    .catchError((Object e) {
-                      message('Could not open GitHub.');
-                    }),
-                child: const Text('Create a token on GitHub'),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          if (lib.github.connected)
-            TextButton(
-              onPressed: () => Navigator.pop(context, ''),
-              child: const Text('Disconnect'),
-            ),
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (controller.text.trim().isNotEmpty) {
-                Navigator.pop(context, controller.text.trim());
-              }
-            },
-            child: const Text('Connect'),
-          ),
-        ],
-      ),
-    );
-    // Dispose after the dialog's exit transition has released its text field.
-    await Future<void>.delayed(const Duration(milliseconds: 250));
-    controller.dispose();
+    final token = await askForGitHubToken(context, lib, message);
     if (token == null || !mounted) return;
     await action(() async {
       await lib.connect(token.isEmpty ? null : token);
@@ -907,6 +848,12 @@ class _DetailsScreenState extends State<DetailsScreen> {
                     label: const Text('Open website'),
                   ),
                 ),
+              if (p.linuxX64 != null && p.packageId == null) ...[
+                const Notice(
+                  'Linux x86_64 game. Open Core on a Steam Deck or Linux PC to check for compatible builds.',
+                ),
+                const SizedBox(height: 16),
+              ],
               if (p.windowsDownload case final url?) ...[
                 FilledButton.icon(
                   onPressed: busy ? null : () => open(url),
@@ -1327,4 +1274,72 @@ class Notice extends StatelessWidget {
       ],
     ),
   );
+}
+
+Future<String?> askForGitHubToken(
+  BuildContext context,
+  Library lib,
+  void Function(String) message,
+) async {
+  final controller = TextEditingController();
+  final token = await showDialog<String>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('GitHub access'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              lib.device.secureStorage
+                  ? 'Use a fine-grained token for selected repositories. Private releases need read access to Contents. Add read access to Actions only for build logs. It is stored in this device\'s secure storage.'
+                  : 'Tokens in this browser preview are held in memory for this session only. Log downloads may require the desktop or Android app.',
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: controller,
+              obscureText: true,
+              autocorrect: false,
+              enableSuggestions: false,
+              decoration: const InputDecoration(labelText: 'GitHub token'),
+            ),
+            TextButton(
+              onPressed: () => lib.device
+                  .open(
+                    'https://github.com/settings/personal-access-tokens/new',
+                  )
+                  .catchError((Object e) {
+                    message('Could not open GitHub.');
+                  }),
+              child: const Text('Create a token on GitHub'),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        if (lib.github.connected)
+          TextButton(
+            onPressed: () => Navigator.pop(context, ''),
+            child: const Text('Disconnect'),
+          ),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () {
+            if (controller.text.trim().isNotEmpty) {
+              Navigator.pop(context, controller.text.trim());
+            }
+          },
+          child: const Text('Connect'),
+        ),
+      ],
+    ),
+  );
+  // Dispose after the dialog's exit transition has released its text field.
+  await Future<void>.delayed(const Duration(milliseconds: 250));
+  controller.dispose();
+  return token;
 }

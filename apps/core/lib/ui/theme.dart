@@ -97,7 +97,14 @@ class ProjectIcon extends StatelessWidget {
         child: project.icon == null
             ? ColoredBox(
                 color: CoreColors.surface,
-                child: project.website != null
+                child: project.linuxX64 != null
+                    ? Icon(
+                        project.id == 'odd-shift'
+                            ? Icons.casino_rounded
+                            : Icons.bolt_rounded,
+                        size: size * .56,
+                      )
+                    : project.website != null
                     ? Icon(Icons.language_rounded, size: size * .45)
                     : Center(
                         child: Text(

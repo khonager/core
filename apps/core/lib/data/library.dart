@@ -382,7 +382,7 @@ class Library extends ChangeNotifier {
       return;
     }
     try {
-      await _ensureAuth();
+      await ensureAuth();
     } catch (e) {
       s.releaseError = _message(e);
       s.buildError = _message(e);
@@ -637,7 +637,7 @@ class Library extends ChangeNotifier {
       ? e.message
       : 'Could not refresh. Check your connection and retry. Saved information is shown when available.';
 
-  Future<void> _ensureAuth() async {
+  Future<void> ensureAuth() async {
     final current = _credentials;
     if (current == null || !current.needsRefresh) return;
     final updated = await auth.refresh(current);
@@ -647,7 +647,7 @@ class Library extends ChangeNotifier {
   }
 
   Future<String> apkDownloadUrl(Map<String, dynamic> asset) async {
-    await _ensureAuth();
+    await ensureAuth();
     return github.apkDownloadUrl(asset);
   }
 
@@ -720,7 +720,7 @@ class Library extends ChangeNotifier {
     if (_renewAfter[job]?.isAfter(now) ?? false) return;
     _renewAfter[job] = now.add(const Duration(seconds: 30));
     try {
-      await _ensureAuth();
+      await ensureAuth();
       final url = await github.signedApkUrl(api);
       await device.renewDownload(key, job, url);
       _renewAfter.remove(job);

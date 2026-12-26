@@ -172,5 +172,43 @@
     "repository": "khonager/UNAI",
     "packageId": "de.khonager.unai",
     "devPackageId": "de.khonager.unai.dev"
+  },
+  {
+    "id": "odd-shift",
+    "name": "Odd Shift",
+    "category": "Games",
+    "description": "A couch party for one to eight players. Play twelve mini-games with friends or bots.",
+    "repository": "khonager/odd-shift",
+    "linuxX64": {
+      "schema": 1,
+      "asset": "OddShift-{version}-Linux-x86_64.tar.gz",
+      "executable": "OddShift-Linux/OddShift.x86_64",
+      "files": [
+        "OddShift-Linux/OddShift.pck"
+      ],
+      "private": true,
+      "bundled": {
+        "version": "1.0.0",
+        "name": "OddShift-1.0-Linux-x86_64.tar.gz",
+        "size": 33600502,
+        "digest": "sha256:5629b4d272d0c32d91eaa87e42edd41584833c1bb689de5183e0297661ca58b4"
+      }
+    }
+  },
+  {
+    "id": "shadow-strike-arena",
+    "name": "ShadowStrikeArena",
+    "category": "Games",
+    "description": "A native arena fighter for Linux. Pick a fighter and step into the ring.",
+    "repository": "khonager/ShadowStrikeArena",
+    "linuxX64": {
+      "schema": 1,
+      "asset": "ShadowStrikeArena-{version}-Linux-x86_64.tar.gz",
+      "executable": "ShadowStrikeArena-Linux/ShadowStrikeArena.x86_64",
+      "files": [
+        "ShadowStrikeArena-Linux/ShadowStrikeArena.pck"
+      ],
+      "private": true
+    }
   }
 ]

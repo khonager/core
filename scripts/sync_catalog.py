@@ -22,6 +22,19 @@ for project in projects:
     if 'singleApkAbis' in project:
         abis = project['singleApkAbis']
         assert isinstance(abis, list) and abis and set(abis) <= {'arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86', 'riscv64'}, 'Invalid APK architectures'
+    if 'linuxX64' in project:
+        linux = project['linuxX64']
+        assert linux['schema'] == 1 and isinstance(linux['private'], bool)
+        assert re.fullmatch(r'[\w.-]+-\{version\}-Linux-x86_64\.tar\.gz', linux['asset'])
+        assert isinstance(linux['files'], list)
+        for path in [linux['executable'], *linux['files']]:
+            assert re.fullmatch(r'[A-Za-z0-9_-][\w.-]*/[A-Za-z0-9_-][\w.-]*', path), 'Invalid Linux path'
+        if 'bundled' in linux:
+            bundled = linux['bundled']
+            assert re.fullmatch(r'\d+\.\d+\.\d+', bundled['version'])
+            assert re.fullmatch(r'[\w.-]+-Linux-x86_64\.tar\.gz', bundled['name'])
+            assert re.fullmatch(r'sha256:[0-9a-f]{64}', bundled['digest'])
+            assert 0 < bundled['size'] <= 512 * 1024 * 1024
     if project.get('windowsAsset'):
         assert re.fullmatch(r'windows-[\w.-]+/[\w.-]+-Windows-x64\.zip', project['windowsAsset']), 'Invalid Windows release asset'
     if project.get('website'):

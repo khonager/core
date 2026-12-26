@@ -45,7 +45,81 @@ nix develop
 ./core run -d linux
 ```
 
-Choose a project, then use **Build activity → Copy full log** on a completed
+#### Steam Deck setup
+
+1. In Desktop Mode, extract a trusted **Core Linux x86_64** archive. Check
+   its SHA-256 against the sender's checksum. Open a terminal in the extracted
+   `Core-Deck` folder and run `bash install.sh`. Run the same command for a
+   later Core bundle. It switches Core builds without changing the game library.
+2. Open Steam and choose **Games → Add a Non-Steam Game**. Select **Core Deck**
+   or browse to `~/.local/bin/core-deck` (show hidden folders with Ctrl+H).
+   Keep the native Linux launcher and the Gamepad layout. Leave Proton off.
+3. For private releases, open Core in Desktop Mode and choose **GitHub access**.
+   Use a fine-grained token with read-only **Contents** access to just those
+   repositories. The desktop Secret Service must be available and unlocked to
+   save and restore credentials. A personal bundle may also include an offline
+   release. It works without a token.
+4. In Gaming Mode, open **Library → Non-Steam → Core Deck**. Select a game and
+   choose **Install** or **Update**, then **Play**. Quit from the game to return
+   to Core. Steam's Stop command may close both. **Exit Core** returns to Steam.
+
+Use the D-pad or left stick to move focus, A to select, B to back out, and LB/RB
+to cycle controls. Touch, arrow keys, Enter, Escape and Tab also work. If the
+controller isn't detected, map Steam Input to arrow keys, Enter, Escape, Tab and
+Shift+Tab. Those bindings also apply to games started from the same shortcut.
+**Apps & builds** opens the existing project catalog.
+
+Core checks releases on launch and **Refresh**. Each game's selected **Stable**
+or **Development** channel persists. Changing an installed channel requires
+confirmation. Download progress, cancellation and retry are in Core. Retry can
+resume when the host supports byte ranges. Games launch offline and cannot be
+updated through Core while running. **Remove** leaves saves, profiles, unknown
+files and modified files alone.
+
+Core uses `~/.local/share/khonager/core-deck` for its own bundles and
+`${XDG_DATA_HOME:-$HOME/.local/share}/khonager-core/games/<id>` for games.
+Each game has a stable `current/launch` shortcut and a per-user desktop entry.
+Staging, validation and an atomic link switch protect the previous build on
+failure. No Steam configuration files are edited. This requires x86_64 Linux,
+GTK 3, libsecret, GNU coreutils and util-linux flock. Direct controller support
+uses the optional SDL2 runtime. Nothing is installed into SteamOS itself.
+
+#### Native game releases
+
+Each approved project in `catalog/projects.json` sets `linuxX64.schema` to 1,
+an exact asset filename template, an ELF executable path, any required sibling
+files and its private flag. Run `python3 scripts/sync_catalog.py` after edits.
+Cut a stable release like `v1.0.0` or a GitHub prerelease like `v1.1.0-dev.1`.
+Substitute the tag without its leading v for `{version}` in the asset template.
+Use an ordinary gzip-compressed USTAR archive with the exact catalog paths,
+no links or special files, at most 512 MiB compressed and 1 GiB expanded.
+Use a full source commit SHA as the release target to record it in Core.
+
+Core accepts a single matching GitHub asset with a byte size and SHA-256 digest.
+It validates the archive, native x86_64 ELF and required Godot packs. Only
+catalog-approved files and text notices are unpacked. The launcher never
+executes an archive's shell scripts. Game code itself runs as the current user.
+Private content stays in private repositories. A personal bundle can seed a
+specific stable release via `linuxX64.bundled` with a pinned filename, version,
+size and SHA-256. The public CI artifact includes no games.
+
+To package a generic build locally, install Flutter's Linux desktop build
+dependencies plus libsecret headers, binutils and patchelf, then run from the
+repository root.
+
+```sh
+./core pub get
+./core build linux --release
+scripts/package-core-linux.sh /tmp/core-linux
+```
+
+The **Core Linux** workflow builds a standalone archive and checksum on pushes
+to `unstable`. It uploads a workflow artifact and leaves Android signing and
+release tags alone.
+
+#### Desktop build activity
+
+Select **Apps & builds** on Linux x86_64. Choose a project, then use **Build activity → Copy full log** on a completed
 workflow run. The app copies all available job logs for that run to the system
 clipboard; paste them into an editor or issue. The build card also opens the run
 on GitHub. If a log needs access, use **Manage GitHub access** in project details
@@ -54,7 +128,7 @@ it in the desktop Secret Service keyring (such as GNOME Keyring or KWallet).
 You can disconnect there to remove it. Public logs work without a token.
 
 The Linux target shows the catalog, releases, and build activity. APK downloads
-open in a browser; installing apps and notifications still require Android.
+open in a browser. Installing APKs and receiving app notifications require Android.
 `./core build linux` writes a bundle under `apps/core/build/linux/x64/release/bundle/`.
 
 ```sh

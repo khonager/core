@@ -8,6 +8,7 @@ class Project {
     this.icon,
     this.website,
     this.windowsAsset,
+    this.linuxX64,
     this.singleApkAbis = const [],
     this.packageId,
     this.devPackageId,
@@ -16,6 +17,7 @@ class Project {
   final String category;
   final String? icon, website, packageId, devPackageId;
   final String? windowsAsset;
+  final Map<String, dynamic>? linuxX64;
   final List<String> singleApkAbis;
   String? get windowsDownload => windowsAsset == null
       ? null
@@ -35,6 +37,7 @@ class Project {
       icon: j['icon'] as String?,
       website: j['website'] as String?,
       windowsAsset: j['windowsAsset'] as String?,
+      linuxX64: j['linuxX64'] as Map<String, dynamic>?,
       singleApkAbis: (j['singleApkAbis'] as List?)?.cast<String>() ?? const [],
       packageId: j['packageId'] as String?,
       devPackageId: j['devPackageId'] as String?,
