@@ -416,7 +416,7 @@ void main() {
     ) async {
       final phone = AndroidTestDevice();
       final tag = row['tag_name'] as String;
-      final asset = (row['assets'] as List).single as Map;
+      final asset = (row['assets'] as List).single as Map<String, dynamic>;
       final lib = (await tester.runAsync(
         () => library(
           device: phone,
