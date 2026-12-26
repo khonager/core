@@ -355,7 +355,14 @@ class Device:
         self.stage(name)
         regex=self.filepattern(name)
         self.documents(regex)
-        self.touch(self.scroll(regex,45))
+        node=self.scroll(regex,45)
+        self.touch(node)
+        page=self.screen()
+        if any(n.get('package','').endswith('documentsui') for n in page):
+            for n in page:
+                if re.fullmatch(r'(Open|Select|Done)(\s*\(?1\)?)?',self.label(n),re.I):
+                    self.touch(n)
+                    break
 
     def verifyExport(self):
         self.documents(r'(?!)')
@@ -429,7 +436,7 @@ def run():
         d.shell('am','force-stop',PACKAGE)
         d.install(args.new,3)
         after=d.grants()
-        check(set(before)<=set(after),'A file read grant disappeared on upgrade')
+        check(set(before)==set(after)==set(AUDIO),'Expected the same five Android document grants after upgrade')
         d.report['observableGrants']=[len(before),len(after)]
         d.mark('0.2 to 0.3 update, same UID, launcher opened')
         d.reopen()

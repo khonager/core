@@ -193,6 +193,16 @@ def check_player(d):
     d.tap(_title("Moss"))
     _session(d, "Moss", _PLAYING)
     time.sleep(0.5)
+    # A first play may expose the library mini-player while the native
+    # service and the explicit Flutter refresh are completing together.
+    page=d.screen()
+    if not any(d.label(n).lower()=='now playing' for n in page):
+        mini=[n for n in page if re.match(_title("Moss"),d.label(n),re.I)
+              and d.point(n)[1] > d.h*.77 and n.get("clickable")=="true"]
+        if mini:
+            d.touch(max(mini,key=lambda n:d.point(n)[1]))
+            d.mark("expanded active track from the library mini-player")
+    d.wait(r"Now playing")
     _transport(d, "Pause", 3)
     _session(d, "Moss", _PAUSED, 100)
     d.wait(r"Now playing")
