@@ -10,6 +10,7 @@ import '../domain/game_delivery.dart';
 import '../platform/device.dart';
 import 'github.dart';
 import 'github_auth.dart';
+import 'github_device_flow.dart';
 
 class Library extends ChangeNotifier {
   Library({
@@ -17,7 +18,19 @@ class Library extends ChangeNotifier {
     required this.github,
     required this.device,
     GitHubAuth? auth,
-  }) : auth = auth ?? GitHubAuth(client: github.client);
+  }) : auth =
+           auth ??
+           (device.linux
+               ? GitHubDeviceFlow(client: github.client)
+               : GitHubAuth(client: github.client));
+
+  // Share only the HTTP transport. Public games never use stored credentials
+  // or wait on refresh, a locked keyring or a private account's rate limit.
+  late final publicGitHub = GitHub(client: github.client);
+  GitHub releaseSource(Project project) =>
+      project.distribution != null || project.linuxX64?['private'] == false
+      ? publicGitHub
+      : github;
   final SharedPreferences preferences;
   final GitHub github;
   final Device device;
@@ -176,7 +189,8 @@ class Library extends ChangeNotifier {
     bool automatic = true,
     bool loadMore = false,
   }) async {
-    final ref = dev ? states[p.id]?.latest(true)?.tag : null;
+    final state = states[p.id];
+    final ref = dev ? state?.latest(true)?.tag : null;
     if (dev && ref == null) return;
     final key = commitKey(p, dev);
     if (commitsLoading.contains(key)) return;
@@ -225,6 +239,10 @@ class Library extends ChangeNotifier {
         page: page,
         revalidate: !automatic,
       );
+      if (!identical(state, states[p.id])) {
+        commitsLoading.remove(key);
+        return;
+      }
       _commitPages[key] = page;
       commitsHasMore[key] = fetched.length == 5;
       commits =
@@ -267,7 +285,7 @@ class Library extends ChangeNotifier {
       }
       commitsErrors.remove(key);
     } catch (e) {
-      commitsErrors[key] = _message(e);
+      if (identical(state, states[p.id])) commitsErrors[key] = _message(e);
     }
     commitsLoading.remove(key);
     await _saveBudget();
@@ -385,14 +403,15 @@ class Library extends ChangeNotifier {
   }) async {
     final s = states[p.id]!;
     if (s.loading) return;
-    if (github.rateLimited) {
-      s.releaseError = github.rateLimitMessage;
-      s.buildError = github.rateLimitMessage;
+    final source = releaseSource(p);
+    if (source.rateLimited) {
+      s.releaseError = source.rateLimitMessage;
+      s.buildError = source.rateLimitMessage;
       changed();
       return;
     }
     try {
-      await ensureAuth();
+      if (source == github) await ensureAuth();
     } catch (e) {
       s.releaseError = _message(e);
       s.buildError = _message(e);
@@ -420,7 +439,7 @@ class Library extends ChangeNotifier {
     final oldRuns = {for (final r in s.runs) r.id: r.status};
     final hadBaseline = s.checked != null;
     try {
-      final releases = await github.releases(p, revalidate: force);
+      final releases = await source.releases(p, revalidate: force);
       // The development tab may still be closed when an automatic refresh
       // replaces its rolling release. Check the outgoing asset while we can.
       final previous = s.latest(true);
@@ -435,11 +454,11 @@ class Library extends ChangeNotifier {
     } catch (e) {
       s.releaseError = _message(e);
     }
-    if (github.rateLimited) {
-      s.buildError = github.rateLimitMessage;
+    if (source.rateLimited) {
+      s.buildError = source.rateLimitMessage;
     } else {
       try {
-        s.recentRuns = await github.runs(p, revalidate: force);
+        s.recentRuns = await source.runs(p, revalidate: force);
         s.buildError = null;
       } catch (e) {
         s.buildError = _message(e);
@@ -666,16 +685,36 @@ class Library extends ChangeNotifier {
       ? e.message
       : 'Could not refresh. Check your connection and retry. Saved information is shown when available.';
 
+  // Device-flow refresh tokens rotate. A second request must wait for
+  // the first one to save the new pair instead of reusing the previous token.
+  Future<void>? _rotation;
+  bool _changingAccount = false;
   Future<void> ensureAuth() async {
+    if (_changingAccount) {
+      throw const GitHubAuthException('GitHub access is changing.');
+    }
     final current = _credentials;
     if (current == null || !current.needsRefresh) return;
+    await (_rotation ??= _rotate(current).whenComplete(() => _rotation = null));
+  }
+
+  Future<void> _rotate(GitHubCredentials current) async {
     final updated = await auth.refresh(current);
+    if (_disposed || !identical(current, _credentials)) {
+      return;
+    }
     await device.storeGitHubAuth(jsonEncode(updated.toJson()));
     _credentials = updated;
     github.token = updated.token;
   }
 
   Future<String> apkDownloadUrl(Map<String, dynamic> asset) async {
+    if (asset['url'] is String &&
+        (asset['url'] as String).startsWith(
+          'https://api.github.com/repos/khonager/core/releases/assets/',
+        )) {
+      return publicGitHub.apkDownloadUrl(asset);
+    }
     await ensureAuth();
     return github.apkDownloadUrl(asset);
   }
@@ -689,31 +728,44 @@ class Library extends ChangeNotifier {
     return true;
   }
 
-  Future<void> connect(String? token) async {
-    if (refreshing || states.values.any((s) => s.loading)) {
-      throw StateError(
-        'Wait for the current refresh to finish, then try again.',
-      );
-    }
-    if (token != null) await github.validateToken(token);
-    await device.storeGitHubAuth(null);
-    await device.storeToken(token);
-    _credentials = null;
-    github.token = token;
-    await _clearAccountCache();
-  }
+  Future<void> connect(String? token) => _changeAccount(token, null);
 
-  Future<void> connectCredentials(GitHubCredentials credentials) async {
-    if (refreshing || states.values.any((s) => s.loading)) {
+  Future<void> connectCredentials(GitHubCredentials credentials) =>
+      _changeAccount(null, credentials);
+
+  Future<void> _changeAccount(
+    String? token,
+    GitHubCredentials? credentials,
+  ) async {
+    if (_changingAccount || refreshing || states.values.any((s) => s.loading)) {
       throw StateError(
         'Wait for the current refresh to finish, then try again.',
       );
     }
-    await github.validateToken(credentials.token);
-    await device.storeGitHubAuth(jsonEncode(credentials.toJson()));
-    await device.storeToken(null);
-    _credentials = credentials;
-    github.token = credentials.token;
+    _changingAccount = true;
+    try {
+      try {
+        await _rotation;
+      } catch (_) {
+        // An expired or revoked account must still be removable.
+      }
+      if (token != null) await github.validateToken(token);
+      if (credentials != null && credentials is! GitHubDeviceSession) {
+        await github.validateToken(credentials.token);
+      }
+      if (credentials is GitHubDeviceSession && !device.secureStorage) {
+        throw const GitHubAuthException('Secure storage is unavailable.');
+      }
+      await device.storeGitHubAuth(
+        credentials == null ? null : jsonEncode(credentials.toJson()),
+      );
+      await device.storeToken(token);
+      _credentials = credentials;
+      github.token = credentials?.token ?? token;
+      deviceError = null;
+    } finally {
+      _changingAccount = false;
+    }
     await _clearAccountCache();
   }
 
@@ -722,6 +774,14 @@ class Library extends ChangeNotifier {
     await preferences.remove('github.budgetRemaining');
     await preferences.remove('github.budgetReset');
     await preferences.remove('commits.cache.v1');
+    await preferences.remove('commits.cache.v2');
+    for (final project in projects) {
+      for (final dev in [false, true]) {
+        await preferences.remove(
+          'commits.refresh.v2.${commitKey(project, dev)}',
+        );
+      }
+    }
     for (final repository in projects.map((p) => p.repository).toSet()) {
       await preferences.remove('commits.refresh.v1.$repository');
     }
@@ -738,7 +798,7 @@ class Library extends ChangeNotifier {
       states[project.id] = ProjectState();
     }
     changed();
-    await refresh();
+    if (!device.linux) await refresh();
   }
 
   final _renewAfter = <String, DateTime>{};

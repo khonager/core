@@ -59,6 +59,10 @@ class CoreUpdater extends ChangeNotifier {
     _changed();
     try {
       offer = await checkCoreRelease(github, source);
+    } on GitHubException catch (e) {
+      error = e.statusCode == 429
+          ? 'GitHub is limiting update checks. Try again later.'
+          : 'Could not check for updates. Try again when online.';
     } catch (_) {
       error = 'Could not check for updates. Try again when online.';
     } finally {

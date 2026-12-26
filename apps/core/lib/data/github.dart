@@ -40,7 +40,9 @@ class GitHub {
       _rateLimitedUntil != null && DateTime.now().isBefore(_rateLimitedUntil!);
   DateTime? get rateLimitedUntil => _rateLimitedUntil;
   void restoreRateLimit(DateTime? until) => _rateLimitedUntil = until;
+  int _account = 0;
   set token(String? value) {
+    _account++;
     _token = value;
     _rateLimitedUntil = null;
     _remaining = null;
@@ -55,12 +57,13 @@ class GitHub {
     if (_token != null) 'Authorization': 'Bearer $_token',
   };
   Future<void> validateToken(String token) async {
+    final request = http.Request('GET', Uri.https('api.github.com', '/user'))
+      ..followRedirects = false
+      ..headers.addAll({...headers, 'Authorization': 'Bearer $token'});
     final response = await client
-        .get(
-          Uri.https('api.github.com', '/user'),
-          headers: {...headers, 'Authorization': 'Bearer $token'},
-        )
+        .send(request)
         .timeout(const Duration(seconds: 20));
+    await response.stream.listen(null).cancel();
     if (response.statusCode != 200) {
       throw GitHubException(
         'GitHub could not validate this token. Check its expiry and permissions.',
@@ -76,6 +79,7 @@ class GitHub {
     Duration? maxAge,
     bool revalidate = false,
   }) async {
+    final account = _account;
     final uri = Uri.https('api.github.com', path, query);
     final cacheKey = uri.toString();
     final cached = _cache[cacheKey];
@@ -105,6 +109,9 @@ class GitHub {
           },
         )
         .timeout(const Duration(seconds: 20));
+    if (account != _account) {
+      throw GitHubException('GitHub access changed. Refresh to retry.');
+    }
     final remaining = response.headers['x-ratelimit-remaining'];
     final parsedRemaining = int.tryParse(remaining ?? '');
     final resetSeconds = int.tryParse(

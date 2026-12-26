@@ -6,7 +6,8 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 
 import '../data/library.dart';
 import '../data/github.dart';
-import '../data/github_auth.dart';
+import '../data/github_device_flow.dart';
+import 'github_device_dialog.dart';
 import '../domain/project.dart';
 import '../domain/game_delivery.dart';
 import 'build_activity.dart';
@@ -427,11 +428,14 @@ class _DetailsScreenState extends State<DetailsScreen> {
 
   Future<void> open(String url) => action(() => lib.device.open(url));
   Future<void> signIn() async {
-    final credentials = await showDialog<GitHubCredentials>(
-      context: context,
-      builder: (context) =>
-          GitHubSignInDialog(auth: lib.auth, device: lib.device),
-    );
+    final auth = lib.auth;
+    final credentials = auth is GitHubDeviceFlow
+        ? await showGitHubDeviceDialog(context, auth)
+        : await showDialog<GitHubCredentials>(
+            context: context,
+            builder: (context) =>
+                GitHubSignInDialog(auth: lib.auth, device: lib.device),
+          );
     if (credentials == null || !mounted) return;
     await action(() async {
       await lib.connectCredentials(credentials);

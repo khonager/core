@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 
 import '../domain/project.dart';
 import '../platform/linux_store.dart';
+import 'github.dart';
+import 'github_auth.dart';
 import 'library.dart';
 import 'linux_download.dart';
 
@@ -44,8 +46,8 @@ class LinuxGame extends ChangeNotifier {
   String? problem, notice;
 
   bool get locked => action != null || external;
-  bool get needsAccess =>
-      project.linuxX64!['private'] == true && !library.github.connected;
+  bool get isPrivate => project.linuxX64!['private'] == true;
+  bool get needsAccess => isPrivate && !library.github.connected;
   bool get differentChannel => installed != null && installed!['dev'] != dev;
   bool get canInstall {
     if (offer == null) return false;
@@ -93,7 +95,7 @@ class LinuxGame extends ChangeNotifier {
     external = await store.running(project.id);
   }
 
-  Future<void> refresh() async {
+  Future<void> refresh({bool force = true}) async {
     if (checking || action != null) return;
     checking = true;
     action = GameAction.checking;
@@ -101,25 +103,35 @@ class LinuxGame extends ChangeNotifier {
     _changed();
     try {
       await _readInstalled();
-      _releases = [];
+      if (isPrivate) _releases = [];
       action = null;
       _choose();
       if (needsAccess) return;
-      await library.ensureAuth();
-      final account = library.github.headers['Authorization'];
-      final releases = await library.github.releases(project, revalidate: true);
-      if (_disposed || account != library.github.headers['Authorization']) {
+      final source = library.releaseSource(project);
+      if (isPrivate) await library.ensureAuth();
+      final account = source.headers['Authorization'];
+      final releases = await source.releases(project, revalidate: force);
+      if (_disposed || account != source.headers['Authorization']) {
         return;
       }
       _releases = releases;
       if (action != null) return;
       _choose();
-    } catch (_) {
+    } catch (e) {
       if (action == GameAction.checking) {
         installed = null;
         problem = 'Could not verify installed files. Reinstall to repair.';
       } else {
-        notice = 'Update check failed. Check your network and GitHub access.';
+        notice = switch (e) {
+          GitHubException(statusCode: 429) =>
+            'GitHub is limiting update checks. Try again later. Installed games work offline.',
+          GitHubAuthException() || GitHubException(statusCode: 401)
+              when isPrivate =>
+            'GitHub access expired. Reconnect in GitHub access.',
+          _ when isPrivate =>
+            'Update check failed. Check your network and GitHub access.',
+          _ => 'Could not check for updates. Try again when online.',
+        };
       }
     } finally {
       if (action == GameAction.checking) {
@@ -138,13 +150,16 @@ class LinuxGame extends ChangeNotifier {
     final build = offer!;
     problem = null;
     bytes = 0;
-    final transfer = _transfer = LinuxDownload(library.github, cache);
+    final transfer = _transfer = LinuxDownload(
+      library.releaseSource(project),
+      cache,
+    );
     action = build.local == null
         ? GameAction.downloading
         : GameAction.installing;
     _changed();
     try {
-      if (build.local == null) await library.ensureAuth();
+      if (isPrivate && build.local == null) await library.ensureAuth();
       final file = await transfer.fetch(project, build, (value) {
         if (value - bytes >= 131072 || value == build.size) {
           bytes = value;

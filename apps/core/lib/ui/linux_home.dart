@@ -8,11 +8,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/core_updater.dart';
 import '../data/library.dart';
+import '../data/github_device_flow.dart';
+import '../data/github.dart';
 import '../data/linux_game.dart';
 import '../domain/project.dart';
 import '../platform/linux_gamepad.dart';
 import '../platform/linux_store.dart';
 import 'details_screen.dart';
+import 'github_device_dialog.dart';
 import 'theme.dart';
 import 'library_screen.dart';
 
@@ -77,7 +80,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     for (final item in games) {
       item.addListener(redraw);
       unawaited(loadIcon(item));
-      unawaited(item.refresh());
+      unawaited(item.refresh(force: false));
     }
     gamepad = LinuxGamepad(onKey: pad)..start();
     core = widget.updater ?? CoreUpdater(cache: games.first.cache);
@@ -163,19 +166,87 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
   }
 
   Future<void> access() async {
-    final token = await askForGitHubToken(context, widget.library, message);
-    if (!mounted || token == null) return;
+    final lib = widget.library;
+    final auth = lib.auth;
+    final configured = auth is GitHubDeviceFlow && auth.configured;
+    final connected = lib.github.connected;
+    final action = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Private games'),
+        content: SizedBox(
+          width: 440,
+          child: SingleChildScrollView(
+            child: Text(
+              [
+                'Core updates and public games work without signing in.',
+                if (connected)
+                  'Disconnect to remove stored access on this device. To revoke access on GitHub, go to Settings → Applications → Authorized GitHub Apps.',
+                if (configured)
+                  'Approve access on your phone. Core saves it in the system keyring.'
+                else
+                  'Phone sign-in is not configured in this build. A personal bundle also works offline.',
+              ].join('\n\n'),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            autofocus: !configured,
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          if (connected)
+            TextButton(
+              onPressed: () => Navigator.pop(context, 'disconnect'),
+              child: const Text('Disconnect'),
+            ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, 'token'),
+            child: const Text('Use a token'),
+          ),
+          if (configured)
+            FilledButton.icon(
+              autofocus: true,
+              onPressed: () => Navigator.pop(context, 'phone'),
+              icon: const Icon(Icons.qr_code),
+              label: const Text('Sign in with phone'),
+            ),
+        ],
+      ),
+    );
+    if (!mounted || action == null) return;
     try {
-      await widget.library.connect(token.isEmpty ? null : token);
-      if (mounted) {
-        for (final item in games) {
-          item.refresh();
-        }
+      if (action == 'phone' && configured) {
+        final session = await showGitHubDeviceDialog(context, auth);
+        if (!mounted || session == null) return;
+        await lib.connectCredentials(session);
+      } else if (action == 'disconnect') {
+        await lib.connect(null);
+      } else if (action == 'token') {
+        final token = await askForGitHubToken(context, lib, message);
+        if (!mounted || token == null) return;
+        await lib.connect(token.isEmpty ? null : token);
       }
+      if (!mounted) return;
+      message(
+        lib.github.connected
+            ? 'GitHub access saved in the keyring.'
+            : 'GitHub disconnected on this device.',
+      );
+      for (final item in games.where((item) => item.isPrivate)) {
+        unawaited(item.refresh());
+      }
+    } on GitHubException catch (error) {
+      message(error.message);
+    } on StateError {
+      message('Wait for the current refresh to finish and try again.');
     } catch (_) {
       message(
-        'Could not save GitHub access. Check the token and your desktop keyring.',
+        'Could not change GitHub access. Check your connection and unlock the system keyring.',
       );
+    } finally {
+      if (mounted) focusAction();
     }
   }
 
@@ -610,7 +681,8 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
           spacing: 12,
           runSpacing: 10,
           children: [
-            button(github, Icons.key_rounded, access),
+            if (g.isPrivate || widget.library.github.connected)
+              button(github, Icons.key_rounded, access),
             button(
               'Exit Core',
               Icons.logout_rounded,

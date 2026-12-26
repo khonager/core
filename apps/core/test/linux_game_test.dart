@@ -122,6 +122,84 @@ void main() {
   }
 
   test(
+    'public releases and downloads ignore private credentials and preserve the offer on rate limit',
+    () async {
+      final temp = await Directory.systemTemp.createTemp('core-public-test-');
+      addTearDown(() => temp.delete(recursive: true));
+      final data = [1, 2, 3];
+      final digest = 'sha256:${sha256.convert(data)}';
+      final gameProject = Project(
+        id: 'public',
+        name: 'Public',
+        description: '',
+        repository: 'owner/public',
+        linuxX64: {...project.linuxX64!, 'private': false},
+      );
+      SharedPreferences.setMockInitialValues({});
+      var checks = 0;
+      final lib = Library(
+        preferences: await SharedPreferences.getInstance(),
+        github: GitHub(
+          client: MockClient((request) async {
+            expect(request.headers['Authorization'], isNull);
+            if (request.url.path.endsWith('/releases/assets/42')) {
+              return http.Response.bytes(data, 200);
+            }
+            expect(request.url.path, '/repos/owner/public/releases');
+            if (checks++ > 0) {
+              return http.Response('', 429, headers: {'retry-after': '120'});
+            }
+            return http.Response(
+              jsonEncode([
+                {
+                  'tag_name': 'v1.2.3',
+                  'prerelease': false,
+                  'assets': [
+                    {
+                      'name': 'Game-1.2.3-Linux-x86_64.tar.gz',
+                      'digest': digest,
+                      'size': 3,
+                      'id': 42,
+                    },
+                  ],
+                },
+              ]),
+              200,
+            );
+          }),
+        )..token = 'private-session',
+        device: Device(),
+      );
+      addTearDown(lib.dispose);
+      lib.github.restoreRateLimit(
+        DateTime.now().add(const Duration(minutes: 2)),
+      );
+      final game = LinuxGame(
+        lib,
+        gameProject,
+        store: _Installed(),
+        cache: temp,
+        offline: temp,
+      );
+      addTearDown(game.dispose);
+      await game.refresh();
+      expect(game.canInstall, isTrue);
+      await game.refresh(force: false);
+      expect(checks, 1);
+      await game.refresh();
+      expect(game.notice, contains('limiting'));
+      expect(game.offer?.digest, digest);
+      await game.refresh();
+      expect(checks, 2);
+      final archive = await LinuxDownload(
+        lib.releaseSource(gameProject),
+        temp,
+      ).fetch(gameProject, game.offer!, (_) {});
+      expect(await archive.readAsBytes(), data);
+    },
+  );
+
+  test(
     'private release to native play, corrupt update, retry and offline restart',
     () async {
       version = '1.0.0';

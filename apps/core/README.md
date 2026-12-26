@@ -55,11 +55,12 @@ nix develop
 2. Open Steam and choose **Games → Add a Non-Steam Game**. Select **Core Deck**
    or browse to `~/.local/bin/core-deck` (show hidden folders with Ctrl+H).
    Keep the native Linux launcher and the Gamepad layout. Leave Proton off.
-3. For private releases, open Core in Desktop Mode and choose **GitHub access**.
-   Use a fine-grained token with read-only **Contents** access to just those
-   repositories. The desktop Secret Service must be available and unlocked to
-   save and restore credentials. A personal bundle may also include an offline
-   release. It works without a token.
+3. Skip sign-in for Core updates, public games and included offline packages.
+   For a private game, choose **GitHub access → Sign in with phone** if enabled.
+   Scan the QR or open [github.com/login/device](https://github.com/login/device).
+   Type the short code from Core on your phone. Verify the app and permissions,
+   approve on GitHub, then check your account name and choose **Connect account**
+   on the Deck. Use only a code from your own device.
 4. In Gaming Mode, open **Library → Non-Steam → Core Deck**. Select a game and
    choose **Install** or **Update**, then **Play**. Quit from the game to return
    to Core. Steam's Stop command may close both. **Exit Core** returns to Steam.
@@ -348,23 +349,35 @@ authenticated API allowance. Android stores the access and refresh tokens in
 secure storage and refreshes expiring access automatically. Disconnect through
 Manage GitHub access in project details. The web preview has no sign-in flow.
 
-To configure this for builds:
+**One-time owner setup for phone sign-in**
 
-1. Register a GitHub App under the account that will own Core. Give it read-only
-   **Actions** and **Contents** repository permissions. Disable webhooks, and
-   enable **Device Flow** under **Identifying and authorizing users**. No client
-   secret or callback endpoint is used by Core.
-2. Copy the app's **Client ID** (not its App ID or client secret) to the GitHub
-   Actions repository variable `CORE_GITHUB_CLIENT_ID`. CI passes it to Android
-   builds as `GITHUB_CLIENT_ID`. For a local build, pass
-   `--dart-define=GITHUB_CLIENT_ID=Iv1.YOUR_CLIENT_ID` to `flutter run` or
-   `flutter build apk`.
+1. In [GitHub developer settings](https://github.com/settings/apps), open
+   Core's GitHub App or register one owned by your account. Set the homepage
+   to `https://github.com/khonager/core`. Enable **Device Flow** in
+   **Identifying and authorizing users**. Disable webhooks. Leave expiring
+   user tokens enabled. Core requires no callback server or client secret.
+2. Grant **Contents → Read-only** and the automatic **Metadata → Read-only**.
+   **Actions → Read-only** is optional for private build logs. Restrict installation
+   to your account and install on selected repositories such as
+   `khonager/ShadowStrikeArena` only. GitHub grants access only where both
+   the signed-in user and the installation have access.
+3. Save the public **Client ID** as `CORE_GITHUB_CLIENT_ID` in
+   [Core's Actions variables](https://github.com/khonager/core/settings/variables/actions).
+   Push the next normal change to `unstable` to include it in the Android
+   and Linux builds. No secrets or private keys belong in this variable.
+   Local builds use `--dart-define=GITHUB_CLIENT_ID=<public-client-id>`.
 
-Without that client ID, the sign-in action is hidden; connecting a fine-grained
-token still works. To read private repositories through GitHub App sign-in, the
-app must also be installed on those repositories and the signed-in user must
-have access. Each friend sees only repositories allowed by both their GitHub
-permissions and the app installation.
+The QR contains only the official verification address. Core never puts
+account credentials or a device code into the QR. On Linux, saved access
+requires an unlocked Secret Service keyring. Launcher upgrades preserve its
+application identity. GitHub App access normally lasts eight hours. Core
+[rotates expiring device credentials](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/refreshing-user-access-tokens)
+in secure storage. Sign in again if the refresh grant expires or access is
+revoked. **GitHub access → Disconnect** forgets access locally. To revoke it
+at GitHub, use **Settings → Applications → Authorized GitHub Apps**. A
+fine-grained token can instead be removed under **Developer settings → Personal
+access tokens**. Without a configured client ID the QR option is unavailable.
+**Use a token** remains optional for private releases.
 
 Core stores release/build metadata and notification preferences locally. GitHub
 access also allows reading private metadata and downloading private release
