@@ -5,7 +5,7 @@ const EXPANSION=["seated","train","kaiju","exam","magnet","pinball","disco","pla
 const OVERTIME=["grapple","stamp","kittens","vacuum","turf","curling"]
 const WEEKEND=["putt","mirror","raft"]
 static func catalogue()->Array:
-	var ids=FIRST+EXPANSION+OVERTIME+WEEKEND
+	var ids=FIRST+EXPANSION+OVERTIME+WEEKEND+["custard"]
 	for folder in ResourceLoader.list_directory("res://games"):
 		if folder.ends_with("/") and not folder.trim_suffix("/") in ids:
 			ids.append(folder.trim_suffix("/"))

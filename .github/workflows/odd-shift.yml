@@ -1,18 +1,18 @@
-name: Odd Shift 1.5.0
+name: Odd Shift 1.6.0
 on:
   push:
-    branches: [distribution/odd-shift-1.5.0]
+    branches: [distribution/odd-shift-1.6.0]
 
 permissions:
   contents: read
 
 concurrency:
-  group: odd-shift-1.5.0
+  group: odd-shift-1.6.0
   cancel-in-progress: false
 
 jobs:
   build:
-    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/distribution/odd-shift-1.5.0' && !github.event.deleted
+    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/distribution/odd-shift-1.6.0' && !github.event.deleted
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     outputs:
@@ -26,7 +26,7 @@ jobs:
           set -euo pipefail
           test -z "$(find game docs ! -type f ! -type d -print -quit)"
           find game docs -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum |
-            sha256sum | grep -Fx 'bf8343887e5bda1e6059909e6596a742dd7a8301a63a985751e05ab441ed764e  -'
+            sha256sum | grep -Fx '865f5affd5d957da665088708d119818dd93bd2ffbe86e71193eed79104f8fed  -'
       - name: Export with the official Godot 4.8 editor and x86-64 templates
         run: |
           set -euo pipefail
@@ -75,21 +75,25 @@ jobs:
             local log="$RUNNER_TEMP/$scenario.log"
             XDG_DATA_HOME="$RUNNER_TEMP/player-$scenario" timeout 5m OddShift-Linux/OddShift.x86_64 \
               --headless --fixed-fps 60 --quit-after 210000 -- --verify "$@" > "$log" 2>&1
-            grep -E '^TOUR PASS checks=[1-9][0-9]+ games=29 ' "$log"
+            grep -E '^TOUR PASS checks=[1-9][0-9]+ games=30 ' "$log"
             if grep -Eq 'ERROR:|CHECK FAILED:' "$log"; then exit 1; fi
           }
           verify_game tour --active
-          grep -E '^TOUR PASS checks=[4-9][0-9]{2} games=29 ' "$RUNNER_TEMP/tour.log"
+          grep -E '^TOUR PASS checks=[4-9][0-9]{2} games=30 ' "$RUNNER_TEMP/tour.log"
           verify_game weekend --active --weekend
           grep -E '^FRESH PASS seats=2 ' "$RUNNER_TEMP/weekend.log"
+          verify_game custard --active --custard
+          grep -E '^CUSTARD PASS scores=' "$RUNNER_TEMP/custard.log"
+          verify_game custard-eight --active --custard --eight
+          grep -E '^CUSTARD PASS scores=' "$RUNNER_TEMP/custard-eight.log"
           verify_game quick --quick
           grep -E '^QUICK PASS .*reconnect, seat swap, CPU cover and rematch' "$RUNNER_TEMP/quick.log"
       - name: Package only native files and notices
         run: |
           set -euo pipefail
           cd dist
-          linux=OddShift-1.5.0-Linux-x86_64.tar.gz
-          windows=OddShift-1.5.0-Windows-x86_64.zip
+          linux=OddShift-1.6.0-Linux-x86_64.tar.gz
+          windows=OddShift-1.6.0-Windows-x86_64.zip
           tar --format=ustar --owner=0 --group=0 --numeric-owner --mtime=@0 -cf - \
             OddShift-Linux/{OddShift.x86_64,OddShift.pck,Godot-License.txt,Godot-Notices.txt,OFL-Barlow.txt,OFL-Montserrat.txt} |
             gzip -n > "$linux"
@@ -99,10 +103,10 @@ jobs:
       - id: archives
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: odd-shift-1.5.0-${{ github.run_attempt }}
+          name: odd-shift-1.6.0-${{ github.run_attempt }}
           path: |
-            dist/OddShift-1.5.0-Linux-x86_64.tar.gz
-            dist/OddShift-1.5.0-Windows-x86_64.zip
+            dist/OddShift-1.6.0-Linux-x86_64.tar.gz
+            dist/OddShift-1.6.0-Windows-x86_64.zip
             dist/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 1
@@ -123,14 +127,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          files=(OddShift-1.5.0-Linux-x86_64.tar.gz OddShift-1.5.0-Windows-x86_64.zip)
+          files=(OddShift-1.6.0-Linux-x86_64.tar.gz OddShift-1.6.0-Windows-x86_64.zip)
           sha256sum "${files[@]}" | cmp - SHA256SUMS.txt
           repo="repos/$GITHUB_REPOSITORY"
-          tag=odd-shift-1.5.0
+          tag=odd-shift-1.6.0
           head=$(gh api "$repo/git/ref/heads/distribution/$tag" --jq '.object.sha')
           test "$head" = "$GITHUB_SHA"
           # Atomic creation fails for an existing tag. Never update or delete a tag.
           gh api --silent -X POST "$repo/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
           gh release create "$tag" "${files[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --target "$GITHUB_SHA" --latest=false --title 'Odd Shift 1.5.0' \
+            --verify-tag --target "$GITHUB_SHA" --latest=false --title 'Odd Shift 1.6.0' \
             --notes 'Linux and Windows x86-64. Extract the full folder and keep OddShift.pck beside the executable.'

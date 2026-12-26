@@ -27,7 +27,7 @@ const SETS=[
 	["Weekend specials",Registry.WEEKEND],
 	["First night",["glitter","fishing","office"]],
 	["All together",["reactor","train","chefs","planet","kittens","raft"]],
-	["One against the crew",["shadow","button","kaiju","vacuum"]],
+	["One against the crew",["custard","shadow","button","kaiju","vacuum"]],
 	["Hot seats",["taxi","slice","taxes","gravity"]],
 	["After dark",["seated","shadow","pinball","dating"]],
 	["Night school",["exam","disco","magnet","dating"]],

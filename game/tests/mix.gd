@@ -37,9 +37,9 @@ func start():
 	AudioServer.add_bus_effect(0,meter)
 	check(sound.bank.size()==51 and sound.arcade.size()==51,"Shared events")
 	check(sound.room_clips.size()==7,"All seven rooms")
-	check(sound.detail.size()==47,"Distinct material clips")
+	check(sound.detail.size()==50,"Distinct material clips")
 	var reg=preload("res://core/registry.gd")
-	for game_id in reg.OVERTIME+reg.WEEKEND:
+	for game_id in reg.OVERTIME+reg.WEEKEND+["custard"]:
 		check(sound.MATERIALS.get(game_id,{}).size()>=3,"Dedicated Foley "+game_id)
 		check(sound.ROOMS.get(game_id,"") in sound.room_clips,"Soundscape "+game_id)
 	for genre in sound.MATERIALS:

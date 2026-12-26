@@ -48,7 +48,7 @@ func push(k:int,d:int=27):
 func snap(name:String):
 	if not shots:
 		return
-	if "--weekend" in args:
+	if "--weekend" in args or "--custard" in args:
 		await get_tree().process_frame
 		RenderingServer.force_draw(true)
 	else:
@@ -82,6 +82,13 @@ func run(main):
 		for side in 4:
 			await push(R)
 		party.settings.large=true
+	if "--custard" in args:
+		if "--eight" in args and not shots:
+			for step in 4:
+				await push(R)
+		await custard_check()
+		end()
+		return
 	if shots and "--weekend" in args:
 		await weekend_shots()
 		end()
@@ -553,7 +560,7 @@ func validate_scores():
 		else:
 			check(game.champion==valid or best==0 and game.champion.is_empty(),"%s winners equal score leaders"%data.id)
 	if data.mode=="Solo":
-		var no_stomp=data.id in ["kaiju","vacuum"] and game.champion.is_empty() and best==0
+		var no_stomp=data.id in ["kaiju","vacuum","custard"] and game.champion.is_empty() and best==0
 		check(no_stomp or game.champion==[game.solo] or game.champion==range(game.count).filter(func(i): return i!=game.solo),"Solo or entire crew wins, with inactive giant void")
 	if data.mode=="Co-op":
 		check(game.champion.is_empty() or game.champion.size()==game.count,"Entire team shares co-op outcome")
@@ -626,3 +633,80 @@ func weekend_shots():
 	check(game.page=="final","Weekend podium")
 	await frames(31)
 	await snap("Podium")
+
+# Installed-build smoke from the normal lobby. Two independent controller IDs.
+func custard_check():
+	seed(3035)
+	await push(START)
+	check(game.page=="select","Open picker")
+	var id=game.games.find_custom(func(d):return d.id=="custard")
+	check(id>=0,"Custard in catalogue")
+	for step in game.games.size()-id:
+		await push(L)
+	await snap("Picking")
+	await push(A)
+	check(game.page=="guide" and game.current.id=="custard","Select pie duel")
+	check(game.count==(8 if "--eight" in args else 4),"Scalable crew")
+	for tip in 3:
+		await frames(76 if tip==0 else 1)
+		check(game.ui.lesson.phase==tip,"Pie lesson step")
+		await snap("Lesson-"+str(tip))
+		await push(Y)
+	check(game.party.is_bot(game.solo),"Catcher starts on CPU")
+	await push(X)
+	await push(START)
+	check(game.training and game.page=="play","Pie rehearsal")
+	axis(27,0,.93)
+	axis(43,0,-.93)
+	await frames(5)
+	var g=game.world
+	check(g.stations[0].aim>g.stations[0].home and g.stations[1].aim<g.stations[1].home,"Opposite independent aim")
+	button(27,A,true)
+	button(43,X,true)
+	await frames(1)
+	check(g.deliveries==2 and not g.stations[0].curve and g.stations[1].curve,"Straight and curl on first tick")
+	await frames(8)
+	release_pads()
+	await snap("Practice")
+	await push(START,43)
+	check(game.page=="pause","Pause from P2")
+	await push(Y)
+	check(game.page=="guide" and game.points.max()==0,"Practice has no awards")
+	await push(R)
+	check(game.solo==0 and game.ui.role_label(0)=="CATCHER","P1 takes tray")
+	await push(A)
+	await push(START)
+	g=game.world
+	check(game.page=="play" and not game.training,"Scored pie duel")
+	var start=g.x
+	axis(27,0,-1)
+	button(27,A,true)
+	await frames(1)
+	check(g.x<start and g.dash>0 and g.reload>0,"Dash moves on first tick")
+	release_pads()
+	await frames(12)
+	button(27,X,true)
+	await frames(1)
+	check(g.wide,"Wide tray engages on first tick")
+	release_pads()
+	set_driver()
+	for tick in 1760:
+		if game.page=="report":
+			break
+		scripted_input(tick)
+		await get_tree().physics_frame
+		if shots and tick in [6,45,65,135,289,541]:
+			await snap("Court-"+str(tick))
+	release_pads()
+	check(game.page=="report" and driven_ticks.min()>0,"Real inputs through report")
+	validate_scores()
+	var total=(game.count-1)*7
+	check(game.metrics[0]+game.metrics[1]==total,"Every pie accounted for")
+	check(game.champion==([0] if game.metrics[1]*2<total else range(1,game.count)),"Pie target and winners")
+	for i in game.count:
+		check(game.points[i]==int(i in game.champion),"Team awards")
+	await frames(35)
+	await snap("Payout")
+	print("CUSTARD PASS scores=",game.metrics," winners=",game.champion," actions=",driven_ticks)
+	await push(X)
+	check(game.page=="countdown" and game.points.max()==0,"One-click rematch")

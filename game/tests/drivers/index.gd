@@ -1,7 +1,7 @@
 extends RefCounted
 # Shared mapping for the tournament, motion recorder and headless seat harness.
 static func for_game(id:String):
-	if id in ["raft","putt","mirror"]:
+	if id in ["raft","putt","mirror","custard"]:
 		return load("res://games/%s/driver.gd"%id).new()
 	var which="arcade"
 	match id:

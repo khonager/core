@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+ <defs>
+  <pattern id="tiles" width="120" height="120" patternUnits="userSpaceOnUse">
+   <path fill="#314c60" d="M0 0h120v120H0z"/><path fill="#365367" d="M0 0h60v60H0zM60 60h60v60H60z"/>
+   <path fill="#53717c" d="M60 53l7 7-7 7-7-7z"/>
+  </pattern>
+  <pattern id="awning" width="160" height="160" patternUnits="userSpaceOnUse">
+   <path fill="#471e39" d="M0 0h160v140H0z"/>
+   <path fill="#fc6582" stroke="#351b33" stroke-width="4" d="M0 -4h80v115a40 33 0 0 1-80 0z"/>
+   <path fill="#ffe4ad" stroke="#351b33" stroke-width="4" d="M80 -4h80v115a40 33 0 0 1-80 0z"/>
+   <path fill="#ad3956" opacity=".32" d="M0 101h160v10H0z"/>
+  </pattern>
+  <pattern id="stars" width="94" height="80" patternUnits="userSpaceOnUse"><path fill="#fdd3a9" d="M47 17l5 14 14 5-14 5-5 14-5-14-14-5 14-5z"/></pattern>
+ </defs>
+ <path fill="#47243b" d="M0 0h1280v720H0z"/>
+ <path fill="url(#stars)" opacity=".45" d="M0 40h1280v200H0z"/>
+ <path fill="url(#awning)" d="M0 0h1280v153H0z"/>
+ <rect x="24" y="210" width="1232" height="490" rx="44" fill="#ef9958" stroke="#211529" stroke-width="12"/>
+ <rect x="43" y="228" width="1194" height="451" rx="30" fill="url(#tiles)" stroke="#211529" stroke-width="7"/>
+ <rect x="64" y="248" width="1152" height="407" rx="17" fill="none" stroke="#7cc0be" stroke-width="4" stroke-dasharray="17 14"/>
+ <g fill="none" stroke="#658492" stroke-width="6">
+  <ellipse cx="640" cy="399" rx="164" ry="89"/>
+  <path d="M44 399h432m328 0h432M558 391q10-26 34-20 10-17 36-11 22-24 38 1 29-7 40 19 12-2 16 11zm0 0 18 42h128l18-42m-122 0 8 40m72-40-8 40m-32-40v40"/>
+ </g>
+ <path fill="#773950" d="M0 617h1280v103H0z"/>
+ <path fill="#fdb468" stroke="#211529" stroke-width="6" d="M0 610h1280v21H0z"/>
+ <path fill="url(#stars)" opacity=".48" d="M0 642h1280v78H0z"/>
+</svg>

@@ -4,8 +4,9 @@ const MENU=["ready","click","buzz","tick","win","go","crowd","intro","reveal"]
 const VOICES=["squawk","whoop","groan","roar"]
 const IMPORTANT=["score","lap","go","combo","reveal","tick","win","fail","crowd","alarm","signal","whistle"]
 const GAIN={"step":.48,"alarm":.53,"click":.78,"tick":.88,"squawk":.62,"crowd":.96,"lap":1.15,"hit":1.08,"launch":1.07,"near":.74}
-const ROOMS={"raft":"water","mirror":"basement","putt":"wind","vacuum":"basement","grapple":"wind","kittens":"wind","curling":"arena","turf":"water","stamp":"clerk","shadow":"basement","seated":"basement","pinball":"basement","glitter":"wind","gravity":"wind","platform":"wind","train":"tracks","reactor":"plant","planet":"plant","magnet":"plant","taxi":"plant","fishing":"water","chefs":"water","slice":"arena","kaiju":"arena","disco":"arena","dating":"arena","button":"arena"}
+const ROOMS={"custard":"arena","raft":"water","mirror":"basement","putt":"wind","vacuum":"basement","grapple":"wind","kittens":"wind","curling":"arena","turf":"water","stamp":"clerk","shadow":"basement","seated":"basement","pinball":"basement","glitter":"wind","gravity":"wind","platform":"wind","train":"tracks","reactor":"plant","planet":"plant","magnet":"plant","taxi":"plant","fishing":"water","chefs":"water","slice":"arena","kaiju":"arena","disco":"arena","dating":"arena","button":"arena"}
 const MATERIALS={
+	"custard":{"launch":"fling","splash":"custard","hit":"pan"},
 	"mirror":{"shield":"pane","hit":"shudder","click":"latch"},
 	"raft":{"splash":"washout","squawk":"lifesaver","snap":"brace"},
 	"putt":{"flipper":"putter","pickup":"sink","bounce":"mochi"},

@@ -388,7 +388,7 @@ func select_view():
 		word(x+84,y+32,format_mode(data),17,Color(data.color),122,true)
 		tile(x+305,y+17,67,32,INK)
 		word(x+339,y+33,"%ds"%data.duration,18)
-		if data.id in game.Registry.WEEKEND:
+		if data.id=="custard":
 			tile(x+305,y+78,67,31,LIME,INK,2,10)
 			word(x+338,y+93,"NEW",20,INK,57,true)
 		if preview or index+1 in game.queue_ids:
@@ -532,6 +532,7 @@ func hud_bounds(i:int)->Rect2:
 func objective()->String:
 	var w=game.world
 	match game.current.id:
+		"custard":return "Get %d pies past P%d in 7 serves. Late throws count as stops."%[w.target,w.solo+1]
 		"shadow":return "Crew   •   Deliver 3 keys. Shadow   •   Run out the clock."
 		"button":return "Host needs %d points. Crew   •   Avoid the trap."%w.required
 		"kaiju":return "Stomp the city. Crew   •   Block on gold to hit back."
