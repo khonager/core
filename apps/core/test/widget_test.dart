@@ -48,6 +48,7 @@ class AndroidTestDevice extends TestDevice {
   final downloadedApks = <(String?, String)>[];
   final uninstalledPackages = <String>[];
   String? releaseTag;
+  String? downloadedUrl, downloadedPackage;
 
   @override
   bool get android => true;
@@ -71,6 +72,8 @@ class AndroidTestDevice extends TestDevice {
     Map<String, dynamic>? asset,
   }) async {
     downloadedApks.add((releaseTag, name));
+    downloadedPackage = packageId;
+    downloadedUrl = url;
     this.releaseTag = releaseTag;
   }
 
@@ -96,6 +99,7 @@ Future<Library> library({
   Device? device,
   List<Map<String, dynamic>>? stableCommits,
   Future<http.Response>? Function(Uri)? releaseResponse,
+  http.Response Function(http.Request)? assetResponse,
 }) async {
   if (restart) {
     SharedPreferences.resetStatic();
@@ -108,6 +112,9 @@ Future<Library> library({
     github: GitHub(
       client: MockClient((r) async {
         if (offline) throw Exception('offline');
+        if (assetResponse != null && r.url.path.contains('/releases/assets/')) {
+          return assetResponse(r);
+        }
         if (r.url.path.endsWith('/releases/latest')) {
           return http.Response('{}', 404);
         }
@@ -202,9 +209,11 @@ void main() {
     (tester) async {
       const owner = 'khonager/ShadowStrikeArena';
       const web = 'https://github.com/$owner/releases';
-      const tag = 'native-v0.1.0';
+      const tag = 'native-v0.2.0';
       const win = 'ShadowStrikeArena-Windows-x86_64.zip';
-      const linux = 'ShadowStrikeArena-Linux-x86_64.zip';
+      const apk = 'ShadowStrikeArena-Android.apk';
+      const mac = 'ShadowStrikeArena-macOS.zip';
+      const linux = 'ShadowStrikeArena-0.2.0-Linux-x86_64.tar.gz';
       Map<String, dynamic> asset(
         String name,
         int id,
@@ -221,9 +230,15 @@ void main() {
       };
       final native = asset(
         linux,
-        944181068,
-        31249163,
-        '1dd705de9cdc4f4204a31fabdad3e9957995b9e4563efa52b9901ffc803fe6b9',
+        944273117,
+        31257831,
+        '85b37a6be30592d98ffc6e815354f8d71b8647399263dc0d62a245692f5850e6',
+      );
+      final android = asset(
+        apk,
+        944273278,
+        52040614,
+        'f625d751c853b5542c692b2d778d0c473852e6dc220dce399b77fb5eef3bbd70',
       );
       final metadata = {
         'tag_name': tag,
@@ -233,11 +248,18 @@ void main() {
         'html_url': '$web/tag/$tag',
         'assets': [
           native,
+          android,
+          asset(
+            mac,
+            944273095,
+            60177028,
+            'c9c6a031f146c86b0cf6b2c47e8f32cfcb2de22e022b1690eeb1ae4b478be96b',
+          ),
           asset(
             win,
-            944181063,
-            38397323,
-            '9627a04fcf5aa8502acee1331c890ab98fab6716843e7a25e98fcefbc36b5203',
+            944273043,
+            38409019,
+            'a8a603467271b92ad38477b4d905a969e54286dab715806177dc2bce4d989d40',
           ),
         ],
       };
@@ -261,9 +283,9 @@ void main() {
       );
       expect(lookup(false), isNull);
       final found = lookup(true)!;
-      expect(found.assetId, 944181068);
-      expect(found.sha, '74b953f0fcbbba500a0bc7cd08734b4bacc02826');
-      expect(found.version, '0.1.0');
+      expect(found.assetId, 944273117);
+      expect(found.sha, '350bdb416ad1701f22ed95390af6e9847df42466');
+      expect(found.version, '0.2.0');
       native['digest'] = 'sha256:${'0' * 64}';
       expect(lookup(true), isNull);
 
@@ -282,6 +304,70 @@ void main() {
       await tester.tap(download);
       await tester.pumpAndSettle();
       expect(device.openedUrls, ['$web/download/$tag/$win']);
+      for (final platform in [TargetPlatform.macOS, TargetPlatform.iOS]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(platform: platform),
+            home: DetailsScreen(project: project, library: lib),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Download APK'), findsNothing);
+        expect(find.text('Open in TestFlight'), findsNothing);
+        if (platform == TargetPlatform.macOS) {
+          await tester.tap(find.text('Download for macOS'));
+          await tester.pumpAndSettle();
+          expect(device.openedUrls.last, '$web/download/$tag/$mac');
+        } else {
+          expect(find.textContaining('No verified build'), findsOneWidget);
+        }
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+      final phone = AndroidTestDevice();
+      const signed =
+          'https://release-assets.githubusercontent.com/private-test';
+      final mobile = (await tester.runAsync(
+        () => library(
+          device: phone,
+          releaseResponse: (url) async =>
+              http.Response(jsonEncode([metadata]), 200),
+          assetResponse: (r) {
+            expect(r.headers['Authorization'], 'Bearer test-only');
+            expect(
+              r.url.toString(),
+              'https://api.github.com/repos/$owner/releases/assets/944273278',
+            );
+            return http.Response('', 302, headers: {'location': signed});
+          },
+        ),
+      ))!;
+      addTearDown(mobile.dispose);
+      mobile.github.token = 'test-only';
+      final fighter = mobile.projects.singleWhere((p) => p.id == project.id);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(platform: TargetPlatform.android),
+          home: DetailsScreen(project: fighter, library: mobile),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Install'), findsNothing);
+      await tester.tap(find.text('Development'));
+      await tester.pumpAndSettle();
+      expect(find.text('Automatic updates'), findsNothing);
+      expect(find.textContaining('test-signed'), findsOneWidget);
+      await tester.ensureVisible(find.text('Install'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Install'));
+      await tester.pumpAndSettle();
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+      expect(phone.downloadedApks, [(tag, apk)]);
+      expect(phone.downloadedPackage, 'org.khonager.shadowstrikearena');
+      expect(phone.downloadedUrl, signed);
+      expect(mobile.prefersDevelopment(fighter), isTrue);
+      android['id'] = 42;
+      expect(mobile.downloadApks(Release(metadata), project: fighter), isEmpty);
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );

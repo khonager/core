@@ -37,8 +37,14 @@ class GameDelivery {
     }
 
     final windows = platform == TargetPlatform.windows;
-    if (!windows && platform != TargetPlatform.macOS) return null;
-    final spec = catalog[windows ? 'windowsX64' : 'macosUniversal'];
+    final android = platform == TargetPlatform.android;
+    if (!windows && !android && platform != TargetPlatform.macOS) return null;
+    final spec =
+        catalog[android
+            ? 'androidPreview'
+            : windows
+            ? 'windowsX64'
+            : 'macosUniversal'];
     if (spec is! Map) return null;
     final tag = spec['tag'], name = spec['name'];
     final size = spec['size'], digest = spec['digest'];
@@ -55,9 +61,12 @@ class GameDelivery {
         !RegExp(r'^sha256:[0-9a-f]{64}$').hasMatch(digest)) {
       return null;
     }
-    if (windows
+    if (android
+        ? !dev || !name.endsWith('-Android.apk') || !spec.containsKey('id')
+        : windows
         ? !name.endsWith('-Windows-x86_64.zip')
-        : !RegExp(r'-macOS-universal\.(zip|dmg)$').hasMatch(name)) {
+        : !RegExp(r'-macOS-universal\.(zip|dmg)$').hasMatch(name) &&
+              !(name.endsWith('-macOS.zip') && spec.containsKey('id'))) {
       return null;
     }
 
@@ -94,7 +103,11 @@ class GameDelivery {
       return null;
     }
     return GameDelivery._(
-      windows ? 'Download for Windows x64' : 'Download for macOS',
+      android
+          ? 'Android preview'
+          : windows
+          ? 'Download for Windows x64'
+          : 'Download for macOS',
       url,
     );
   }

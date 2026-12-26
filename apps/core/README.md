@@ -65,9 +65,14 @@ nix develop
    to Core. Steam's Stop command may close both. **Exit Core** returns to Steam.
 
 Choose **Stable** for Odd Shift 1.1 and **Development** for the
-ShadowStrikeArena 0.1.0 native preview. The latter uses the private
-`khonager/ShadowStrikeArena` release on Linux and Windows. Windows opens its
-verified ZIP link in a signed-in browser. Core hides unavailable downloads.
+ShadowStrikeArena 0.2.0 native preview. The latter uses the private
+`khonager/ShadowStrikeArena` release. Linux installs the versioned tarball or
+a separately verified personal ZIP. Windows and macOS open the matching ZIP
+in a signed-in browser. Windows is unsigned and macOS is ad-hoc signed without
+notarization. On Android, connect GitHub in Core and choose **Development**
+then **Install** on ARM64 or x86_64. This test APK has a temporary signing
+key. A different key prevents an in-place update. There is no iOS install
+until a signed distribution is available.
 
 Core checks its own releases and the game catalog each time it opens.
 Choose **Update Core** to download a verified update. When it is ready, choose

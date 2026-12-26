@@ -74,7 +74,7 @@ for project in json.loads(catalog.read_text(encoding="utf-8")):
         entries.append((project["id"] + ".png", None, spec["iconDigest"]))
     native = spec.get("nativeZip")
     if isinstance(native, dict) and "localDigest" in native:
-        name, size = native["name"], native["size"]
+        name, size = native["name"], native.get("localSize", native["size"])
         if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*-Linux-x86_64\.zip", name) or type(size) is not int or size <= 0:
             sys.exit("Invalid offline ZIP specification.")
         entries.append((name, size, native["localDigest"]))

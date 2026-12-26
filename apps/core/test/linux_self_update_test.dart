@@ -52,7 +52,7 @@ void main() {
           : 'Core $_version\nSource $_new\n',
     );
     File(
-      personal ? '/usr/bin/true' : '/usr/bin/cat',
+      personal ? '/usr/bin/true' : '/usr/bin/grep',
     ).copySync('$path/core_app');
     Directory('$path/lib').createSync();
     for (final lib in [
@@ -150,18 +150,40 @@ void main() {
       await expectLater(stage(), throwsStateError);
       final candidate = Link('$base/pending').targetSync();
       expect(File('$base/$candidate/install.sh').existsSync(), isFalse);
-      // cat signals that verification is complete and the new executable
+      // Use a standalone ELF. Renaming a multicall coreutils binary such
+      // as cat to core_app can change its behavior. Grep signals that it
       // has actually launched. Keep it alive until we simulate a first frame.
-      final signal = write('${root.path}/ready', '1');
+      final signal = write('${root.path}/ready', '1\n');
       final pipe = '${root.path}/wait';
       expect(Process.runSync('mkfifo', [pipe]).exitCode, 0);
+      final check = await Process.run('sha256sum', [
+        '--quiet',
+        '--strict',
+        '-c',
+        'SHA256SUMS',
+      ], workingDirectory: '$base/$candidate');
+      expect(
+        check.exitCode,
+        0,
+        reason: 'Candidate integrity: ${check.stdout} ${check.stderr}',
+      );
       final app = await Process.start(launch, [
+        '--line-buffered',
+        '-h',
+        '1',
         signal.path,
         pipe,
       ], environment: environment);
+      final errors = app.stderr.expand((e) => e).toList();
+      final ready = await app.stdout
+          .firstWhere((chunk) => chunk.isNotEmpty, orElse: () => <int>[])
+          .timeout(const Duration(seconds: 10));
       expect(
-        await app.stdout.first.timeout(const Duration(seconds: 10)),
-        '1'.codeUnits,
+        ready,
+        '1\n'.codeUnits,
+        reason: ready.isEmpty
+            ? 'Launcher exited ${await app.exitCode}, current=${active()}, stderr=${String.fromCharCodes(await errors)}'
+            : null,
       );
       expect(Link('$base/trial').targetSync(), candidate);
       await updater.markReady();
@@ -175,7 +197,7 @@ void main() {
       expect(await app.exitCode, 0);
       expect(
         (await Process.run(launch, [
-          '/dev/null',
+          '--version',
         ], environment: environment)).exitCode,
         0,
       );
@@ -202,13 +224,13 @@ void main() {
   test(
     'failed native startup falls back on the same launch and the next',
     () async {
-      File('/usr/bin/false').copySync('$next/core_app');
-      seal(next);
-      pack();
       await stage();
       for (var i = 0; i < 2; i++) {
-        final result = await Process.run(launch, [], environment: environment);
-        // /usr/bin/false would exit 1. The prior app exits 0.
+        final result = await Process.run(launch, [
+          'nomatch',
+          '/dev/null',
+        ], environment: environment);
+        // The new grep exits 1 on an empty file. The prior app exits 0.
         expect(result.exitCode, 0, reason: result.stderr);
         expect(active(), old);
         expect(await updater.pending(), isFalse);

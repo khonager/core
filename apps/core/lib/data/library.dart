@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/project.dart';
+import '../domain/game_delivery.dart';
 import '../platform/device.dart';
 import 'github.dart';
 import 'github_auth.dart';
@@ -499,21 +500,39 @@ class Library extends ChangeNotifier {
 
   String updateKey(Project p, bool dev) => '${p.id}.${dev ? 'dev' : 'stable'}';
 
-  List<Map<String, dynamic>> downloadApks(
-    Release release, {
-    Project? project,
-  }) => device.android
-      ? release.matchingApks(
-          _supportedAbis,
-          allowUnknown: true,
-          singleApkAbis: project?.singleApkAbis ?? const [],
-        )
-      : release.apks;
+  bool _approvedApk(Project? project, Release release) {
+    if (project == null || project.gameDelivery?['androidPreview'] == null) {
+      return true;
+    }
+    // Never treat a different APK, a second APK or an older test signature
+    // as the verified native preview. Use the normal Core downloader.
+    return device.android &&
+        release.apks.length == 1 &&
+        GameDelivery.resolve(
+              project,
+              [release],
+              TargetPlatform.android,
+              release.dev,
+            ) !=
+            null;
+  }
+
+  List<Map<String, dynamic>> downloadApks(Release release, {Project? project}) {
+    if (!_approvedApk(project, release)) return const [];
+    return device.android
+        ? release.matchingApks(
+            _supportedAbis,
+            allowUnknown: project?.gameDelivery?['androidPreview'] == null,
+            singleApkAbis: project?.singleApkAbis ?? const [],
+          )
+        : release.apks;
+  }
 
   Iterable<Release> compatibleReleases(Project p, bool dev) =>
       states[p.id]!.releases.where(
         (r) =>
             r.dev == dev &&
+            _approvedApk(p, r) &&
             r
                 .matchingApks(_supportedAbis, singleApkAbis: p.singleApkAbis)
                 .isNotEmpty,
@@ -544,7 +563,8 @@ class Library extends ChangeNotifier {
       .setString('release.selected.${updateKey(p, release.dev)}', release.tag);
 
   bool autoUpdateEnabled(Project p, bool dev) =>
-      preferences.getBool('autoUpdate.${updateKey(p, dev)}') ?? false;
+      p.gameDelivery?['androidPreview'] == null &&
+      (preferences.getBool('autoUpdate.${updateKey(p, dev)}') ?? false);
 
   Future<void> setAutoUpdate(Project p, bool dev, bool enabled) async {
     if (enabled && (p.devPackageId == null || p.devPackageId == p.packageId)) {

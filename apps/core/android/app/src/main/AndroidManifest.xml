@@ -63,6 +63,7 @@
         <package android:name="dev.khonager.core.dev" />
         <package android:name="dev.tipstroke.app" />
         <package android:name="org.gram.game" />
+        <package android:name="org.khonager.shadowstrikearena" />
         <package android:name="org.riverfold.game" />
         <!-- catalog packages:end -->
         <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>

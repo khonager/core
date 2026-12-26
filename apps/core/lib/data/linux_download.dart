@@ -53,7 +53,8 @@ class LinuxBuild {
         pinnedTag is String && zipName is String && _zipName.hasMatch(zipName)
         ? _nativeTag.firstMatch(pinnedTag)
         : null;
-    final localDigest = zip?['localDigest'], zipSize = zip?['size'];
+    final localDigest = zip?['localDigest'],
+        zipSize = zip?['localSize'] ?? zip?['size'];
     if (floor != null &&
         localDigest is String &&
         _digest.hasMatch(localDigest) &&
@@ -110,9 +111,18 @@ class LinuxBuild {
       if (native != null) {
         if (floor == null || zipName is! String) continue;
         version = native[1]!;
-        name = zipName;
+        final tar = spec['nativeTar'];
+        // This publisher includes a versioned tarball alongside its ZIP.
+        // Prefer that exact asset for hosted installs. Personal ZIPs remain
+        // independently hashed and have no attributed GitHub commit.
+        name = tar is Map
+            ? (spec['asset'] as String).replaceAll('{version}', version)
+            : zipName;
         if (tag == pinnedTag) {
-          pin = zip;
+          if (tar is Map && (tar['tag'] != tag || tar['name'] != name)) {
+            continue;
+          }
+          pin = tar is Map ? tar : zip;
         } else if ((compareAvailableVersion(floor[1]!, version) ?? 0) <= 0) {
           continue;
         }

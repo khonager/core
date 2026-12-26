@@ -736,18 +736,23 @@ class _DetailsScreenState extends State<DetailsScreen> {
       final now = DateTime.now();
       final s = lib.states[p.id]!;
       final platform = Theme.of(context).platform;
+      final preview = p.gameDelivery?['androidPreview'] != null;
+      final showAndroid =
+          p.packageId != null && (!preview || lib.device.android);
       final desktopGame =
-          p.packageId == null &&
+          !showAndroid &&
           ((platform == TargetPlatform.windows &&
                   p.gameDelivery?['windowsX64'] != null) ||
               (platform == TargetPlatform.macOS &&
                   p.gameDelivery?['macosUniversal'] != null));
-      final delivery = GameDelivery.resolve(
-        p,
-        s.releaseError == null ? s.releases : const [],
-        platform,
-        dev,
-      );
+      final delivery = platform == TargetPlatform.android
+          ? null
+          : GameDelivery.resolve(
+              p,
+              s.releaseError == null ? s.releases : const [],
+              platform,
+              dev,
+            );
       final packageId = dev ? p.devPackageId ?? p.packageId : p.packageId;
       final installed = lib.installed[packageId];
       final rows = lib.commits
@@ -885,7 +890,15 @@ class _DetailsScreenState extends State<DetailsScreen> {
                     'Sign in to GitHub in your browser to download this private release.',
                   ),
                 const SizedBox(height: 16),
-              ] else if (p.linuxX64 != null && p.packageId == null) ...[
+                if (preview && platform == TargetPlatform.macOS)
+                  const Text(
+                    'Ad-hoc signed preview. This app is not notarized by Apple.',
+                  ),
+                if (preview && platform == TargetPlatform.windows)
+                  const Text(
+                    'Unsigned preview. Extract the ZIP before playing.',
+                  ),
+              ] else if (p.linuxX64 != null && !showAndroid) ...[
                 Notice(
                   s.loading
                       ? 'Checking for compatible releases…'
@@ -907,7 +920,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                 ),
                 const SizedBox(height: 20),
               ],
-              if (p.packageId != null) ...[
+              if (showAndroid) ...[
                 if (p.windowsAsset != null) ...[
                   Text(
                     'Android releases',
@@ -923,7 +936,11 @@ class _DetailsScreenState extends State<DetailsScreen> {
                   selected: {dev},
                   onSelectionChanged: (v) => selectChannel(v.first),
                 ),
-                if (lib.device.android) ...[
+                if (preview)
+                  const Notice(
+                    'Choose Development for the test-signed APK. Future builds may use a different key and fail to update this copy.',
+                  )
+                else if (lib.device.android) ...[
                   SwitchListTile.adaptive(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Automatic updates'),
@@ -1018,7 +1035,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                         ),
                     ],
                   ),
-                  if (dev && p.devPackageId == null)
+                  if (dev && p.devPackageId == null && !preview)
                     const Padding(
                       padding: EdgeInsets.only(top: 8),
                       child: Text(

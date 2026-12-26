@@ -39,8 +39,17 @@ for project in projects:
             assert type(spec['size']) is int and 0 < spec['size'] <= 512 * 1024 * 1024
             assert re.fullmatch(r'[a-f0-9]{40}', spec['sha'])
             assert re.fullmatch(r'sha256:[a-f0-9]{64}', spec['digest'])
+            if 'localSize' in spec:
+                assert 'localDigest' in spec and type(spec['localSize']) is int and 0 < spec['localSize'] <= 512 * 1024 * 1024
             if 'localDigest' in spec:
                 assert re.fullmatch(r'sha256:[a-f0-9]{64}', spec['localDigest'])
+        if 'nativeTar' in linux:
+            tar = linux['nativeTar']
+            assert tar['tag'] == linux['nativeZip']['tag'] and tar['sha'] == linux['nativeZip']['sha']
+            assert tar['name'] == linux['asset'].replace('{version}', tar['tag'].removeprefix('native-v'))
+            assert type(tar['size']) is int and 0 < tar['size'] <= 512 * 1024 * 1024
+            assert type(tar['id']) is int and tar['id'] > 0
+            assert re.fullmatch(r'sha256:[a-f0-9]{64}', tar['digest'])
         pinned = ([linux['bundled']] if 'bundled' in linux else []) + linux.get('previous', [])
         assert len({item['version'] for item in pinned}) == len(pinned)
         for bundled in pinned:
@@ -53,8 +62,10 @@ for project in projects:
             if platform == 'testFlight':
                 assert re.fullmatch(r'https://testflight\.apple\.com/join/[A-Za-z0-9]{8}', spec)
                 continue
-            suffix = {'windowsX64': r'-Windows-x86_64\.zip', 'macosUniversal': r'-macOS-universal\.(zip|dmg)'}
+            suffix = {'windowsX64': r'-Windows-x86_64\.zip', 'macosUniversal': r'-macOS(?:-universal)?\.(zip|dmg)', 'androidPreview': r'-Android\.apk'}
             assert platform in suffix and re.fullmatch(r'[\w][\w.-]*' + suffix[platform], spec['name'])
+            if platform == 'androidPreview':
+                assert project.get('packageId') and project.get('singleApkAbis') and 'id' in spec and spec['tag'].startswith('native-v')
             if 'id' in spec:
                 assert type(spec['id']) is int and spec['id'] > 0
             assert re.fullmatch(r'(?:native-)?v\d+\.\d+\.\d+(?:-[a-zA-Z0-9]+(?:[.-][a-zA-Z0-9]+)*)?', spec['tag'])
