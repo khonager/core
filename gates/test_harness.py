@@ -27,6 +27,22 @@ class GateTests(unittest.TestCase):
             with self.assertRaisesRegex(AssertionError,'disposable signer'):
                 gate.identity(Path(__file__),Path('.'),3,gate.NEW,True)
 
+    def test_document_grants(self):
+        view="""  * UID 1234 holds:
+    UriPermission{abc content://docs/item/1 [user 0]}
+      targetPkg=dev.musicrumble
+      mode=0x1 persisted=0x1
+    UriPermission{abc content://docs/item/2 [user 0]}
+      targetPkg=dev.musicrumble
+      mode=0x1 persisted=0x0
+  * UID 9999 holds:
+    UriPermission{abc content://docs/item/3 [user 0]}
+"""
+        d=gate.Device('emulator-5592',None,None)
+        d.uid='1234'
+        with patch.object(d,'shell',return_value=view):
+            self.assertEqual(d.grants(),{'content://docs/item/1'})
+
     def test_coordinates_and_text(self):
         view = ET.fromstring('<node text="" content-desc="Original lab" bounds="[20,30][280,80]"/>')
         device=gate.Device('emulator-5568',None,None)

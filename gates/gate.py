@@ -394,12 +394,21 @@ class Device:
         return val
 
     def grants(self):
-        # Package manager output varies across Android releases. URI access is
-        # also verified by playback and analysis after a cold restart.
+        # Compare Android's actual grants for this UID after force-stop, including
+        # numeric DocumentsUI identifiers. Never print the document URIs.
         text=self.shell('dumpsys','activity','permissions')
-        live={name for name in AUDIO if name in text and any(
-            name in row and 'content://' in row for row in text.splitlines())}
-        return sorted(live)
+        matches=re.split(r'(?m)^\s*\*\s*UID\s+(\d+)\s+holds:\s*$',text)
+        grants=set()
+        for uid,body in zip(matches[1::2],matches[2::2]):
+            if uid!=str(self.uid):
+                continue
+            for entry in body.split('UriPermission{')[1:]:
+                uri=re.search(r'content://[^\s}]+',entry)
+                target=re.search(r'\btargetPkg=([^\s]+)',entry)
+                persisted=re.search(r'\bpersisted=0x([a-fA-F0-9]+)',entry)
+                if uri and (not target or target[1]==PACKAGE) and (not persisted or int(persisted[1],16)&1):
+                    grants.add(uri[0])
+        return grants
 
 def run():
     parser=argparse.ArgumentParser()
@@ -431,18 +440,33 @@ def run():
         profile=seed(d)
         d.report['strength']=profile['strength']
         check(profile['strength']!=55,'Need a nondefault calibration value')
-        before=d.grants()
         d.mark('0.2 five audio imports, playlist, local lab and persistent strength')
         d.shell('am','force-stop',PACKAGE)
+        before=d.grants()
         d.install(args.new,3)
+        d.shell('am','force-stop',PACKAGE)
         after=d.grants()
-        check(set(before)==set(after)==set(AUDIO),'Expected the same five Android document grants after upgrade')
         d.report['observableGrants']=[len(before),len(after)]
+        grant_ok=before==after and len(before)==5
+        if grant_ok:
+            d.mark('same five document grants retained after force-stop and upgrade')
         d.mark('0.2 to 0.3 update, same UID, launcher opened')
         d.reopen()
-        check_player(d)
-        d.mark('Flutter library, playlist, queue, lyrics, seek and media controls')
+        player_error=None
+        try:
+            check_player(d)
+            d.mark('Flutter library, playlist, queue, lyrics, seek and media controls')
+        except AssertionError as err:
+            player_error=err
+            print('Player check failed:',str(err)[:120])
+            if args.test_signed:
+                print('Last player controls:',[d.label(n)[:62] for n in d.last if n.get('package')==PACKAGE and d.label(n)][:32])
+            # Exercise the independent game checks too. The job must still fail.
+            d.reopen()
         scored=check_game(d,profile)
+        if player_error is not None:
+            raise player_error
+        check(grant_ok,'Expected the same five Android document grants after upgrade')
         if not scored:
             d.report['blocked']='Android reports no vibration service on this emulator'
             d.mark('unsupported actuator fallback, scoring withheld')
