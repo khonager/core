@@ -250,26 +250,58 @@ class Device:
 
     def pickFive(self):
         self.documents(self.filepattern(AUDIO[0]))
-        # No other files are staged at this point. Do not use system-wide select-all.
-        remaining=list(AUDIO)
-        while remaining:
-            # The picker can sort by date or title. Select visible rows first.
+        # Select all is safe only inside this freshly checked synthetic Downloads
+        # folder on the private AVD. Verify the folder and the five visible rows.
+        check(set(self.shell('ls','-A',DL).splitlines())==set(AUDIO),'Unexpected files in test Downloads')
+        def find(page,pattern):
+            return next((n for n in page if re.fullmatch(pattern,self.label(n),re.I)),None)
+        def row(page,name):
+            return find(page,self.filepattern(name))
+        page=self.screen()
+        check(find(page,'Downloads') is not None and all(row(page,k) is not None for k in AUDIO),
+              'Expected five visible test files in Downloads')
+        def menu(page):
+            more=find(page,'More options')
+            if more is None:
+                return False
+            self.touch(more)
+            command=find(self.screen(),'Select all')
+            if command is None:
+                self.back()
+                return False
+            self.touch(command)
+            return True
+        def confirm(page):
+            # Different picker versions use text, resource id or description.
+            button=find(page,r'(Open|Select|Done)(\s*\(?\d+\)?)?')
+            if button is None:
+                button=next((n for n in page if n.get('resource-id','').split('/')[-1]
+                             in ('action_menu_select','action_menu_open','button_open','button_select')),None)
+            return button
+        if not menu(page):
+            first=next(n for n in page if any(n is row(page,k) for k in AUDIO))
+            x,y=self.point(first)
+            self.shell('input','swipe',x,y,x,y,800)
+            time.sleep(.7)
             page=self.screen()
-            hit=next(((name,n) for n in page for name in remaining if
-                      re.search(self.filepattern(name),self.label(n),re.I)),None)
-            if hit is None:
-                name=remaining[0]
-                node=self.scroll(self.filepattern(name),45)
-            else:
-                name,node=hit
-            if len(remaining)==len(AUDIO):
-                x,y=self.point(node)
-                self.shell('input','swipe',x,y,x,y,950)
-                time.sleep(.8)
-            else:
-                self.touch(node)
-            remaining.remove(name)
-        self.tap(r'^(Open|Select|Done)(\s*\(\d+\))?$')
+            if not menu(page):
+                for name in AUDIO:
+                    n=row(page,name)
+                    check(n is not None,'File missing in multi-select')
+                    if self.label(n)!=self.label(first):
+                        self.touch(n)
+        page=self.screen()
+        button=confirm(page)
+        if button is None:
+            # API 30 has a checkbox area to the left of each file title.
+            for name in AUDIO:
+                n=row(page,name)
+                check(n is not None,'File no longer in the picker')
+                self.raw(self.w//12,self.point(n)[1])
+            page=self.screen()
+            button=confirm(page)
+        check(button is not None,'Missing document picker confirmation after selecting five files')
+        self.touch(button)
 
     def pickOne(self,name):
         self.stage(name)
@@ -373,7 +405,8 @@ def run():
         if args.test_signed:
             labels=[d.label(n) for n in getattr(d,'last',[]) if
                     n.get('package','') in (PACKAGE,'com.android.documentsui','com.google.android.documentsui','android')]
-            print('Last controls:', [v[:72] for v in labels if v and '/' not in v and '://' not in v][:32])
+            print('Last controls:', [v[:72] for v in labels if v and '://' not in v][:48])
+            print('Button positions:',[(n.get('resource-id','').split('/')[-1],n.get('bounds')) for n in getattr(d,'last',[]) if n.get('clickable')=='true'][:22])
         d.report['blocked']=type(err).__name__
         d.record()
         raise
