@@ -35,6 +35,7 @@ public final class Observe extends Instrumentation {
             row.put("class", str(node.getClassName()));
             row.put("resource-id", str(node.getViewIdResourceName()));
             row.put("package", str(node.getPackageName()));
+            row.put("focused", Boolean.toString(node.isFocused()));
             row.put("enabled", Boolean.toString(node.isEnabled()));
             row.put("clickable", Boolean.toString(node.isClickable()));
             row.put("bounds", r.toShortString());

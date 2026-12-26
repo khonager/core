@@ -359,7 +359,7 @@ class Device:
         # pressing the body of a row. The leftmost icon toggles selection.
         exact='^'+regex+'$'
         self.scroll(exact,45)
-        for attempt in range(3):
+        for attempt in range(2):
             time.sleep(.5)
             page=self.screen()
             if not any(n.get('package','').endswith('documentsui') for n in page):
@@ -373,6 +373,28 @@ class Device:
             x,y=self.point(node)
             print('Picker:',name,self.bounds(node),attempt,flush=True)
             self.raw(self.w//2 if attempt==0 else x,y)
+        # AOSP DocumentsUI can ignore a synthetic pointer without a tool type.
+        # Move only the picker focus and activate the exact expected row with
+        # Enter. Accessibility includes the entire row and the preview icon.
+        for i in range(25):
+            page=self.screen()
+            if not any(n.get('package','').endswith('documentsui') for n in page):
+                return
+            focus=next((n for n in page if n.get('focused')=='true'),None)
+            target=next((n for n in page if re.fullmatch(regex,self.label(n),re.I)),None)
+            key='KEYCODE_TAB'
+            if focus is not None and target is not None:
+                l,t,r,b=self.bounds(focus)
+                x,y=self.point(target)
+                if r-l>self.w*.6 and b-t<self.h*.18:
+                    if t<=y<=b and l<=x<=r:
+                        key='KEYCODE_ENTER'
+                    else:
+                        key='KEYCODE_DPAD_DOWN' if y>b else 'KEYCODE_DPAD_UP'
+                if i<4 or key=='KEYCODE_ENTER':
+                    print('Picker navigation',key,(l,t,r,b))
+            self.shell('input','keyevent',key)
+            time.sleep(.5 if key=='KEYCODE_ENTER' else .18)
         check(not any(n.get('package','').endswith('documentsui') for n in self.screen()),'Single-file selection did not close')
 
     def verifyExport(self):

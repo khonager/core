@@ -152,6 +152,7 @@ def _background(d):
 
     _until(home_is_foreground, "The launcher did not replace Music Rumble in the foreground")
     _session(d, "Slate", _PLAYING)
+    d.mark("playback remained active after leaving Music Rumble")
     sdk = int(d.shell("getprop", "ro.build.version.sdk").strip())
     try:
         d.shell("input", "keyevent", "KEYCODE_SLEEP")
@@ -164,6 +165,7 @@ def _background(d):
         command = ("cmd", "media_session") if sdk >= 30 else ("media",)
         d.shell(*command, "dispatch", "pause")
         paused = _session(d, "Slate", _PAUSED, start + 750)
+        d.mark("playback advanced with the display off and paused via Android media controls")
     finally:
         d.shell("input", "keyevent", "KEYCODE_WAKEUP")
         d.shell("wm", "dismiss-keyguard")
@@ -229,14 +231,27 @@ def check_player(d):
     d.snap("player-seek")
 
     d.stageExtra()
-    _lyrics(d)
-    d.mark("paired lyrics and lyric-based seek")
+    lyrics_error=None
+    try:
+        _lyrics(d)
+        d.mark("paired lyrics and lyric-based seek")
+    except AssertionError as err:
+        lyrics_error=err
+        print("Lyric check failed:",str(err)[:120])
+        # Unwind the picker and lyric view. Always exercise the separate queue
+        # and screen-off controls, but still fail if either text file failed.
+        for _ in range(4):
+            if d.nodes(r"Now playing"):
+                break
+            d.back()
+        d.wait(r"Now playing",timeout=8)
     d.touch(d.scroll(r"^Queue\b"))
     d.wait(r"Save playlist")
     _titles(d, _ORIGINAL)
     d.snap("player-queue")
     d.tap(_title("Slate"))
     _session(d, "Slate", _PLAYING)
+    d.mark("selected the last entry in the five-track queue")
     d.back()
     _background(d)
     d.mark("queue jump, background and screen-off media controls")
@@ -257,5 +272,8 @@ def check_player(d):
     d.wait(r"\b6 tracks\b")
     d.scroll(_title("Silver"))
     d.reopen()
+    d.mark("sixth file imported through Flutter and retained after restart")
+    if lyrics_error is not None:
+        raise lyrics_error
     if seek_error is not None:
         raise seek_error
