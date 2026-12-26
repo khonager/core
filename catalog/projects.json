@@ -352,5 +352,205 @@
         "sha": "542dd38dfde76177643c54d28126a3a4af2caaa7"
       }
     }
+  },
+  {
+    "id": "friend-compass",
+    "name": "Friend Compass",
+    "category": "Other",
+    "description": "A compass for friends. Uses location while you use the app.",
+    "repository": "khonager/core",
+    "packageId": "dev.khonager.friend_compass",
+    "singleApkAbis": [
+      "arm64-v8a",
+      "x86_64"
+    ],
+    "gameDelivery": {
+      "androidPreview": {
+        "tag": "friend-compass-0.1.0",
+        "version": "0.1.0",
+        "versionName": "0.1.0",
+        "versionCode": 1,
+        "minSdk": 24,
+        "signer": "c0ead72a52b8f55a3e6f070f81a0e03935fae02af496c740bb84f69e7fc3e76d",
+        "branch": "distribution/android-previews-1",
+        "name": "FriendCompass-Android.apk",
+        "size": 42616257,
+        "digest": "sha256:a24436c77ed2efda1ac7a8b4904862b339698c001787d28d89eb4a475046ba96",
+        "id": 946215077,
+        "sha": "2af79acf83208b111d5b6a1c02336569da27017a"
+      }
+    }
+  },
+  {
+    "id": "glowferry",
+    "name": "Glowferry",
+    "category": "Games",
+    "description": "A harbor game with an optional approximate location feature.",
+    "repository": "khonager/core",
+    "packageId": "org.khonager.glowferry",
+    "singleApkAbis": [
+      "arm64-v8a",
+      "x86_64"
+    ],
+    "gameDelivery": {
+      "androidPreview": {
+        "tag": "glowferry-0.1.0",
+        "version": "0.1.0",
+        "versionName": "0.1.0",
+        "versionCode": 1,
+        "minSdk": 24,
+        "signer": "f17153b29eb7fb581d27b0ba4d717a446e39e099a88cfa44feb8cb7d47000af1",
+        "branch": "distribution/android-previews-1",
+        "name": "Glowferry-Android.apk",
+        "size": 55054516,
+        "digest": "sha256:d1db46c17a1b6fc405269d4854d32f8f4077ca08134331753a8c27858e4b7fca",
+        "id": 946215388,
+        "sha": "2af79acf83208b111d5b6a1c02336569da27017a"
+      }
+    }
+  },
+  {
+    "id": "gram-witness",
+    "name": "Gram Witness",
+    "category": "Games",
+    "description": "Witness preview for ARM64. Installs separately from Gram.",
+    "repository": "khonager/core",
+    "packageId": "org.gram.game.preview",
+    "singleApkAbis": [
+      "arm64-v8a"
+    ],
+    "gameDelivery": {
+      "androidPreview": {
+        "tag": "gram-witness-1.0.0-preview.3",
+        "version": "1.0.0-preview.3",
+        "versionName": "1.0.0-preview.3",
+        "versionCode": 3,
+        "minSdk": 24,
+        "signer": "c135a5d0054c8376a2cbb369ca0543b0c85b00df8bbc529425ac0cf7c53b74db",
+        "branch": "distribution/android-previews-1",
+        "name": "GramWitness-Android.apk",
+        "size": 32392366,
+        "digest": "sha256:10d5517f1b709bead4434752fba4a536de4bf8d5cf0921560870d62b620b0bf8",
+        "id": 946215816,
+        "sha": "2af79acf83208b111d5b6a1c02336569da27017a"
+      }
+    }
+  },
+  {
+    "id": "originguessr",
+    "name": "OriginGuessr",
+    "category": "Games",
+    "description": "Explore geography with country cards and an atlas.",
+    "repository": "khonager/core",
+    "packageId": "io.khonager.originguessr",
+    "singleApkAbis": [
+      "arm64-v8a",
+      "x86_64"
+    ],
+    "gameDelivery": {
+      "androidPreview": {
+        "tag": "originguessr-1.0.0",
+        "version": "1.0.0",
+        "versionName": "1.0.0",
+        "versionCode": 1,
+        "minSdk": 24,
+        "signer": "8cd2f5dedb58f9b0c502fb7cd1a620257ba01190dd613f9d2012e40fe1b3f8ab",
+        "branch": "distribution/android-previews-1",
+        "name": "OriginGuessr-Android.apk",
+        "size": 19198762,
+        "digest": "sha256:7bd2f7d7aeeec299ac00024997b1761926f66daa4ee61d506d4cb745914227d3",
+        "id": 946216424,
+        "sha": "2af79acf83208b111d5b6a1c02336569da27017a"
+      }
+    }
+  },
+  {
+    "id": "pocket-parade",
+    "name": "Pocket Parade",
+    "category": "Games",
+    "description": "Mobile companion for Pocket Parade. Android 10 or newer.",
+    "repository": "khonager/core",
+    "packageId": "dev.pocketparade.companion",
+    "singleApkAbis": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "x86_64",
+      "x86",
+      "riscv64"
+    ],
+    "gameDelivery": {
+      "androidPreview": {
+        "tag": "pocket-parade-0.1.0-mobile",
+        "version": "0.1.0-mobile",
+        "versionName": "0.1-mobile",
+        "versionCode": 1,
+        "minSdk": 29,
+        "signer": "feb388bf8f05c76128b9897679d3bf72adffd07472d41f583bd7710467543f34",
+        "branch": "distribution/android-previews-1",
+        "name": "PocketParade-Android.apk",
+        "size": 311663,
+        "digest": "sha256:e0b1bdfc7518afd1d2da6732e3d34323d1dabc3e8a4542c81b44e0e4375c21fc",
+        "id": 946216776,
+        "sha": "2af79acf83208b111d5b6a1c02336569da27017a"
+      }
+    }
+  },
+  {
+    "id": "rumble-touch",
+    "name": "Rumble Touch",
+    "category": "Music",
+    "description": "A vibration preview for Android 8 or newer. Separate from Music Rumble.",
+    "repository": "khonager/core",
+    "packageId": "dev.musicrumble.touchpilot",
+    "singleApkAbis": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "x86_64",
+      "x86",
+      "riscv64"
+    ],
+    "gameDelivery": {
+      "androidPreview": {
+        "tag": "rumble-touch-1.0.0-preview",
+        "version": "1.0.0-preview",
+        "versionName": "1.0-preview",
+        "versionCode": 1,
+        "minSdk": 26,
+        "signer": "e420a2797080524d68e76c99aa4f5123a1c11306fda07fb387e98f393bc6f8db",
+        "branch": "distribution/android-previews-1",
+        "name": "RumbleTouch-Android.apk",
+        "size": 49646,
+        "digest": "sha256:86e119b7149ed47a87f9f35fbd46afb6c620f35fcedda61f8fb12214bc6e6dd3",
+        "id": 946217027,
+        "sha": "2af79acf83208b111d5b6a1c02336569da27017a"
+      }
+    }
+  },
+  {
+    "id": "unai-preview",
+    "name": "UNAI Preview",
+    "category": "Other",
+    "description": "Preview 3 for ARM64. Installs separately from UNAI.",
+    "repository": "khonager/core",
+    "packageId": "de.khonager.unai.preview",
+    "singleApkAbis": [
+      "arm64-v8a"
+    ],
+    "gameDelivery": {
+      "androidPreview": {
+        "tag": "unai-preview-0.3.0-preview.3",
+        "version": "0.3.0-preview.3",
+        "versionName": "0.3.0-preview.3",
+        "versionCode": 3,
+        "minSdk": 24,
+        "signer": "cd2fc600c6acd6ff4cbb5c8aa88d7e560cb91bc02dd04412763b96b91bb00a7c",
+        "branch": "distribution/android-previews-1",
+        "name": "UNAIPreview-Android.apk",
+        "size": 22103118,
+        "digest": "sha256:4999bc35dd38995148c151b36e581e375bbbc6fd8fba51bf0852e6d221634113",
+        "id": 946217215,
+        "sha": "2af79acf83208b111d5b6a1c02336569da27017a"
+      }
+    }
   }
 ]

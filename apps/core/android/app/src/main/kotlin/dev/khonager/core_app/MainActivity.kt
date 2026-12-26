@@ -29,7 +29,6 @@ import androidx.work.WorkManager
 class MainActivity : FlutterActivity() {
     private val prefs by lazy { getSharedPreferences("core.downloads.v1", Context.MODE_PRIVATE) }
     private val manager by lazy { getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager }
-    private val previews by lazy { PreviewLibrary(this) }
     private val scheduledJobs = mutableSetOf<String>()
     private var permissionResult: MethodChannel.Result? = null
 
@@ -41,7 +40,7 @@ class MainActivity : FlutterActivity() {
                     val id = call.argument<String>("id") ?: ""
                     val pkg = call.argument<String>("package")
                     when (call.method) {
-                        "privatePreviews" -> { previews.show(); result.success(null) }
+                        "androidApi" -> result.success(Build.VERSION.SDK_INT)
                         "supportedAbis" -> result.success(Build.SUPPORTED_ABIS.toList())
                         "installedDigest" -> {
                             val expected = call.argument<String>("identity")
@@ -307,7 +306,6 @@ class MainActivity : FlutterActivity() {
     @Deprecated("Android installer activity result")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == 84 && resultCode == RESULT_OK) data?.data?.let { previews.importPack(it) }
         if (requestCode == 82) {
             val id = prefs.getString("active.install", null) ?: return
             if (resultCode == RESULT_OK) cancel(id)

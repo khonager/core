@@ -64,7 +64,7 @@ class Project {
             release.json['target_commitish'] == distributionSha
       : switch (repository) {
           'khonager/core' => !RegExp(
-            r'^[a-z][a-z0-9_-]*-\d+\.\d+\.\d+$',
+            r'^[a-z][a-z0-9_-]*-\d+\.\d+\.\d+(?:-[a-z0-9.]+)?$',
           ).hasMatch(release.tag),
           'khonager/Riverfold' => !release.tag.startsWith('native-v'),
           _ => true,
@@ -395,13 +395,15 @@ int? compareAvailableVersion(String installed, String available) {
 }
 
 class Release {
-  Release(this.json);
+  Release(this.json, {this.previewVersion});
+  final String? previewVersion;
   final Map<String, dynamic> json;
   String get tag => json['tag_name'] as String;
   String get notes => json['body'] as String? ?? '';
 
   /// Publishers may use a rolling tag but include the APK version in notes.
   String? get version {
+    if (previewVersion != null) return previewVersion;
     const pattern = r'\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.+-]+)?';
     final native = RegExp(r'^native-v(\d+\.\d+\.\d+)$').firstMatch(tag);
     if (native != null) return native[1];
@@ -509,7 +511,12 @@ List<Release> parseReleases(List<dynamic> data, {Project? project}) =>
     data
         .cast<Map<String, dynamic>>()
         .where((r) => r['draft'] != true)
-        .map(Release.new)
+        .map(
+          (row) => Release(
+            row,
+            previewVersion: project?.distribution?['versionName'] as String?,
+          ),
+        )
         .where((r) => project == null || project.includesRelease(r))
         // Pantheon publishes emulator APKs and channel manifests together.
         .where(

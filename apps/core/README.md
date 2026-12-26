@@ -455,19 +455,20 @@ catalog lists verified bundled architectures. TipStroke includes Flutter for
 arm64-v8a, armeabi-v7a and x86_64. Its Linux channel artifacts are excluded
 from Android releases.
 
-### Private Android previews
+### Android development previews
 
-In the Android library choose **Private previews → Choose ZIP** and select
-`Core-Private-Previews-1.zip` from Downloads. Keep the ZIP intact. The app
-copies the verified pack into private storage. Reopen **Private previews** to
-select an app and approve Android’s installer. Allow about 230 MB of space
-for the pack and one extracted APK, plus space for the installed apps.
-Only compatible versions with matching signing keys can update in place.
+Search for Friend Compass, Glowferry, Gram Witness, OriginGuessr, Pocket Parade,
+Rumble Touch or UNAI Preview. Choose **Development → Install**. Core downloads
+only the selected signed APK from its public prerelease. No GitHub sign-in,
+ZIP or import is needed. Existing installs keep their original package IDs.
+Gram Witness and UNAI Preview are separate apps with their own storage.
 
-The Android asset `previews.json` pins the pack and individual APKs. Keep
-private binaries outside this repository. New packs require a reviewed
-catalog update. Private previews work offline after import and do not
-affect GitHub access or the public release channels.
+Each catalog pin identifies a single release and asset on the shared
+`distribution/android-previews-1` branch. Verify the APK and its signer before
+updating that pin. A shared package ID alone cannot establish compatibility
+between channels. Require an explicit data migration contract, matching signing
+identity and nondecreasing version code before offering a channel switch
+within one installation. Separate installations need distinct package IDs.
 
 Riverfold · Three Currents 0.1.0 also offers its private Windows x64 ZIP
 under **Development**. The browser needs access to the private repository.

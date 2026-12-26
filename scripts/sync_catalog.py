@@ -92,7 +92,14 @@ for project in projects:
                 if project['repository'] == 'khonager/core':
                     assert 'linuxX64' not in project
                     assert re.fullmatch(r'[a-z][a-z0-9_-]*', project['id'])
-                    assert re.fullmatch(r'\d+\.\d+\.\d+', spec['version'])
+                    assert re.fullmatch(r'\d+\.\d+\.\d+(?:-[a-z0-9.]+)?', spec['version'])
+                    if 'minSdk' in spec:
+                        assert type(spec['minSdk']) is int and spec['minSdk'] >= 21
+                        assert type(spec['versionCode']) is int and spec['versionCode'] > 0
+                        assert re.fullmatch(r'[0-9a-f]{64}', spec['signer'])
+                        assert re.fullmatch(r'distribution/[a-z0-9.-]+', spec['branch'])
+                        assert project['packageId'] not in packages
+                        assert sum(1 for row in projects if project['packageId'] in (row.get('packageId'), row.get('devPackageId'))) == 1
                     assert spec['tag'] == project['id'] + '-' + spec['version']
                     assert re.fullmatch(r'[a-f0-9]{40}', spec['sha'])
                 else:
@@ -118,23 +125,6 @@ for project in projects:
         if project.get(key):
             assert re.fullmatch(r'[A-Za-z][\w]*(\.[A-Za-z][\w]*)+', project[key]), 'Invalid Android package ID'
             packages.add(project[key])
-pack = json.loads((root / 'apps/core/android/app/src/main/assets/previews.json').read_text())
-assert re.fullmatch(r'[0-9a-f]{64}', pack['sha256'])
-assert 0 < pack['size'] <= 512 * 1024 * 1024 and pack['apps']
-names = set()
-for preview in pack['apps']:
-    package = preview['package']
-    assert re.fullmatch(r'[A-Za-z][\w]*(\.[A-Za-z][\w]*)+', package)
-    assert package not in packages, 'Preview cannot replace a catalog app'
-    packages.add(package)
-    assert re.fullmatch(r'[\w][\w.-]*\.apk', preview['file'])
-    assert preview['file'] not in names
-    names.add(preview['file'])
-    assert 0 < preview['size'] < pack['size'] and preview['code'] > 0
-    assert preview['name'] and preview['version'] and preview['minSdk'] >= 21
-    assert set(preview['abis']) <= {'arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86'}
-    for key in ('sha256', 'signer'):
-        assert re.fullmatch(r'[a-f0-9]{64}', preview[key])
 asset = root / 'apps/core/assets/catalog.json'
 manifest = root / 'apps/core/android/app/src/main/AndroidManifest.xml'
 start, end = '<!-- catalog packages:start -->', '<!-- catalog packages:end -->'

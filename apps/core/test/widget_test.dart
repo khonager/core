@@ -66,6 +66,9 @@ class PreviewDevice extends AndroidTestDevice {
 }
 
 class AndroidTestDevice extends TestDevice {
+  int api = 35;
+  @override
+  Future<int?> androidApi() async => api;
   final downloadedApks = <(String?, String)>[];
   final uninstalledPackages = <String>[];
   String? releaseTag;
@@ -228,27 +231,239 @@ Future<Library> library({
 }
 
 void main() {
-  testWidgets('Android library opens the private preview picker', (
+  final previewReleases =
+      (jsonDecode(r'''
+[
+  {
+    "title": "Friend Compass",
+    "package": "dev.khonager.friend_compass",
+    "name": "Friend Compass 0.1.0",
+    "tag_name": "friend-compass-0.1.0",
+    "draft": false,
+    "prerelease": true,
+    "html_url": "https://github.com/khonager/core/releases/tag/friend-compass-0.1.0",
+    "target_commitish": "2af79acf83208b111d5b6a1c02336569da27017a",
+    "published_at": "2026-12-26T11:59:56Z",
+    "assets": [
+      {
+        "name": "FriendCompass-Android.apk",
+        "id": 946215077,
+        "url": "https://api.github.com/repos/khonager/core/releases/assets/946215077",
+        "size": 42616257,
+        "state": "uploaded",
+        "digest": "sha256:a24436c77ed2efda1ac7a8b4904862b339698c001787d28d89eb4a475046ba96",
+        "browser_download_url": "https://github.com/khonager/core/releases/download/friend-compass-0.1.0/FriendCompass-Android.apk"
+      }
+    ]
+  },
+  {
+    "title": "Glowferry",
+    "package": "org.khonager.glowferry",
+    "name": "Glowferry 0.1.0",
+    "tag_name": "glowferry-0.1.0",
+    "draft": false,
+    "prerelease": true,
+    "html_url": "https://github.com/khonager/core/releases/tag/glowferry-0.1.0",
+    "target_commitish": "2af79acf83208b111d5b6a1c02336569da27017a",
+    "published_at": "2026-12-26T12:00:01Z",
+    "assets": [
+      {
+        "name": "Glowferry-Android.apk",
+        "id": 946215388,
+        "url": "https://api.github.com/repos/khonager/core/releases/assets/946215388",
+        "size": 55054516,
+        "state": "uploaded",
+        "digest": "sha256:d1db46c17a1b6fc405269d4854d32f8f4077ca08134331753a8c27858e4b7fca",
+        "browser_download_url": "https://github.com/khonager/core/releases/download/glowferry-0.1.0/Glowferry-Android.apk"
+      }
+    ]
+  },
+  {
+    "title": "Gram Witness",
+    "package": "org.gram.game.preview",
+    "name": "Gram Witness 1.0.0-preview.3",
+    "tag_name": "gram-witness-1.0.0-preview.3",
+    "draft": false,
+    "prerelease": true,
+    "html_url": "https://github.com/khonager/core/releases/tag/gram-witness-1.0.0-preview.3",
+    "target_commitish": "2af79acf83208b111d5b6a1c02336569da27017a",
+    "published_at": "2026-12-26T12:00:10Z",
+    "assets": [
+      {
+        "name": "GramWitness-Android.apk",
+        "id": 946215816,
+        "url": "https://api.github.com/repos/khonager/core/releases/assets/946215816",
+        "size": 32392366,
+        "state": "uploaded",
+        "digest": "sha256:10d5517f1b709bead4434752fba4a536de4bf8d5cf0921560870d62b620b0bf8",
+        "browser_download_url": "https://github.com/khonager/core/releases/download/gram-witness-1.0.0-preview.3/GramWitness-Android.apk"
+      }
+    ]
+  },
+  {
+    "title": "OriginGuessr",
+    "package": "io.khonager.originguessr",
+    "name": "OriginGuessr 1.0.0",
+    "tag_name": "originguessr-1.0.0",
+    "draft": false,
+    "prerelease": true,
+    "html_url": "https://github.com/khonager/core/releases/tag/originguessr-1.0.0",
+    "target_commitish": "2af79acf83208b111d5b6a1c02336569da27017a",
+    "published_at": "2026-12-26T12:00:14Z",
+    "assets": [
+      {
+        "name": "OriginGuessr-Android.apk",
+        "id": 946216424,
+        "url": "https://api.github.com/repos/khonager/core/releases/assets/946216424",
+        "size": 19198762,
+        "state": "uploaded",
+        "digest": "sha256:7bd2f7d7aeeec299ac00024997b1761926f66daa4ee61d506d4cb745914227d3",
+        "browser_download_url": "https://github.com/khonager/core/releases/download/originguessr-1.0.0/OriginGuessr-Android.apk"
+      }
+    ]
+  },
+  {
+    "title": "Pocket Parade",
+    "package": "dev.pocketparade.companion",
+    "name": "Pocket Parade 0.1-mobile",
+    "tag_name": "pocket-parade-0.1.0-mobile",
+    "draft": false,
+    "prerelease": true,
+    "html_url": "https://github.com/khonager/core/releases/tag/pocket-parade-0.1.0-mobile",
+    "target_commitish": "2af79acf83208b111d5b6a1c02336569da27017a",
+    "published_at": "2026-12-26T12:00:18Z",
+    "assets": [
+      {
+        "name": "PocketParade-Android.apk",
+        "id": 946216776,
+        "url": "https://api.github.com/repos/khonager/core/releases/assets/946216776",
+        "size": 311663,
+        "state": "uploaded",
+        "digest": "sha256:e0b1bdfc7518afd1d2da6732e3d34323d1dabc3e8a4542c81b44e0e4375c21fc",
+        "browser_download_url": "https://github.com/khonager/core/releases/download/pocket-parade-0.1.0-mobile/PocketParade-Android.apk"
+      }
+    ]
+  },
+  {
+    "title": "Rumble Touch",
+    "package": "dev.musicrumble.touchpilot",
+    "name": "Rumble Touch 1.0-preview",
+    "tag_name": "rumble-touch-1.0.0-preview",
+    "draft": false,
+    "prerelease": true,
+    "html_url": "https://github.com/khonager/core/releases/tag/rumble-touch-1.0.0-preview",
+    "target_commitish": "2af79acf83208b111d5b6a1c02336569da27017a",
+    "published_at": "2026-12-26T12:00:21Z",
+    "assets": [
+      {
+        "name": "RumbleTouch-Android.apk",
+        "id": 946217027,
+        "url": "https://api.github.com/repos/khonager/core/releases/assets/946217027",
+        "size": 49646,
+        "state": "uploaded",
+        "digest": "sha256:86e119b7149ed47a87f9f35fbd46afb6c620f35fcedda61f8fb12214bc6e6dd3",
+        "browser_download_url": "https://github.com/khonager/core/releases/download/rumble-touch-1.0.0-preview/RumbleTouch-Android.apk"
+      }
+    ]
+  },
+  {
+    "title": "UNAI Preview",
+    "package": "de.khonager.unai.preview",
+    "name": "UNAI Preview 0.3.0-preview.3",
+    "tag_name": "unai-preview-0.3.0-preview.3",
+    "draft": false,
+    "prerelease": true,
+    "html_url": "https://github.com/khonager/core/releases/tag/unai-preview-0.3.0-preview.3",
+    "target_commitish": "2af79acf83208b111d5b6a1c02336569da27017a",
+    "published_at": "2026-12-26T12:00:36Z",
+    "assets": [
+      {
+        "name": "UNAIPreview-Android.apk",
+        "id": 946217215,
+        "url": "https://api.github.com/repos/khonager/core/releases/assets/946217215",
+        "size": 22103118,
+        "state": "uploaded",
+        "digest": "sha256:4999bc35dd38995148c151b36e581e375bbbc6fd8fba51bf0852e6d221634113",
+        "browser_download_url": "https://github.com/khonager/core/releases/download/unai-preview-0.3.0-preview.3/UNAIPreview-Android.apk"
+      }
+    ]
+  }
+]
+''')
+              as List)
+          .cast<Map<String, dynamic>>();
+
+  testWidgets('Android 9 hides Pocket Parade but supports Rumble Touch', (
     tester,
   ) async {
-    final lib = (await tester.runAsync(
-      () => library(device: AndroidTestDevice()),
-    ))!;
+    final phone = AndroidTestDevice()..api = 28;
+    final lib = (await tester.runAsync(() => library(device: phone)))!;
     addTearDown(lib.dispose);
-    final messenger = tester.binding.defaultBinaryMessenger;
-    var opens = 0;
-    messenger.setMockMethodCallHandler(Device.channel, (call) async {
-      if (call.method == 'privatePreviews') opens++;
-      return null;
-    });
-    addTearDown(() => messenger.setMockMethodCallHandler(Device.channel, null));
-    await tester.pumpWidget(MaterialApp(home: LibraryScreen(library: lib)));
-    await tester.tap(find.text('Private previews'));
-    await tester.pump();
-    expect(opens, 1);
-    await tester.pumpWidget(const SizedBox.shrink());
+    final pocket = lib.projects.singleWhere((p) => p.id == 'pocket-parade');
+    final rumble = lib.projects.singleWhere((p) => p.id == 'rumble-touch');
+    expect(lib.supportsAndroidVersion(pocket), isFalse);
+    expect(lib.supportsAndroidVersion(rumble), isTrue);
+    final apk = Release(
+      previewReleases.singleWhere((r) => r['title'] == pocket.name),
+    );
+    expect(lib.downloadApks(apk, project: pocket), isEmpty);
   });
 
+  for (final row in previewReleases) {
+    final name = row['title'] as String;
+    testWidgets('$name opens its own signed Development APK without sign-in', (
+      tester,
+    ) async {
+      final phone = AndroidTestDevice();
+      final tag = row['tag_name'] as String;
+      final asset = (row['assets'] as List).single as Map;
+      final lib = (await tester.runAsync(
+        () => library(
+          device: phone,
+          releaseResponse: (uri) => uri.path.endsWith('/releases/tags/$tag')
+              ? Future.value(http.Response(jsonEncode(row), 200))
+              : null,
+        ),
+      ))!;
+      addTearDown(lib.dispose);
+      final app = lib.projects.singleWhere((p) => p.name == name);
+      expect(lib.releaseSource(app).connected, isFalse);
+      expect(
+        lib.projects
+            .singleWhere((p) => p.id == 'core')
+            .includesRelease(Release(row)),
+        isFalse,
+      );
+      expect(lib.compatibleReleases(app, false), isEmpty);
+      await tester.pumpWidget(CoreApp(library: lib));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), name);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(name).last);
+      await tester.pumpAndSettle();
+      expect(find.text('Install'), findsNothing);
+      await tester.tap(find.text('Development'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Install'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Install'));
+      await tester.pumpAndSettle();
+      expect(phone.downloadedPackage, row['package']);
+      expect(phone.downloadedApks, [(tag, asset['name'])]);
+      expect(
+        phone.downloadedUrl,
+        "${asset['browser_download_url']}?core_asset=${asset['id']}",
+      );
+      final wrong = Release({
+        ...row,
+        'assets': [
+          {...asset, 'digest': 'sha256:${'0' * 64}'},
+        ],
+      });
+      expect(lib.downloadApks(wrong, project: app), isEmpty);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
   testWidgets('Music Rumble opens the signed public APK only in Development', (
     tester,
   ) async {

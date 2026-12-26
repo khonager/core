@@ -44,6 +44,7 @@ class Library extends ChangeNotifier {
   final installed = <String, String>{};
   final autoUpdateErrors = <String, String>{};
   List<String> _supportedAbis = [];
+  int? _androidApi;
   List<ProjectCommit> commits = [];
   final commitsErrors = <String, String>{};
   final commitsLoading = <String>{};
@@ -136,6 +137,7 @@ class Library extends ChangeNotifier {
             : DateTime.fromMillisecondsSinceEpoch(budgetReset),
       );
       _supportedAbis = await device.supportedAbis();
+      _androidApi = await device.androidApi();
       changed();
       await pollDevice();
       // Only opted-in apps need release checks when Core opens.
@@ -553,7 +555,9 @@ class Library extends ChangeNotifier {
   }
 
   List<Map<String, dynamic>> downloadApks(Release release, {Project? project}) {
-    if (!_approvedApk(project, release)) return const [];
+    if (!_approvedApk(project, release) || !supportsAndroidVersion(project)) {
+      return const [];
+    }
     return device.android
         ? release.matchingApks(
             _supportedAbis,
@@ -563,10 +567,16 @@ class Library extends ChangeNotifier {
         : release.apks;
   }
 
+  bool supportsAndroidVersion(Project? project) {
+    final minimum = project?.gameDelivery?['androidPreview']?['minSdk'];
+    return minimum == null || (minimum is int && (_androidApi ?? 0) >= minimum);
+  }
+
   Iterable<Release> compatibleReleases(Project p, bool dev) =>
       states[p.id]!.releases.where(
         (r) =>
             r.dev == dev &&
+            supportsAndroidVersion(p) &&
             _approvedApk(p, r) &&
             r
                 .matchingApks(_supportedAbis, singleApkAbis: p.singleApkAbis)
