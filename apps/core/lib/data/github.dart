@@ -223,6 +223,14 @@ class GitHub {
   }
 
   Future<List<Release>> releases(Project p, {bool revalidate = false}) async {
+    if (p.distributionTag case final tag?) {
+      final entry = await get(
+        '/repos/${p.repository}/releases/tags/$tag',
+        maxAge: const Duration(minutes: 2),
+        revalidate: revalidate,
+      );
+      return parseReleases([entry], project: p);
+    }
     final releases = <Release>[];
     var page = 1;
     while (true) {
@@ -234,7 +242,7 @@ class GitHub {
                 revalidate: revalidate,
               )
               as List;
-      releases.addAll(parseReleases(batch));
+      releases.addAll(parseReleases(batch, project: p));
       if (batch.length < 30) break;
       page++;
     }
@@ -242,15 +250,15 @@ class GitHub {
     // A busy dev channel can still push the stable release out of the feed.
     if (releases.isNotEmpty && !releases.any((r) => !r.dev)) {
       try {
-        releases.add(
-          Release(
+        releases.addAll(
+          parseReleases([
             await get(
                   '/repos/${p.repository}/releases/latest',
                   maxAge: const Duration(minutes: 2),
                   revalidate: revalidate,
                 )
                 as Map<String, dynamic>,
-          ),
+          ], project: p),
         );
       } on GitHubException catch (e) {
         if (e.statusCode != 404) rethrow;
@@ -263,13 +271,13 @@ class GitHub {
     final data =
         await get(
               '/repos/${p.repository}/actions/runs',
-              query: {'per_page': '100'},
+              query: {'per_page': '100', 'branch': ?p.distributionBranch},
               maxAge: const Duration(seconds: 30),
               revalidate: revalidate,
             )
             as Map<String, dynamic>;
     final all = (data['workflow_runs'] as List).cast<Map<String, dynamic>>();
-    final history = all.map(BuildRun.new).toList();
+    final history = all.map(BuildRun.new).where(p.includesRun).toList();
     for (final run in latestWorkflows(history)) {
       final previous = all.where(
         (candidate) =>
@@ -292,6 +300,16 @@ class GitHub {
     int page = 1,
     bool revalidate = false,
   }) async {
+    if (p.distributionSha case final sha?) {
+      if (page != 1 || dev) return [];
+      final data = await get(
+        '/repos/${p.repository}/commits/$sha',
+        maxAge: const Duration(minutes: 30),
+        revalidate: revalidate,
+      );
+      if (data is! Map<String, dynamic> || data['sha'] != sha) return [];
+      return [ProjectCommit(project: p, json: data)];
+    }
     final query = {'per_page': '5', 'page': '$page'};
     if (ref != null) query['sha'] = ref;
     final data =

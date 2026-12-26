@@ -25,6 +25,27 @@ class Project {
       ? null
       : '$githubUrl/releases/download/$windowsAsset';
   String get githubUrl => 'https://github.com/$repository';
+  // A shared distribution repository has one independent history per game.
+  String? get distributionTag => linuxX64?['distribution']?['tag'] as String?;
+  String? get distributionSha => linuxX64?['distribution']?['sha'] as String?;
+  String? get distributionBranch =>
+      distributionTag == null ? null : 'distribution/$distributionTag';
+  String get activityKey =>
+      distributionTag == null ? repository : '$repository#$distributionTag';
+  String get sourceUrl =>
+      distributionTag == null ? githubUrl : '$githubUrl/tree/$distributionTag';
+
+  bool includesRun(BuildRun run) => distributionBranch != null
+      ? run.branch == distributionBranch
+      : repository != 'khonager/core' ||
+            !run.branch.startsWith('distribution/');
+
+  bool includesRelease(Release release) => distributionTag != null
+      ? release.tag == distributionTag &&
+            release.json['target_commitish'] == distributionSha
+      : repository != 'khonager/core' ||
+            !RegExp(r'^[a-z][a-z0-9_-]*-\d+\.\d+\.\d+$').hasMatch(release.tag);
+
   factory Project.fromJson(Map<String, dynamic> j) {
     final repo = j['repository'] as String;
     if (!RegExp(r'^[\w.-]+/[\w.-]+$').hasMatch(repo)) {
@@ -458,11 +479,12 @@ class Release {
   }
 }
 
-List<Release> parseReleases(List<dynamic> data) =>
+List<Release> parseReleases(List<dynamic> data, {Project? project}) =>
     data
         .cast<Map<String, dynamic>>()
         .where((r) => r['draft'] != true)
         .map(Release.new)
+        .where((r) => project == null || project.includesRelease(r))
         // Pantheon publishes emulator APKs and channel manifests together.
         .where(
           (r) =>

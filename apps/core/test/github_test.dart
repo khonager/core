@@ -49,6 +49,74 @@ Map<String, dynamic> run(
   'html_url': 'https://github.com/owner/sample/actions/runs/$id',
 };
 void main() {
+  test(
+    'shared distribution isolates tags, fallback, builds and commit history',
+    () async {
+      const repo = 'khonager/core';
+      const core = Project(
+        id: 'core',
+        name: 'Core',
+        description: '',
+        repository: repo,
+      );
+      const tag = 'party-game-1.3.0';
+      final sha = 'b' * 40;
+      final game = Project(
+        id: 'party-game',
+        name: 'Party',
+        description: '',
+        repository: repo,
+        linuxX64: {
+          'distribution': {'tag': tag, 'sha': sha},
+        },
+      );
+      final published = release(tag, false, '2026-12-01')
+        ..['target_commitish'] = sha;
+      final mixed = [
+        published,
+        release('other-game-2.0.1', false, '2026-12-04'),
+        release('dev', true, '2026-12-03'),
+      ];
+      final github = GitHub(
+        client: MockClient((request) async {
+          final path = request.url.path;
+          expect(request.headers.containsKey('Authorization'), isFalse);
+          final response = switch (path) {
+            '/repos/$repo/releases/tags/$tag' ||
+            '/repos/$repo/releases/latest' => published,
+            '/repos/$repo/releases' => mixed,
+            '/repos/$repo/actions/runs' => {
+              'workflow_runs': [
+                run(1, 1, 'success')..['head_branch'] = 'distribution/$tag',
+                run(2, 2, 'success')
+                  ..['head_branch'] = 'distribution/other-game-2.0.1',
+                run(3, 3, 'success'),
+              ],
+            },
+            _ when path == '/repos/$repo/commits/$sha' => {'sha': sha},
+            _ => throw StateError(path),
+          };
+          return http.Response(jsonEncode(response), 200);
+        }),
+      );
+      addTearDown(github.dispose);
+      expect((await github.releases(core)).single.tag, 'dev');
+      expect((await github.releases(game)).single.tag, tag);
+      expect(parseReleases(mixed, project: game).single.tag, tag);
+      expect(
+        parseReleases([
+          {...published, 'target_commitish': 'c' * 40},
+        ], project: game),
+        isEmpty,
+      );
+      expect((await github.runs(core)).single.id, 3);
+      expect((await github.runs(game)).single.id, 1);
+      expect(game.activityKey, isNot(core.activityKey));
+      expect((await github.commits(game)).single.fullSha, sha);
+      expect(await github.commits(game, page: 2), isEmpty);
+    },
+  );
+
   test('selects a device build for the current channel, even from cache', () {
     BuildRun workflow(String name, [String? path]) => BuildRun(
       BuildRun({...run(1, 1, 'success'), 'name': name, 'path': path}).toCache(),

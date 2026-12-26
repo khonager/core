@@ -776,7 +776,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
       final rows = lib.commits
           .where(
             (entry) =>
-                entry.project.repository == p.repository && entry.dev == dev,
+                entry.project.activityKey == p.activityKey && entry.dev == dev,
           )
           .toList();
       final boundary = installedBoundary(rows, installedSha);
@@ -1213,12 +1213,20 @@ class _DetailsScreenState extends State<DetailsScreen> {
               ),
               const SizedBox(height: 16),
               TextButton.icon(
-                onPressed: () => open('${p.githubUrl}/actions'),
+                onPressed: () => open(
+                  Uri.parse('${p.githubUrl}/actions')
+                      .replace(
+                        queryParameters: p.distributionBranch == null
+                            ? null
+                            : {'query': 'branch:${p.distributionBranch}'},
+                      )
+                      .toString(),
+                ),
                 icon: const Icon(Icons.open_in_new_rounded, size: 18),
                 label: const Text('Open GitHub Actions'),
               ),
               TextButton(
-                onPressed: () => open(p.githubUrl),
+                onPressed: () => open(p.sourceUrl),
                 child: Text(p.repository),
               ),
               if (!lib.github.connected &&

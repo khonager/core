@@ -48,30 +48,46 @@ void main() {
       final spec = project.linuxX64!;
       final previous = spec['previous'].first;
       final next = spec['bundled'];
+      final hosted = spec['distribution'];
       await File('${cache.path}/${previous['name']}').create();
       expect(LinuxBuild.latest(project, [], false, cache)!.version, '1.0.0');
       Release release(Map spec) => Release({
         'tag_name': 'odd-shift-1.3.0',
+        'target_commitish': hosted['sha'],
+        'draft': false,
+        'html_url': '${project.githubUrl}/releases/tag/odd-shift-1.3.0',
         'prerelease': false,
         'assets': [
-          {...spec, 'id': 42},
+          {'state': 'uploaded', ...spec},
         ],
       });
       expect(
         LinuxBuild.latest(
           project,
           [
-            release({...next, 'size': 5}),
+            release({...hosted, 'size': 5}),
+            release({...hosted, 'id': 1}),
+            release({...hosted, 'digest': next['digest']}),
+            release({...hosted, 'state': 'new'}),
+            release(hosted)..json['target_commitish'] = 'f' * 40,
+            release(next),
           ],
           false,
           cache,
         )!.version,
         '1.0.0',
       );
-      final update = LinuxBuild.latest(project, [release(next)], false, cache)!;
+      final update = LinuxBuild.latest(
+        project,
+        [release(hosted)],
+        false,
+        cache,
+      )!;
       expect(update.version, '1.3.0');
-      expect(update.assetId, 42);
-      final other = release(next)..json['tag_name'] = 'other-game-1.3.0';
+      expect(update.assetId, hosted['id']);
+      expect(update.sha, hosted['sha']);
+      expect(update.digest, hosted['digest']);
+      final other = release(hosted)..json['tag_name'] = 'other-game-1.3.0';
       expect(
         LinuxBuild.latest(project, [other], false, cache)!.version,
         '1.0.0',

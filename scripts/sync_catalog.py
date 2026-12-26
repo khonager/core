@@ -31,6 +31,18 @@ for project in projects:
             assert re.fullmatch(r'[A-Za-z0-9_-][\w.-]*/[A-Za-z0-9_-][\w.-]*', path), 'Invalid Linux path'
         if 'iconDigest' in linux:
             assert re.fullmatch(r'sha256:[0-9a-f]{64}', linux['iconDigest'])
+        if 'distribution' in linux:
+            hosted = linux['distribution']
+            assert project['repository'] == 'khonager/core' and not linux['private']
+            assert not {'nativeZip', 'nativeTar'}.intersection(linux)
+            assert re.fullmatch(r'[a-z][a-z0-9_-]*', project['id'])
+            assert re.fullmatch(r'\d+\.\d+\.\d+', hosted['version'])
+            assert hosted['tag'] == project['id'] + '-' + hosted['version']
+            assert hosted['name'] == linux['asset'].replace('{version}', hosted['version'])
+            assert type(hosted['id']) is int and hosted['id'] > 0
+            assert type(hosted['size']) is int and 0 < hosted['size'] <= 512 * 1024 * 1024
+            assert re.fullmatch(r'[a-f0-9]{40}', hosted['sha'])
+            assert re.fullmatch(r'sha256:[a-f0-9]{64}', hosted['digest'])
         if 'nativeZip' in linux:
             spec = linux['nativeZip']
             assert re.fullmatch(r'native-v\d+\.\d+\.\d+', spec['tag'])
@@ -70,7 +82,10 @@ for project in projects:
                 assert project.get('packageId') and project.get('singleApkAbis') and 'id' in spec and spec['tag'].startswith('native-v')
             if 'id' in spec:
                 assert type(spec['id']) is int and spec['id'] > 0
-            stable_tag = project.get('linuxX64', {}).get('bundled', {}).get('tag')
+            metadata = project.get('linuxX64', {})
+            stable_tag = metadata.get('distribution', metadata.get('bundled', {})).get('tag')
+            if 'distribution' in metadata:
+                assert spec['tag'] == stable_tag and 'id' in spec
             assert (stable_tag and spec['tag'] == stable_tag) or re.fullmatch(r'(?:native-)?v\d+\.\d+\.\d+(?:-[a-zA-Z0-9]+(?:[.-][a-zA-Z0-9]+)*)?', spec['tag'])
             assert re.fullmatch(r'sha256:[0-9a-f]{64}', spec['digest'])
             assert type(spec['size']) is int and spec['size'] > 0

@@ -125,6 +125,9 @@ Future<Library> library({
         if (r.url.path.endsWith('/releases/latest')) {
           return http.Response('{}', 404);
         }
+        if (r.url.path.contains('/releases/tags/')) {
+          return releaseResponse?.call(r.url) ?? http.Response('{}', 404);
+        }
         if (r.url.path.endsWith('/releases')) {
           final response = releaseResponse?.call(r.url);
           if (response != null) return response;
@@ -400,7 +403,7 @@ void main() {
   testWidgets('game details offer a verified Windows ZIP only on Windows', (
     tester,
   ) async {
-    const owner = 'khonager/odd-shift';
+    const owner = 'khonager/core';
     const name = 'OddShift-1.3.0-Windows-x86_64.zip';
     const address =
         'https://github.com/$owner/releases/download/odd-shift-1.3.0/$name';
@@ -408,32 +411,37 @@ void main() {
     final lib = (await tester.runAsync(
       () => library(
         device: device,
-        releaseResponse: (url) async => http.Response(
-          jsonEncode([
-            {
-              'tag_name': 'odd-shift-1.3.0',
-              'draft': false,
-              'prerelease': false,
-              'published_at': '2026-12-26T00:00:00Z',
-              'html_url':
-                  'https://github.com/$owner/releases/tag/odd-shift-1.3.0',
-              'assets': [
-                {
-                  'id': 42,
-                  'state': 'uploaded',
-                  'name': name,
-                  'size': 43493662,
-                  'digest':
-                      'sha256:1de6bb14678247254d7b041ccdfbdb006ec1ab7467b04566f6758e0cb38a3656',
-                  'url':
-                      'https://api.github.com/repos/$owner/releases/assets/42',
-                  'browser_download_url': address,
-                },
-              ],
-            },
-          ]),
-          200,
-        ),
+        releaseResponse: (url) =>
+            url.path.endsWith('/releases/tags/odd-shift-1.3.0')
+            ? Future.value(
+                http.Response(
+                  jsonEncode({
+                    'target_commitish':
+                        '649e0daa3e72b2e6c9bbbbd056083eb4e8658e39',
+                    'tag_name': 'odd-shift-1.3.0',
+                    'draft': false,
+                    'prerelease': false,
+                    'published_at': '2026-12-26T00:00:00Z',
+                    'html_url':
+                        'https://github.com/$owner/releases/tag/odd-shift-1.3.0',
+                    'assets': [
+                      {
+                        'id': 944550225,
+                        'state': 'uploaded',
+                        'name': name,
+                        'size': 43488268,
+                        'digest':
+                            'sha256:7b614134b2e2635e1f85b168bbdfc6b15f27483f4fe4c0da29e41bc32f4790a9',
+                        'url':
+                            'https://api.github.com/repos/$owner/releases/assets/944550225',
+                        'browser_download_url': address,
+                      },
+                    ],
+                  }),
+                  200,
+                ),
+              )
+            : null,
       ),
     ))!;
     addTearDown(lib.dispose);

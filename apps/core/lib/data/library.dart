@@ -59,10 +59,14 @@ class Library extends ChangeNotifier {
           final cache = jsonDecode(
             preferences.getString('cache.v1.${p.id}') ?? '{}',
           );
-          state.releases = parseReleases(cache['releases'] as List? ?? []);
+          state.releases = parseReleases(
+            cache['releases'] as List? ?? [],
+            project: p,
+          );
           state.recentRuns = (cache['runs'] as List? ?? [])
               .cast<Map<String, dynamic>>()
               .map(BuildRun.new)
+              .where(p.includesRun)
               .toList();
           state.checked = DateTime.tryParse(cache['checked'] as String? ?? '');
         } catch (_) {
@@ -76,7 +80,12 @@ class Library extends ChangeNotifier {
         final byId = {for (final p in projects) p.id: p};
         commits = (saved['entries'] as List? ?? [])
             .cast<Map<String, dynamic>>()
-            .where((entry) => byId.containsKey(entry['projectId']))
+            .where((entry) {
+              final project = byId[entry['projectId']];
+              return project != null &&
+                  (project.distributionSha == null ||
+                      project.distributionSha == entry['commit']?['sha']);
+            })
             .map(
               (entry) => ProjectCommit(
                 project: byId[entry['projectId']]!,
@@ -159,7 +168,7 @@ class Library extends ChangeNotifier {
   }
 
   String commitKey(Project p, bool dev) =>
-      '${p.repository}:${dev ? 'dev' : 'stable'}';
+      '${p.activityKey}:${dev ? 'dev' : 'stable'}';
 
   Future<void> refreshCommits(
     Project p, {
@@ -179,7 +188,7 @@ class Library extends ChangeNotifier {
     final existing = commits
         .where(
           (entry) =>
-              entry.project.repository == p.repository && entry.dev == dev,
+              entry.project.activityKey == p.activityKey && entry.dev == dev,
         )
         .toList();
     if (loadMore && (existing.isEmpty || commitsHasMore[key] == false)) return;
@@ -223,14 +232,14 @@ class Library extends ChangeNotifier {
               ...commits.where(
                 (entry) =>
                     loadMore ||
-                    entry.project.repository != p.repository ||
+                    entry.project.activityKey != p.activityKey ||
                     entry.dev != dev,
               ),
               ...fetched,
             ].fold<List<ProjectCommit>>([], (result, entry) {
               if (!result.any(
                 (other) =>
-                    other.project.repository == entry.project.repository &&
+                    other.project.activityKey == entry.project.activityKey &&
                     other.dev == entry.dev &&
                     other.json['sha'] == entry.json['sha'],
               )) {

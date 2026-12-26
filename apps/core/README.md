@@ -75,12 +75,17 @@ key that differs from 0.2 and 0.3. Keep an existing copy to protect its
 local progress. Core hides automatic updates and uninstall for this preview. There is no iOS install
 until a signed distribution is available.
 
-For an existing Deck installation, save the untouched private
-`OddShift-1.3.0-Linux-x86_64.tar.gz` in `~/Downloads` and use **Refresh**
-after updating Core. Choose **Stable → Update**. Core checks only the exact
-catalog filename and verifies its size and SHA-256 before installation. A
-private release can also use the pinned `odd-shift-1.3.0` tag with the same
-archive. No need to move the file into a game folder or edit the Steam shortcut.
+Odd Shift is public. After updating Core, choose **Odd Shift → Stable → Install**
+or **Update**. No GitHub sign-in or file transfer is needed. The Windows x64
+download uses the same [release](https://github.com/khonager/core/releases/tag/odd-shift-1.3.0).
+Earlier personal packages and the original 1.3.0 archive in `~/Downloads`
+still work offline. Core checks those bytes against independent local hashes.
+
+Games distributed from Core use a versioned `distribution/<project-id>-<version>`
+branch and matching `<project-id>-<version>` tag. Pin the release commit,
+asset IDs, names, sizes and SHA-256 digests in the catalog before enabling a
+game. Core reads only that tag and isolates its builds and commits from Core's
+own feeds. A new version ships with a catalog update.
 
 Core checks its own releases and the game catalog each time it opens.
 Choose **Update Core** to download a verified update. When it is ready, choose

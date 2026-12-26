@@ -124,7 +124,26 @@ class LinuxBuild {
       final native = _nativeTag.firstMatch(tag);
       final String version, name;
       Map? pin;
-      if (native != null) {
+      final hosted = spec['distribution'];
+      if (hosted is Map) {
+        final label = hosted['version'];
+        if (dev ||
+            label is! String ||
+            !RegExp(r'^\d+\.\d+\.\d+$').hasMatch(label) ||
+            tag != '${project.id}-$label' ||
+            tag != hosted['tag'] ||
+            release.json['prerelease'] != false ||
+            release.json['draft'] != false ||
+            release.json['target_commitish'] != hosted['sha'] ||
+            release.json['html_url'] !=
+                '${project.githubUrl}/releases/tag/$tag') {
+          continue;
+        }
+        version = label;
+        name = (spec['asset'] as String).replaceAll('{version}', version);
+        if (hosted['name'] != name) continue;
+        pin = hosted;
+      } else if (native != null) {
         if (floor == null || zipName is! String) continue;
         version = native[1]!;
         final tar = spec['nativeTar'];
@@ -165,7 +184,7 @@ class LinuxBuild {
           (compareAvailableVersion(best.version, version) ?? 0) <= 0) {
         continue;
       }
-      final seed = native == null
+      final seed = native == null && pin == null
           ? pins.where((s) => s['version'] == version).firstOrNull
           : null;
       final assets = (release.json['assets'] as List? ?? [])
@@ -191,7 +210,9 @@ class LinuxBuild {
       if (seed != null && (digest != seed['digest'] || size != seed['size'])) {
         continue;
       }
-      if (native != null && asset['state'] != 'uploaded') continue;
+      if ((native != null || pin != null) && asset['state'] != 'uploaded') {
+        continue;
+      }
       final target = pin == null
           ? release.json['target_commitish']
           : pin['sha'];

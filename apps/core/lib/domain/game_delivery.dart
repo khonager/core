@@ -48,7 +48,8 @@ class GameDelivery {
     if (spec is! Map) return null;
     final tag = spec['tag'], name = spec['name'];
     final size = spec['size'], digest = spec['digest'];
-    final stable = project.linuxX64?['bundled'];
+    final stable =
+        project.linuxX64?['distribution'] ?? project.linuxX64?['bundled'];
     final projectTag =
         !dev &&
         stable is Map &&
