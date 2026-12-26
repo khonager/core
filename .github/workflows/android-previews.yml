@@ -1,0 +1,60 @@
+name: Signed Android previews
+on:
+  push:
+    branches: [distribution/android-previews-1]
+permissions:
+  contents: write
+concurrency:
+  group: android-previews-1
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/distribution/android-previews-1' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify every signed APK before publication
+        run: |
+          set -euo pipefail
+          sdk=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          test -x "$sdk"
+          mkdir out
+          verify() {
+            local app=$1 file="out/$2" size=$3 hash=$4 pkg=$5 code=$6 version=$7 signer=$8
+            cat "builds/$app/"*.bin > "$file"
+            test "$(stat -c %s "$file")" = "$size"
+            echo "$hash  $file" | sha256sum -c -
+            "$sdk" verify --print-certs "$file" | grep -Fx "Signer #1 certificate SHA-256 digest: $signer"
+            "$(dirname "$sdk")/aapt2" dump badging "$file" > "$RUNNER_TEMP/meta"
+            grep -F "package: name='$pkg' versionCode='$code' versionName='$version'" "$RUNNER_TEMP/meta"
+          }
+          verify friend-compass FriendCompass-Android.apk 42616257 a24436c77ed2efda1ac7a8b4904862b339698c001787d28d89eb4a475046ba96 dev.khonager.friend_compass 1 0.1.0 c0ead72a52b8f55a3e6f070f81a0e03935fae02af496c740bb84f69e7fc3e76d
+          verify glowferry Glowferry-Android.apk 55054516 d1db46c17a1b6fc405269d4854d32f8f4077ca08134331753a8c27858e4b7fca org.khonager.glowferry 1 0.1.0 f17153b29eb7fb581d27b0ba4d717a446e39e099a88cfa44feb8cb7d47000af1
+          verify gram-witness GramWitness-Android.apk 32392366 10d5517f1b709bead4434752fba4a536de4bf8d5cf0921560870d62b620b0bf8 org.gram.game.preview 3 1.0.0-preview.3 c135a5d0054c8376a2cbb369ca0543b0c85b00df8bbc529425ac0cf7c53b74db
+          verify originguessr OriginGuessr-Android.apk 19198762 7bd2f7d7aeeec299ac00024997b1761926f66daa4ee61d506d4cb745914227d3 io.khonager.originguessr 1 1.0.0 8cd2f5dedb58f9b0c502fb7cd1a620257ba01190dd613f9d2012e40fe1b3f8ab
+          verify pocket-parade PocketParade-Android.apk 311663 e0b1bdfc7518afd1d2da6732e3d34323d1dabc3e8a4542c81b44e0e4375c21fc dev.pocketparade.companion 1 0.1-mobile feb388bf8f05c76128b9897679d3bf72adffd07472d41f583bd7710467543f34
+          verify rumble-touch RumbleTouch-Android.apk 49646 86e119b7149ed47a87f9f35fbd46afb6c620f35fcedda61f8fb12214bc6e6dd3 dev.musicrumble.touchpilot 1 1.0-preview e420a2797080524d68e76c99aa4f5123a1c11306fda07fb387e98f393bc6f8db
+          verify unai-preview UNAIPreview-Android.apk 22103118 4999bc35dd38995148c151b36e581e375bbbc6fd8fba51bf0852e6d221634113 de.khonager.unai.preview 3 0.3.0-preview.3 cd2fc600c6acd6ff4cbb5c8aa88d7e560cb91bc02dd04412763b96b91bb00a7c
+      - name: Create independent development releases without moving existing tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          publish() {
+            local tag=$1 file=$2 title=$3 notes=$4 head
+            head=$(gh api "$repo/git/ref/heads/distribution/android-previews-1" --jq '.object.sha')
+            test "$head" = "$GITHUB_SHA"
+            gh api --silent -X POST "$repo/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
+            gh release create "$tag" "out/$file" --verify-tag --target "$GITHUB_SHA" --prerelease --latest=false --title "$title" --notes "$notes"
+          }
+          publish friend-compass-0.1.0 FriendCompass-Android.apk 'Friend Compass 0.1.0' 'Android development preview. A compass for friends. Uses location while you use the app.'
+          publish glowferry-0.1.0 Glowferry-Android.apk 'Glowferry 0.1.0' 'Android development preview. A harbor game with an optional approximate location feature.'
+          publish gram-witness-1.0.0-preview.3 GramWitness-Android.apk 'Gram Witness 1.0.0-preview.3' 'Android development preview. Witness preview for ARM64. Installs separately from Gram.'
+          publish originguessr-1.0.0 OriginGuessr-Android.apk 'OriginGuessr 1.0.0' 'Android development preview. Explore geography with country cards and an atlas.'
+          publish pocket-parade-0.1.0-mobile PocketParade-Android.apk 'Pocket Parade 0.1-mobile' 'Android development preview. Mobile companion for Pocket Parade. Android 10 or newer.'
+          publish rumble-touch-1.0.0-preview RumbleTouch-Android.apk 'Rumble Touch 1.0-preview' 'Android development preview. A vibration preview for Android 8 or newer. Separate from Music Rumble.'
+          publish unai-preview-0.3.0-preview.3 UNAIPreview-Android.apk 'UNAI Preview 0.3.0-preview.3' 'Android development preview. Preview 3 for ARM64. Installs separately from UNAI.'
