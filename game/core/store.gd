@@ -83,10 +83,24 @@ func is_bot(i:int)->bool:
 	return devices[i] in [BOT,LOST]
 func occupied()->Array:
 	return range(8).filter(func(i): return devices[i]!=BOT)
-func join(d:int)->int:
+# Move only runtime assignments. Looks and calibration stay on their seats.
+func exchange(a:int,b:int)->bool:
+	if a<0 or b<0 or maxi(a,b)>=settings.slots or is_bot(a) or devices[b]==LOST:
+		return false
+	var pad=devices[a]
+	var was_ready=ready[a]
+	devices[a]=devices[b]
+	ready[a]=ready[b]
+	devices[b]=pad
+	ready[b]=was_ready
+	for i in [a,b]:
+		if devices[i]!=BOT:
+			inputs.bind_pad(devices[i],pads[i])
+	return true
+func join(d:int,wanted:int=-1)->int:
 	if d in devices:
 		return devices.find(d)
-	var i=devices.find(LOST)
+	var i=wanted if wanted>=0 and wanted<devices.size() and devices[wanted]==LOST else devices.find(LOST)
 	if i<0:
 		i=devices.find(BOT)
 	if i>=0:

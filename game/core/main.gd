@@ -24,15 +24,21 @@ var choices=Rig.options()
 # A curated set contains stable ids. Custom and shuffle still discover all modules.
 const SETS=[
 	["Shuffle   /   Party tournament",[]],
-	["Fresh arrivals",Registry.OVERTIME],
+	["Weekend specials",Registry.WEEKEND],
 	["First night",["glitter","fishing","office"]],
-	["All together",["reactor","train","chefs","planet","kittens"]],
+	["All together",["reactor","train","chefs","planet","kittens","raft"]],
 	["One against the crew",["shadow","button","kaiju","vacuum"]],
 	["Hot seats",["taxi","slice","taxes","gravity"]],
 	["After dark",["seated","shadow","pinball","dating"]],
 	["Night school",["exam","disco","magnet","dating"]],
-	["Second shift",Registry.EXPANSION]
+	["Second shift",Registry.EXPANSION],
+	["Overtime",Registry.OVERTIME]
 ]
+var quick:=false
+var quick_size:=2
+var trio:=true
+var moving:=Store.BOT
+var reclaim:=-1
 var preset:=0
 var playlist:Array=[]
 var queue_ids:Array=[]
@@ -94,7 +100,7 @@ func _ready():
 		add_child(motion)
 		motion.setup(self)
 	elif testing:
-		var runner=load("res://tests/tour.gd").new()
+		var runner=load("res://tests/quick.gd" if "--quick" in OS.get_cmdline_user_args() else "res://tests/tour.gd").new()
 		add_child(runner)
 		runner.call_deferred("run",self)
 
@@ -110,17 +116,21 @@ func toast(s:String):
 	notify_time=2.6
 func connection(d:int,connected:bool):
 	if connected:
-		toast("Controller connected   •   Press A to join")
+		if Store.LOST in party.devices:
+			toast(reclaim_hint())
+		elif page=="lobby":
+			toast("Controller connected   •   Press A to join")
 	elif d in party.devices:
 		var seat=party.devices.find(d)
 		party.drop(d,true)
+		reclaim=party.devices.find(Store.LOST)
 		if host==d:
 			host=Store.BOT
 		if page in ["play","countdown"]:
 			pause_round()
-		elif page=="creator" and seat==profile_index:
+		elif (page=="creator" and seat==profile_index) or page=="seats":
 			change("lobby")
-		toast("P%d disconnected   •   Press A to reclaim"%(seat+1))
+		toast(reclaim_hint())
 		ui.refresh()
 	else:
 		# An unjoined pad can still send a held stick before disconnecting.
@@ -132,7 +142,12 @@ func _notification(what):
 		if page in ["play","countdown"]:
 			pause_round()
 
+func reclaim_hint()->String:
+	var missing=party.devices.count(Store.LOST)
+	return ("New pad   /   Left or Right to choose    •    " if missing>1 else "Replacement pad   /   ")+"A to reclaim P%d"%(reclaim+1)
 func change(to:String,at:int=0):
+	if to in ["lobby","select"]:
+		quick=false
 	page=to
 	party.sound.set_round(current.get("id","") if to in ["play","countdown"] else "",to=="play")
 	age=0.0
@@ -158,7 +173,7 @@ func _physics_process(dt):
 	age+=dt
 	notify_time=maxf(0,notify_time-dt)
 	var initial=page
-	party.inputs.repeat_menu(dt,page in ["select","creator","settings","lobby","pause","guide"])
+	party.inputs.repeat_menu(dt,page in ["select","creator","settings","lobby","pause","guide","quick","seats"])
 	for e in party.inputs.fresh.duplicate():
 		command(e[0],e[1])
 		if page!=initial:
@@ -184,15 +199,42 @@ func _physics_process(dt):
 	ui.animate(clock)
 
 func command(d:int,k:String):
+	# Reservations survive a CPU substitution. An unassigned device can cycle
+	# through simultaneous vacancies without redirecting an active controller.
+	if d not in party.devices and Store.LOST in party.devices:
+		var missing=range(8).filter(func(i):return party.devices[i]==Store.LOST)
+		if k in ["left","right"]:
+			reclaim=missing[posmod(missing.find(reclaim)+shift(k),missing.size())]
+			toast(reclaim_hint())
+			return
+		if k=="a":
+			var seat=party.join(d,reclaim)
+			reclaim=party.devices.find(Store.LOST)
+			if host==Store.BOT:
+				host=d
+			if page in ["play","countdown"]:
+				pause_round()
+			party.sound.play("ready")
+			toast("P%d back in business"%(seat+1))
+			ui.refresh()
+		return
 	if page=="lobby":
 		lobby(d,k)
 		return
-	if d not in party.devices and Store.LOST in party.devices and k=="a":
-		var seat=party.join(d)
-		if host==Store.BOT:
-			host=d
-		toast("P%d back in business"%(seat+1))
-		ui.refresh()
+	if page=="seats":
+		if d!=moving:
+			return
+		if k in ["left","right","up","down"]:
+			cursor=posmod(cursor+shift(k),party.settings.slots)
+			party.sound.play("click")
+		elif k=="b":
+			change("lobby")
+		elif k in ["a","start"]:
+			if party.exchange(party.devices.find(d),cursor):
+				party.sound.play("ready")
+				change("lobby")
+			else:
+				toast("Seat reserved for a disconnected player")
 		return
 	if host==Store.BOT and d in party.devices:
 		host=d
@@ -234,6 +276,25 @@ func command(d:int,k:String):
 	if dir!=0:
 		party.sound.play("click")
 	match page:
+		"quick":
+			if k=="b":
+				change("lobby")
+			elif k=="y":
+				trio=not trio
+				party.sound.play("click")
+			elif k in ["left","right"]:
+				quick_size=clampi(quick_size+dir,party.minimum(),8)
+			elif k in ["up","down"]:
+				party.settings.skill=posmod(party.settings.skill+dir,3)
+			elif k in ["a","start"]:
+				if Store.LOST in party.devices:
+					release_lost()
+				if party.all_ready():
+					playlist=quick_games()
+					quick=true
+					party.save()
+					party.sound.play("go")
+					start_series()
 		"creator":
 			if k in ["rb","lb"]:
 				category=posmod(category+dir,GROUPS.size())
@@ -344,7 +405,7 @@ func command(d:int,k:String):
 				start_series()
 		"guide":
 			if k=="b":
-				change("select",1)
+				change("quick" if quick else "select",1)
 			elif k in ["left","right"] and current.mode=="Solo":
 				solo=posmod(solo+dir,count)
 			elif k=="y":
@@ -430,6 +491,10 @@ func lobby(d:int,k:String):
 	if k=="a":
 		party.ready[i]=not party.ready[i]
 		party.sound.play("ready")
+	elif k=="lb":
+		moving=d
+		change("seats",i)
+		return
 	elif k=="y":
 		profile_index=i
 		category=0
@@ -447,7 +512,14 @@ func lobby(d:int,k:String):
 	elif d==host:
 		if k in ["left","right"]:
 			party.settings.slots=clampi(party.settings.slots+shift(k),party.minimum(),8)
-		elif k in ["up","down","lb","rb"]:
+		elif k=="rb":
+			if not party.all_ready():
+				toast("Press A to ready up or reclaim a missing seat")
+				return
+			quick_size=party.minimum()
+			change("quick")
+			return
+		elif k in ["up","down"]:
 			party.settings.skill=posmod(party.settings.skill+shift(k),3)
 		elif k=="x":
 			previous="lobby"
@@ -467,14 +539,21 @@ func lobby(d:int,k:String):
 			toast("Each joined player must press A to get ready")
 	ui.refresh()
 
+func quick_games()->Array:
+	return resolve_ids(["glitter","kittens","office"] if trio else ["glitter","office"])
+
 func release_lost():
+	reclaim=-1
 	for i in 8:
 		if party.devices[i]==Store.LOST:
 			party.devices[i]=Store.BOT
 
 func curated()->Array:
+	return resolve_ids(SETS[preset][1])
+
+func resolve_ids(ids:Array)->Array:
 	var result=[]
-	for id in SETS[preset][1]:
+	for id in ids:
 		for d in games:
 			if d.id==id:
 				result.append(d)
@@ -485,7 +564,7 @@ func start_series():
 	points.fill(0)
 	stage=0
 	# Keep the roster identical across every round in a tournament.
-	count=party.settings.slots
+	count=quick_size if quick else party.settings.slots
 	for data in playlist:
 		count=maxi(count,data.min)
 	if count%2==1 and playlist.any(func(data): return data.mode=="Teams"):
@@ -542,7 +621,7 @@ func pause_round():
 	change("pause")
 
 func resume():
-	release_lost()
+	# Keep LOST slots reserved while the CPU controls them.
 	get_tree().paused=countdown>0
 	change("countdown" if countdown>0 else "play")
 

@@ -48,7 +48,11 @@ func push(k:int,d:int=27):
 func snap(name:String):
 	if not shots:
 		return
-	await RenderingServer.frame_post_draw
+	if "--weekend" in args:
+		await get_tree().process_frame
+		RenderingServer.force_draw(true)
+	else:
+		await RenderingServer.frame_post_draw
 	var img=get_viewport().get_texture().get_image()
 	var path=output+"/Odd-Shift-"+name+".png"
 	check(img.save_png(path)==OK,"Save "+path)
@@ -78,6 +82,10 @@ func run(main):
 		for side in 4:
 			await push(R)
 		party.settings.large=true
+	if shots and "--weekend" in args:
+		await weekend_shots()
+		end()
+		return
 	await snap("Lobby")
 	await push(Y)
 	check(game.page=="creator","Open closet")
@@ -172,8 +180,8 @@ func run(main):
 		for i in 4:
 			await push(R)
 		check(party.settings.slots==8,"Eight-seat active replay")
-	if "--fresh" in args:
-		check(not shots and active,"Use --verify --active --fresh")
+	if "--fresh" in args or "--weekend" in args:
+		check(not shots and active,"Use --verify --active --fresh or --weekend")
 		if "--odd" in args:
 			await push(R)
 		else:
@@ -199,12 +207,19 @@ func run(main):
 			await push(JOY_BUTTON_LEFT_SHOULDER)
 		await push(L)
 	await push(Y)
-	check(game.curated().map(func(d):return d.id)==game.Registry.OVERTIME,"All six fresh arrivals in order")
+	var set_ids=game.Registry.WEEKEND
+	if "--fresh" in args:
+		for step in game.SETS.size():
+			if game.SETS[game.preset][1]==game.Registry.OVERTIME:
+				break
+			await push(Y)
+		set_ids=game.Registry.OVERTIME
+	check(game.curated().map(func(d):return d.id)==set_ids,"Latest set in order")
 	await snap("Fresh")
 	await push(A)
-	check(game.current.id==game.Registry.OVERTIME[0] and game.playlist.size()==6,"New set from main banner")
-	if "--fresh" in args:
-		await fresh_set()
+	check(game.current.id==set_ids[0] and game.playlist.size()==set_ids.size(),"New set from main banner")
+	if "--fresh" in args or "--weekend" in args:
+		await fresh_set(set_ids)
 		end()
 		return
 	await push(B)
@@ -279,7 +294,7 @@ func run(main):
 				await snap("Countdown" if i==0 else "Goal-"+game.current.id)
 			await push(START)
 			check(game.page=="play","Skip countdown")
-			var timings={"train":191,"exam":110,"magnet":95,"pinball":124,"kaiju":78,"seated":221,"disco":420,"planet":112,"taxes":75,"dating":314,"grapple":133,"stamp":2040,"kittens":131,"vacuum":60,"turf":650,"curling":138}
+			var timings={"train":191,"exam":110,"magnet":95,"pinball":124,"kaiju":78,"seated":221,"disco":420,"planet":112,"taxes":75,"dating":314,"grapple":133,"stamp":2040,"kittens":131,"vacuum":60,"turf":650,"curling":138,"putt":170,"mirror":104,"raft":152}
 			if game.current.id in timings:
 				set_driver()
 				for frame in timings[game.current.id]:
@@ -409,13 +424,15 @@ func run(main):
 	check(game.count==4 and party.is_bot(3),"Odd team slots filled for entire tournament")
 	game.home()
 	end()
-func fresh_set():
+func fresh_set(ids:Array):
 	# Enter through the banner, cycle all lesson steps and practise each title
 	# before scoring. Four seats are required by the one-versus-crew game.
 	var roster=6 if "--odd" in args else 4
+	if "--weekend" in args:
+		roster=5 if "--odd" in args else 2
 	var expected=[0,0,0,0,0,0,0,0]
-	for idx in game.Registry.OVERTIME.size():
-		var id=game.Registry.OVERTIME[idx]
+	for idx in ids.size():
+		var id=ids[idx]
 		check(game.current.id==id and game.count==roster and game.stage==idx,"Stable balanced roster "+id)
 		check(game.ui.lesson.captions.size()==3 and game.current.has("objective"),"Lesson and score target "+id)
 		for j in 3:
@@ -571,3 +588,41 @@ func end():
 	OS.delay_msec(100)
 	print("TOUR ",("PASS" if not failed else "FAIL")," checks=",checks," games=",game.games.size()," ticks=",Engine.get_physics_frames()," ms=",Time.get_ticks_msec()-start_ms)
 	get_tree().quit(0 if not failed else 2)
+
+func weekend_shots():
+	await push(START)
+	await push(Y)
+	check(game.curated().map(func(d):return d.id)==game.Registry.WEEKEND,"Weekend banner")
+	await frames(27)
+	await snap("Set")
+	await push(A)
+	for id in game.Registry.WEEKEND:
+		check(game.current.id==id and game.page=="guide","Weekend demo "+id)
+		for j in 3:
+			await frames(79 if j==0 else 119)
+			check(game.ui.lesson.phase==j,"Watch tip "+id)
+			await snap(id+"-Demo-"+str(j))
+		await push(A)
+		await frames(20)
+		await snap(id+"-Goal")
+		await push(START)
+		set_driver()
+		for tick in 3800:
+			if game.page=="report":
+				break
+			scripted_input(tick)
+			await get_tree().physics_frame
+			if tick in [90,184,318,561]:
+				await snap(id+"-Play-"+str(tick))
+			elif tick%130==0:
+				RenderingServer.force_draw(true)
+		release_pads()
+		check(game.page=="report" and driven_ticks.min()>0,"Finish "+id)
+		validate_scores()
+		print("RESULT ",id," scores=",game.metrics," points=",game.points)
+		await frames(30)
+		await snap(id+"-Results")
+		await push(A)
+	check(game.page=="final","Weekend podium")
+	await frames(31)
+	await snap("Podium")

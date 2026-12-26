@@ -1,0 +1,27 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+ <defs>
+  <pattern id="damask" width="114" height="160" patternUnits="userSpaceOnUse">
+   <rect width="114" height="160" fill="#291936"/>
+   <path d="M57 0l57 80-57 80L0 80z" fill="#342041" stroke="#442345" stroke-width="3"/>
+   <path d="M57 38q-11 22-1 35Q24 50 35 88q6-16 18 3l-10 4 14 16 14-16-10-4q12-19 18-3 11-38-21-15 10-13-1-35" fill="#50294e"/>
+  </pattern>
+  <linearGradient id="floor" x2="0" y2="1"><stop stop-color="#402033"/><stop offset="1" stop-color="#160f25"/></linearGradient>
+  <g id="drape">
+   <path d="M0 0H604Q514 169 76 167L125 674H0Z" fill="#641e44" stroke="#160d22" stroke-width="10"/>
+   <path d="M58 118Q362 104 466 0H276Q168 80 58 118M27 143Q390 148 587 0Q430 186 27 143M17 181L34 636H73Z" fill="#401432"/>
+   <path d="M0 117Q424 207 613 0M72 164L104 681" fill="none" stroke="#b56d47" stroke-width="8"/>
+   <path d="M0 138L102 149L82 190H0Z" fill="#c58452" stroke="#371932" stroke-width="7"/>
+  </g>
+  <pattern id="rail" width="127" height="124" patternUnits="userSpaceOnUse">
+   <rect width="127" height="124" fill="#331930"/>
+   <rect x="12" y="9" width="103" height="106" rx="11" fill="#180f26" stroke="#552640" stroke-width="4"/>
+  </pattern>
+ </defs>
+ <rect width="1280" height="720" fill="url(#damask)"/>
+ <rect y="492" width="1280" height="128" fill="url(#rail)"/>
+ <path d="M0 492H1280M0 619H1280" stroke="#67334b" stroke-width="16"/>
+ <path d="M0 486H1280M0 611H1280" stroke="#b66d4f" stroke-width="4"/>
+ <rect y="623" width="1280" height="98" fill="url(#floor)"/>
+ <path d="M0 675H1280M217 623L90 720M1063 623L1190 720M486 623L434 720M794 623L846 720" stroke="#1a1025" stroke-width="5"/>
+ <use xlink:href="#drape"/><use xlink:href="#drape" transform="translate(1280) scale(-1 1)"/>
+</svg>

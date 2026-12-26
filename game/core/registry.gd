@@ -3,8 +3,9 @@ extends RefCounted
 const FIRST=["shadow","glitter","office","reactor","button","chefs","dating","fishing","gravity","slice","taxes","taxi"]
 const EXPANSION=["seated","train","kaiju","exam","magnet","pinball","disco","planet"]
 const OVERTIME=["grapple","stamp","kittens","vacuum","turf","curling"]
+const WEEKEND=["putt","mirror","raft"]
 static func catalogue()->Array:
-	var ids=FIRST+EXPANSION+OVERTIME
+	var ids=FIRST+EXPANSION+OVERTIME+WEEKEND
 	for folder in ResourceLoader.list_directory("res://games"):
 		if folder.ends_with("/") and not folder.trim_suffix("/") in ids:
 			ids.append(folder.trim_suffix("/"))

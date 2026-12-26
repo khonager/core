@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1280" height="720" viewBox="0 0 1280 720">
+<defs>
+<linearGradient id="d" x2="0" y2="1"><stop stop-color="#243481"/><stop offset=".4" stop-color="#9357c3"/><stop offset=".8" stop-color="#f880bb"/><stop offset="1" stop-color="#ffce9f"/></linearGradient>
+<g id="cloud"><path fill="#b69aff" d="M0 82Q-12 42 34 46Q34-18 109 26Q170-26 211 32Q240 35 233 61Q284 50 288 87Q271 123 184 108Q132 138 102 106Q36 137 0 82"/><path fill="#ffdcf9" d="M0 77Q-15 24 34 32Q46-20 109 14Q175-40 211 17Q252 20 233 54Q286 36 288 84Q241 59 200 80Q146 58 104 81Q57 65 0 77"/></g>
+<path id="glint" fill="#fff7b4" d="M0-22Q1-2 15 0Q1 2 0 22Q-1 2-15 0Q-1-2 0-22"/>
+<g id="moon"><circle r="96" fill="#ffb867"/><circle r="84" cy="-6" fill="#fff68c"/><circle cx="-32" cy="-26" r="8" fill="#3a205d"/><circle cx="32" cy="-26" r="8" fill="#3a205d"/><path d="M-9-15Q0-5 9-15" stroke="#3a205d" fill="none" stroke-width="5" stroke-linecap="round"/></g>
+</defs>
+<rect width="1280" height="720" fill="url(#d)"/>
+<use xlink:href="#moon" x="1030" y="251"/>
+<path d="M0 460Q245 226 663 468T1280 443V720H0" fill="#8b60bf"/>
+<path d="M0 588Q477 730 758 465T1280 447V720H0" fill="#f89ad2"/>
+<use xlink:href="#cloud" x="-49" y="210"/><use xlink:href="#cloud" x="1080" y="268"/>
+<use xlink:href="#cloud" x="165" y="511"/><use xlink:href="#cloud" x="496" y="606"/>
+<use xlink:href="#cloud" x="955" y="563"/>
+<use xlink:href="#glint" x="243" y="143"/><use xlink:href="#glint" x="670" y="185"/><use xlink:href="#glint" x="385" y="312"/><use xlink:href="#glint" x="799" y="386"/><use xlink:href="#glint" x="1222" y="177"/><use xlink:href="#glint" x="129" y="445"/><use xlink:href="#glint" x="876" y="584"/>
+</svg>

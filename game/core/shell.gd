@@ -52,8 +52,8 @@ func refresh():
 		"final":
 			for a in podium_positions():
 				model(p.profiles[a[3]],a[0],a[1],a[2],"win",-1.0 if a[0]>355 else 1.0)
-		"lobby","report":
-			var lobby=game.page=="lobby"
+		"lobby","seats","report":
+			var lobby=game.page!="report"
 			var num=p.settings.slots if lobby else game.count
 			cells(num,158 if lobby else 175,571 if lobby else 603)
 			for i in num:
@@ -84,8 +84,8 @@ func refresh():
 			add_child(lesson)
 			lesson.position=Vector2(42,118)
 			lesson.setup(game)
-		"select":
-			for entry in game.games:
+		"select","quick":
+			for entry in (game.games if game.page=="select" else game.resolve_ids(["glitter","kittens","office"])):
 				if not previews.has(entry.id):
 					previews[entry.id]=load(entry.assets[0])
 					var path=entry.get("prop","")
@@ -189,10 +189,12 @@ func prompts(items:Array):
 	items=items.duplicate(true)
 	var shortcuts={}
 	var owner=p.devices[game.profile_index] if game.page=="creator" else game.host
+	if game.page=="seats":
+		owner=game.moving
 	if owner==-1:
-		shortcuts={"A":"SPACE","X":"X","B":"ESC","Y":"Y","START":"ENTER","D":"ARROWS"}
+		shortcuts={"LB":"[","RB":"]","A":"SPACE","X":"X","B":"ESC","Y":"Y","START":"ENTER","D":"ARROWS"}
 	elif owner==-2:
-		shortcuts={"A":"F","X":"H","B":"G","Y":"T","START":"TAB","D":"WASD"}
+		shortcuts={"LB":"Q","RB":"E","A":"F","X":"H","B":"G","Y":"T","START":"TAB","D":"WASD"}
 	for item in items:
 		item[0]=shortcuts.get(item[0],"D-PAD" if item[0]=="D" else item[0])
 	tile(23,651,1234,60,Color("16142d"),LINE,3,18)
@@ -216,11 +218,17 @@ func prompts(items:Array):
 		x+=widths[i]+gap
 
 func lobby_view():
-	header("Crew check","LOCAL  /  2–8 PLAYERS")
+	var moving=game.page=="seats"
+	header("Move controller" if moving else "Crew check","LOCAL  /  2–8 PLAYERS")
 	var slots:int=p.settings.slots
 	var active=p.occupied().size()
 	word(44,119,"<   %d  SEATS   >"%slots,25,PAPER,230,true,0,1)
-	word(640,120,("PRESS   A   TO CLOCK IN" if not active else ("ALL SET!   PRESS "+device_key("START") if p.all_ready() else "WAITING FOR THE CREW")),29,LIME,540,true)
+	var headline="PRESS   A   ON EACH CONTROLLER" if not active else ("WAITING FOR THE CREW" if not p.all_ready() else "ALL SET!   "+device_key("RB")+"   FOR QUICK SHIFT")
+	if moving:
+		headline="P%d     /     CHOOSE A SEAT"%(p.devices.find(game.moving)+1)
+	elif p.LOST in p.devices:
+		headline="P%d OFFLINE    /    A TO REJOIN"%(game.reclaim+1)
+	word(640,120,headline,29,LIME,560,true)
 	word(1235,119,"CPU    /    "+game.SKILLS[p.settings.skill].to_upper(),26,PAPER,280,true,0,-1)
 	for i in slots:
 		var a=tile_data[i]
@@ -253,11 +261,53 @@ func lobby_view():
 		draw_set_transform(Vector2.ZERO)
 		var ht=32 if compact else 45
 		var by=y+h-(40 if compact else 58)
+		if moving:
+			var selected=game.cursor==i
+			var mine=dev==game.moving
+			var badge="STAY" if mine else ("RESERVED" if dev==p.LOST else ("SWAP" if occupied else "MOVE HERE"))
+			if selected:
+				tile(l-4,y-4,w+8,h+8,Color.TRANSPARENT,LIME,6,24)
+			tile(l+14,by,w-28,ht,LIME if selected else PANEL,INK,2,13)
+			word(x,by+ht/2,badge if selected else ("THIS PAD" if mine else text),25,INK if selected else PAPER,w-48,true)
+			continue
 		var col=LIME if ready else (PINK if occupied else Color("4a406c"))
 		tile(l+14,by,w-28,ht,col,INK,2,13)
 		word(x,by+ht/2,"READY" if ready else (("SPACE" if dev==-1 else ("F" if dev==-2 else "A"))+"   /   READY UP" if occupied else "A   /   JOIN"),23 if compact else 29,INK if occupied else PAPER,w-48,true)
-	word(640,609,"D-pad   Left / Right   seats     •     Up / Down   CPU     •     Keyboard   Space or F to join",18+big,LILAC,1190)
-	prompts([["A","Join / ready"],["Y","Create"],["X","Settings"],["B","Leave / quit"],["START","Pick games"]])
+	if moving:
+		word(640,609,"Move your controller. Looks and button settings stay with each seat.",21+big,LILAC,1190)
+		prompts([["D","Choose seat"],["A","Confirm"],["B","Cancel"]])
+		return
+	word(640,607,"Left / Right   Seats      •      Up / Down   CPU level      •      "+device_key("LB")+"   Switch seats      •      Space or F   Keyboard",18+big,LILAC,1190)
+	prompts([["A","Join / ready"],["RB","Quick Shift"],["START","Pick games"],["Y","Create"],["X","Settings"],["B","Leave / quit"]])
+
+func quick_view():
+	var rounds=game.quick_games()
+	var people=range(8).filter(func(i):return not p.is_bot(i)).size()
+	var bots=game.quick_size-people
+	header("Quick Shift","2 MIN PLAY" if game.trio else "78 SEC PLAY")
+	word(640,131,"A SHORT DEMO BEFORE EACH ROUND    /    MOST WINS TAKES THE CUP",28+big,PAPER,1150,true)
+	for i in rounds.size():
+		var entry=rounds[i]
+		var x=640+404*(i-(rounds.size()-1)*.5)
+		var col=Color(entry.color)
+		tile(x-193,181,386,265,PANEL,col,4,20,7)
+		draw_texture_rect(previews[entry.id],Rect2(x-182,192,364,152),false)
+		draw_prop(entry,Vector2(x,267),128)
+		tile(x-172,200,54,42,INK,col,2,13)
+		word(x-145,221,"%02d"%(i+1),25,col,45,true)
+		tile(x+95,200,78,42,INK)
+		word(x+134,221,"%ds"%entry.duration,21,PAPER,65)
+		word(x,377,entry.title,32+big,PAPER,356,true)
+		var hint={"glitter":"Race for stars","kittens":"Team up to save kittens","office":"File forms and dodge chairs"}
+		word(x,418,hint[entry.id],20+big,col,359)
+	tile(44,487,1192,100,INK,LINE,3,23,6)
+	var info=["%d JOINED"%people,"<   %d CPU   >"%bots,"CPU    /    "+game.SKILLS[p.settings.skill].to_upper()]
+	for i in 3:
+		var x=247+i*392
+		word(x,523,info[i],32+big,LIME if i==1 else PAPER,358,true)
+		word(x,561,["Controllers & keys","Left / Right to change","Up / Down for difficulty"][i],18+big,LILAC,355)
+	word(640,622,"One point for each winner. Co-op wins count for everyone.",19+big,PAPER,1170)
+	prompts([["A","Start shift"],["Y","Two rounds" if game.trio else "Add co-op"],["B","Lobby"]])
 
 func creator_view():
 	header("Character studio","PLAYER  %d    /    LOCAL"%(game.profile_index+1))
@@ -338,7 +388,7 @@ func select_view():
 		word(x+84,y+32,format_mode(data),17,Color(data.color),122,true)
 		tile(x+305,y+17,67,32,INK)
 		word(x+339,y+33,"%ds"%data.duration,18)
-		if data.id in game.Registry.OVERTIME:
+		if data.id in game.Registry.WEEKEND:
 			tile(x+305,y+78,67,31,LIME,INK,2,10)
 			word(x+338,y+93,"NEW",20,INK,57,true)
 		if preview or index+1 in game.queue_ids:
@@ -362,7 +412,7 @@ func select_view():
 			word(x+44,514,device_key(["MOVE","A","X"][b]),22,INK,77,true)
 			word(x+99,514,entry.controls[b],20+big,PAPER,217,false,0,1)
 	if sel==0:
-		var names="One point per win. Ties count.   "+device_key("Y")+"   for 6 new games & themed sets."
+		var names="One point per win. Ties count.   "+device_key("Y")+"   for 3 new games & themed sets."
 		if preview:
 			names="Play these rounds in order. Empty seats get CPU teammates or rivals."
 			if entries.size()>6:
@@ -466,7 +516,7 @@ func guide_view():
 		word(x-w*.21,563,"P%d"%(i+1),29,col,w*.42,true)
 		word(x+w*.19,563,"CPU" if cpu else ("PAD" if p.devices[i]>=0 else "KEY"),17+big,LILAC if cpu else PAPER,w*.41,true)
 		word(x,602,role if role else ("RIVAL" if cpu else "HUMAN"),20+big,LIME if focus else col,w-12,true)
-	prompts([["A","Play now"],["X","Practice"],["Y","Next tip" if not lesson.manual or lesson.phase<2 else "Auto tips"],["B","Picker"]])
+	prompts([["A","Play now"],["X","Practice"],["Y","Next tip" if not lesson.manual or lesson.phase<2 else "Auto tips"],["B","Quick Shift" if game.quick else "Picker"]])
 
 func hud_bounds(i:int)->Rect2:
 	var n=game.count
@@ -783,7 +833,11 @@ func center_menu():
 			var c=LIME if game.cursor==i else LILAC
 			tile(418,236+i*58,444,55,c if game.cursor==i else PANEL)
 			word(640,263+i*58,["Resume","Restart round","Settings","Return to lobby","Finish practice"][i],24+big,INK if game.cursor==i else PAPER)
-		word(640,544,"Disconnected? Press A to reclaim your seat." if p.LOST in p.devices else (device_key("Y")+"    /    Finish practice" if game.training else "The clock is stopped."),18+big,LILAC,565)
+		if p.LOST in p.devices:
+			word(640,537,game.reclaim_hint(),20+big,LIME,578)
+			word(640,570,"Resume for CPU cover. You can rejoin later.",18+big,PAPER,562)
+		else:
+			word(640,544,device_key("Y")+"    /    Finish practice" if game.training else "The clock is stopped.",18+big,LILAC,565)
 	else:
 		word(640,332,"Quit Odd Shift?",30)
 		word(640,398,"Your saved looks will be here next time.",19+big,LILAC,560)
@@ -795,7 +849,8 @@ func _draw():
 	if game.page not in ["countdown","play","pause"]:
 		backdrop()
 	match game.page:
-		"lobby": lobby_view()
+		"lobby","seats": lobby_view()
+		"quick": quick_view()
 		"creator": creator_view()
 		"select": select_view()
 		"guide": guide_view()
@@ -806,6 +861,6 @@ func _draw():
 		"report": report_view()
 		"final": final_view()
 	entrance()
-	if game.notify_time>0:
+	if game.notify_time>0 and not (game.page=="pause" and p.LOST in p.devices and game.message==game.reclaim_hint()):
 		tile(205,591,870,51,INK,LIME,3)
 		word(640,616,game.message,20+big,LIME,838)
