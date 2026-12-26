@@ -353,6 +353,24 @@ class _DetailsScreenState extends State<DetailsScreen> {
       if (e is PlatformException &&
           (e.code == 'signing' || e.code == 'downgrade') &&
           mounted) {
+        if (p.gameDelivery?['androidPreview'] != null) {
+          await showDialog<void>(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: const Text('Keep your installed game'),
+              content: const Text(
+                'Android cannot replace this preview. Uninstalling could erase your progress. Keep your current copy until a compatible update is available.',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Close'),
+                ),
+              ],
+            ),
+          );
+          return;
+        }
         final downgrade = e.code == 'downgrade';
         final canUninstall =
             downgrade && e.details != true && packageId != null;
@@ -938,7 +956,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                 ),
                 if (preview)
                   const Notice(
-                    'Choose Development for the test-signed APK. Future builds may use a different key and fail to update this copy.',
+                    'Choose Development for the test-signed APK. Version 0.4.0 uses a new key and cannot update 0.2 or 0.3 in place. Keep your existing copy to protect saved progress.',
                   )
                 else if (lib.device.android) ...[
                   SwitchListTile.adaptive(
@@ -1112,7 +1130,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                       ),
                     ),
                   ],
-                  if (installed != null && packageId != null)
+                  if (!preview && installed != null && packageId != null)
                     TextButton.icon(
                       onPressed: () =>
                           action(() => lib.device.uninstall(packageId)),

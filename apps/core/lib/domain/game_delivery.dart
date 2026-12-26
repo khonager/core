@@ -48,11 +48,17 @@ class GameDelivery {
     if (spec is! Map) return null;
     final tag = spec['tag'], name = spec['name'];
     final size = spec['size'], digest = spec['digest'];
+    final stable = project.linuxX64?['bundled'];
+    final projectTag =
+        !dev &&
+        stable is Map &&
+        stable['tag'] == tag &&
+        tag == '${project.id}-${stable['version']}';
     if (!RegExp(
           r'^[A-Za-z0-9][A-Za-z0-9-]*/[\w][\w.-]*$',
         ).hasMatch(project.repository) ||
         tag is! String ||
-        !_matchesChannel(tag, dev) ||
+        (!projectTag && !_matchesChannel(tag, dev)) ||
         name is! String ||
         !RegExp(r'^[\w][\w.-]*$').hasMatch(name) ||
         size is! int ||

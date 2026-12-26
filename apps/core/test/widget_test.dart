@@ -44,6 +44,13 @@ class TestDevice extends Device {
   }
 }
 
+class PreviewDevice extends AndroidTestDevice {
+  @override
+  Future<void> install(String id) async {
+    throw PlatformException(code: 'signing', message: 'The keys differ.');
+  }
+}
+
 class AndroidTestDevice extends TestDevice {
   final downloadedApks = <(String?, String)>[];
   final uninstalledPackages = <String>[];
@@ -209,11 +216,11 @@ void main() {
     (tester) async {
       const owner = 'khonager/ShadowStrikeArena';
       const web = 'https://github.com/$owner/releases';
-      const tag = 'native-v0.2.0';
+      const tag = 'native-v0.4.0';
       const win = 'ShadowStrikeArena-Windows-x86_64.zip';
       const apk = 'ShadowStrikeArena-Android.apk';
       const mac = 'ShadowStrikeArena-macOS.zip';
-      const linux = 'ShadowStrikeArena-0.2.0-Linux-x86_64.tar.gz';
+      const linux = 'ShadowStrikeArena-0.4.0-Linux-x86_64.tar.gz';
       Map<String, dynamic> asset(
         String name,
         int id,
@@ -230,15 +237,15 @@ void main() {
       };
       final native = asset(
         linux,
-        944273117,
-        31257831,
-        '85b37a6be30592d98ffc6e815354f8d71b8647399263dc0d62a245692f5850e6',
+        944471200,
+        37123140,
+        'c1c2ebc65e51a231732101a256ebb224ac4321e7b6f07d3dde1ffbd593398a57',
       );
       final android = asset(
         apk,
-        944273278,
-        52040614,
-        'f625d751c853b5542c692b2d778d0c473852e6dc220dce399b77fb5eef3bbd70',
+        944471389,
+        57909970,
+        '73eea5cdaf0f11ccc1ec1bed5c21b543935741d73a7027e986ce295b34d6e551',
       );
       final metadata = {
         'tag_name': tag,
@@ -251,15 +258,15 @@ void main() {
           android,
           asset(
             mac,
-            944273095,
-            60177028,
-            'c9c6a031f146c86b0cf6b2c47e8f32cfcb2de22e022b1690eeb1ae4b478be96b',
+            944471171,
+            66043302,
+            '1535f8bfd420345283b756472dec999cba2e56fc46a5dd130fe0d52af0f32d7d',
           ),
           asset(
             win,
-            944273043,
-            38409019,
-            'a8a603467271b92ad38477b4d905a969e54286dab715806177dc2bce4d989d40',
+            944471112,
+            44276989,
+            'f6d32a676f3c23ebbe67b0bffdf4d83ae0bfcf4454bc19e2faae06d2d77bbdcb',
           ),
         ],
       };
@@ -283,9 +290,9 @@ void main() {
       );
       expect(lookup(false), isNull);
       final found = lookup(true)!;
-      expect(found.assetId, 944273117);
-      expect(found.sha, '350bdb416ad1701f22ed95390af6e9847df42466');
-      expect(found.version, '0.2.0');
+      expect(found.assetId, 944471200);
+      expect(found.sha, '4855b1e966503926b0f084ade1a6cadacb0e206b');
+      expect(found.version, '0.4.0');
       native['digest'] = 'sha256:${'0' * 64}';
       expect(lookup(true), isNull);
 
@@ -323,7 +330,7 @@ void main() {
         }
       }
       await tester.pumpWidget(const SizedBox.shrink());
-      final phone = AndroidTestDevice();
+      final phone = PreviewDevice();
       const signed =
           'https://release-assets.githubusercontent.com/private-test';
       final mobile = (await tester.runAsync(
@@ -335,7 +342,7 @@ void main() {
             expect(r.headers['Authorization'], 'Bearer test-only');
             expect(
               r.url.toString(),
-              'https://api.github.com/repos/$owner/releases/assets/944273278',
+              'https://api.github.com/repos/$owner/releases/assets/944471389',
             );
             return http.Response('', 302, headers: {'location': signed});
           },
@@ -356,6 +363,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Automatic updates'), findsNothing);
       expect(find.textContaining('test-signed'), findsOneWidget);
+      expect(find.textContaining('cannot update 0.2 or 0.3'), findsOneWidget);
       await tester.ensureVisible(find.text('Install'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Install'));
@@ -366,6 +374,23 @@ void main() {
       expect(phone.downloadedPackage, 'org.khonager.shadowstrikearena');
       expect(phone.downloadedUrl, signed);
       expect(mobile.prefersDevelopment(fighter), isTrue);
+      mobile.downloads['shadow-strike-arena.dev'] = {
+        'phase': 'ready',
+        'releaseTag': tag,
+      };
+      mobile.installed[fighter.packageId!] = '0.2.0';
+      mobile.changed();
+      await tester.pumpAndSettle();
+      expect(find.text('Uninstall'), findsNothing);
+      await tester.ensureVisible(find.text('Install downloaded APK'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Install downloaded APK'));
+      await tester.pumpAndSettle();
+      expect(find.text('Keep your installed game'), findsOneWidget);
+      expect(find.text('Uninstall'), findsNothing);
+      expect(phone.uninstalledPackages, isEmpty);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
       android['id'] = 42;
       expect(mobile.downloadApks(Release(metadata), project: fighter), isEmpty);
       await tester.pumpWidget(const SizedBox.shrink());
@@ -376,8 +401,9 @@ void main() {
     tester,
   ) async {
     const owner = 'khonager/odd-shift';
-    const name = 'OddShift-1.1-Windows-x86_64.zip';
-    const address = 'https://github.com/$owner/releases/download/v1.1.0/$name';
+    const name = 'OddShift-1.3.0-Windows-x86_64.zip';
+    const address =
+        'https://github.com/$owner/releases/download/odd-shift-1.3.0/$name';
     final device = TestDevice();
     final lib = (await tester.runAsync(
       () => library(
@@ -385,19 +411,20 @@ void main() {
         releaseResponse: (url) async => http.Response(
           jsonEncode([
             {
-              'tag_name': 'v1.1.0',
+              'tag_name': 'odd-shift-1.3.0',
               'draft': false,
               'prerelease': false,
               'published_at': '2026-12-26T00:00:00Z',
-              'html_url': 'https://github.com/$owner/releases/tag/v1.1.0',
+              'html_url':
+                  'https://github.com/$owner/releases/tag/odd-shift-1.3.0',
               'assets': [
                 {
                   'id': 42,
                   'state': 'uploaded',
                   'name': name,
-                  'size': 40882110,
+                  'size': 43493662,
                   'digest':
-                      'sha256:127ba2530513398214b775f11901d313b46fdf64cb9b67ba4aa3b3215f097ad4',
+                      'sha256:1de6bb14678247254d7b041ccdfbdb006ec1ab7467b04566f6758e0cb38a3656',
                   'url':
                       'https://api.github.com/repos/$owner/releases/assets/42',
                   'browser_download_url': address,

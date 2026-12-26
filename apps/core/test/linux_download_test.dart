@@ -51,7 +51,7 @@ void main() {
       await File('${cache.path}/${previous['name']}').create();
       expect(LinuxBuild.latest(project, [], false, cache)!.version, '1.0.0');
       Release release(Map spec) => Release({
-        'tag_name': 'v1.1.0',
+        'tag_name': 'odd-shift-1.3.0',
         'prerelease': false,
         'assets': [
           {...spec, 'id': 42},
@@ -69,10 +69,30 @@ void main() {
         '1.0.0',
       );
       final update = LinuxBuild.latest(project, [release(next)], false, cache)!;
-      expect(update.version, '1.1.0');
+      expect(update.version, '1.3.0');
       expect(update.assetId, 42);
+      final other = release(next)..json['tag_name'] = 'other-game-1.3.0';
+      expect(
+        LinuxBuild.latest(project, [other], false, cache)!.version,
+        '1.0.0',
+      );
+      final downloads = await Directory('${cache.path}/Downloads').create();
+      LinuxBuild? select() =>
+          LinuxBuild.latest(project, [], false, cache, downloads: downloads);
+      final saved = File('${downloads.path}/${next['name']}');
+      await saved.writeAsString('partial');
+      expect(select()!.version, '1.0.0');
+      final handle = await saved.open(mode: FileMode.write);
+      await handle.truncate(next['size'] as int);
+      await handle.close();
+      expect(select()!.version, '1.3.0');
+      expect(select()!.digest, next['digest']);
+      expect(select()!.sha, isNull);
+      await saved.rename('${saved.path}.other');
+      await Link(saved.path).create('${saved.path}.other');
+      expect(select()!.version, '1.0.0');
       await File('${cache.path}/${next['name']}').create();
-      expect(LinuxBuild.latest(project, [], false, cache)!.version, '1.1.0');
+      expect(LinuxBuild.latest(project, [], false, cache)!.version, '1.3.0');
       expect(LinuxBuild.latest(project, [], true, cache), isNull);
     },
   );

@@ -57,6 +57,8 @@ for project in projects:
             assert re.fullmatch(r'[\w.-]+-Linux-x86_64\.tar\.gz', bundled['name'])
             assert re.fullmatch(r'sha256:[0-9a-f]{64}', bundled['digest'])
             assert 0 < bundled['size'] <= 512 * 1024 * 1024
+            if 'tag' in bundled:
+                assert bundled['tag'] == project['id'] + '-' + bundled['version']
     if 'gameDelivery' in project:
         for platform, spec in project['gameDelivery'].items():
             if platform == 'testFlight':
@@ -68,7 +70,8 @@ for project in projects:
                 assert project.get('packageId') and project.get('singleApkAbis') and 'id' in spec and spec['tag'].startswith('native-v')
             if 'id' in spec:
                 assert type(spec['id']) is int and spec['id'] > 0
-            assert re.fullmatch(r'(?:native-)?v\d+\.\d+\.\d+(?:-[a-zA-Z0-9]+(?:[.-][a-zA-Z0-9]+)*)?', spec['tag'])
+            stable_tag = project.get('linuxX64', {}).get('bundled', {}).get('tag')
+            assert (stable_tag and spec['tag'] == stable_tag) or re.fullmatch(r'(?:native-)?v\d+\.\d+\.\d+(?:-[a-zA-Z0-9]+(?:[.-][a-zA-Z0-9]+)*)?', spec['tag'])
             assert re.fullmatch(r'sha256:[0-9a-f]{64}', spec['digest'])
             assert type(spec['size']) is int and spec['size'] > 0
     if project.get('windowsAsset'):

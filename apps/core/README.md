@@ -64,15 +64,23 @@ nix develop
    choose **Install** or **Update**, then **Play**. Quit from the game to return
    to Core. Steam's Stop command may close both. **Exit Core** returns to Steam.
 
-Choose **Stable** for Odd Shift 1.1 and **Development** for the
-ShadowStrikeArena 0.2.0 native preview. The latter uses the private
+Choose **Stable** for Odd Shift 1.3.0 and **Development** for the
+ShadowStrikeArena 0.4.0 native preview. The latter uses the private
 `khonager/ShadowStrikeArena` release. Linux installs the versioned tarball or
 a separately verified personal ZIP. Windows and macOS open the matching ZIP
 in a signed-in browser. Windows is unsigned and macOS is ad-hoc signed without
 notarization. On Android, connect GitHub in Core and choose **Development**
 then **Install** on ARM64 or x86_64. This test APK has a temporary signing
-key. A different key prevents an in-place update. There is no iOS install
+key that differs from 0.2 and 0.3. Keep an existing copy to protect its
+local progress. Core hides automatic updates and uninstall for this preview. There is no iOS install
 until a signed distribution is available.
+
+For an existing Deck installation, save the untouched private
+`OddShift-1.3.0-Linux-x86_64.tar.gz` in `~/Downloads` and use **Refresh**
+after updating Core. Choose **Stable → Update**. Core checks only the exact
+catalog filename and verifies its size and SHA-256 before installation. A
+private release can also use the pinned `odd-shift-1.3.0` tag with the same
+archive. No need to move the file into a game folder or edit the Steam shortcut.
 
 Core checks its own releases and the game catalog each time it opens.
 Choose **Update Core** to download a verified update. When it is ready, choose

@@ -63,7 +63,16 @@ class LinuxGame extends ChangeNotifier {
   }
 
   void _choose() {
-    offer = LinuxBuild.latest(project, _releases, dev, offline);
+    final home = Platform.environment['HOME'];
+    offer = LinuxBuild.latest(
+      project,
+      _releases,
+      dev,
+      offline,
+      downloads: home != null && home.startsWith('/')
+          ? Directory('$home/Downloads')
+          : null,
+    );
     _changed();
   }
 

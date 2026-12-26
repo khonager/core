@@ -41,8 +41,9 @@ class LinuxBuild {
     Project project,
     Iterable<Release> releases,
     bool dev,
-    Directory offline,
-  ) {
+    Directory offline, {
+    Directory? downloads,
+  }) {
     final spec = project.linuxX64;
     if (spec == null || spec['schema'] != 1) return null;
     LinuxBuild? best;
@@ -89,7 +90,22 @@ class LinuxBuild {
                   0)) {
         continue;
       }
-      final file = File('${offline.path}/${seed['name']}');
+      var file = File('${offline.path}/${seed['name']}');
+      // A known build saved to Downloads is usable without a folder move.
+      // Never scan the directory. The installer verifies the full digest
+      // and archive before replacing the active build.
+      if (downloads != null &&
+          identical(seed, spec['bundled']) &&
+          !file.existsSync() &&
+          FileSystemEntity.typeSync(downloads.path, followLinks: false) ==
+              FileSystemEntityType.directory) {
+        final saved = File('${downloads.path}/${seed['name']}');
+        if (FileSystemEntity.typeSync(saved.path, followLinks: false) ==
+                FileSystemEntityType.file &&
+            saved.statSync().size == seed['size']) {
+          file = saved;
+        }
+      }
       if (FileSystemEntity.typeSync(file.path, followLinks: false) ==
           FileSystemEntityType.file) {
         best = LinuxBuild(
@@ -127,11 +143,17 @@ class LinuxBuild {
           continue;
         }
       } else {
-        final label = release.version;
+        final seed = spec['bundled'];
+        final projectTag =
+            !dev &&
+            seed is Map &&
+            tag == seed['tag'] &&
+            tag == '${project.id}-${seed['version']}';
+        final label = projectTag ? seed['version'] as String : release.version;
         final template = spec['asset'];
         if (template is! String ||
             label == null ||
-            tag != 'v$label' ||
+            (!projectTag && tag != 'v$label') ||
             !RegExp(r'^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$').hasMatch(label) ||
             (label.contains('-') != dev)) {
           continue;
