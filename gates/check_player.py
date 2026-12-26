@@ -85,17 +85,26 @@ def _seek_middle(d):
     # paused so metadata, UI and playhead refer to the same stable instant.
     nodes = d.screen()
     sliders = [n for n in nodes if n.get("class", "").endswith("SeekBar")]
-    if sliders:
-        assert len(sliders) == 1, "Ambiguous playback slider"
-        d.touch(sliders[0])
-    else:
-        # Some Flutter engine versions expose a time value as a generic View.
-        # The elapsed / track-count / duration row is below the slider.
-        count = d.wait(r"\b3 of 5\b")
-        x, y = d.point(count)
-        width = 2 * x
-        d.shell("input", "tap", str(x), str(round(y - width * 38 / 360)))
-    _session(d, "Moss", _PAUSED, 50500, 57500)
+    if not sliders:
+        # Flutter also exposes a generic adjustable element whose formatted
+        # timestamp spans the track. Don't confuse it with the short time label.
+        sliders=[n for n in nodes if re.fullmatch(r"\d+:\d\d",d.label(n))
+                 and d.bounds(n)[2]-d.bounds(n)[0]>d.w//2]
+    assert len(sliders)==1, "Expected one visible seek control"
+    bar=sliders[0]
+    left,top,right,bottom=d.bounds(bar)
+    x,y=d.point(bar)
+    print('Playback slider',bar.get('class'),d.bounds(bar),flush=True)
+    # Drag the real playhead from its current position to the middle.
+    start=_session(d,"Moss",_PAUSED)
+    drag_from=int(left+(right-left)*min(.45,start/108000))
+    d.shell("input","swipe",drag_from,y,x,y,600)
+    try:
+        _session(d,"Moss",_PAUSED,50500,57500,timeout=5)
+    except AssertionError:
+        print("Position after drag:",_session(d,"Moss",_PAUSED))
+        d.touch(bar)
+        _session(d,"Moss",_PAUSED,50500,57500,timeout=5)
     d.wait(r"\b0:5[0-7]\b", timeout=12)
 
 
@@ -207,8 +216,15 @@ def check_player(d):
     _session(d, "Moss", _PAUSED, 100)
     d.wait(r"Now playing")
     d.wait(r"\b3 of 5\b")
-    _seek_middle(d)
-    d.mark("upgraded playlist, playback, pause and seek")
+    seek_error=None
+    try:
+        _seek_middle(d)
+        d.mark("upgraded playlist, playback, pause and seek")
+    except AssertionError as err:
+        seek_error=err
+        print("Seek check failed:",str(err)[:120])
+        print("Time labels:", [(d.label(n),d.bounds(n)) for n in d.screen() if re.fullmatch(r"\d+:\d\d",d.label(n))])
+        # Run the independent lyrics and media control checks before failing.
     d.snap("player-seek")
 
     d.stageExtra()
@@ -240,3 +256,5 @@ def check_player(d):
     d.wait(r"\b6 tracks\b")
     d.scroll(_title("Silver"))
     d.reopen()
+    if seek_error is not None:
+        raise seek_error
