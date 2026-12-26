@@ -425,7 +425,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     final item = games[i];
     final installed = item.installed != null;
     final update = installed && item.canInstall && !item.differentChannel;
-    final preview = item.project.linuxX64?['nativeZip'] != null;
+    final preview = item.project.hasNativePreview;
     final label = switch (item.action) {
       GameAction.running => 'Playing',
       GameAction.installing => 'Installing…',
@@ -536,7 +536,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
       null when installed != null && !g.differentChannel =>
         'Ready to play offline',
       _ when g.checking => 'Checking releases…',
-      _ when !g.dev && g.project.linuxX64?['nativeZip'] != null =>
+      _ when !g.dev && g.project.hasNativePreview =>
         'Select Development to check the native preview.',
       _ when g.needsAccess => 'Connect to check for compatible private builds.',
       _ => 'No compatible ${g.dev ? 'development' : 'stable'} build available',
@@ -604,7 +604,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
                 if (installed == null &&
                     !g.canInstall &&
                     !g.dev &&
-                    g.project.linuxX64?['nativeZip'] != null)
+                    g.project.hasNativePreview)
                   button(
                     'View development build',
                     Icons.science_outlined,

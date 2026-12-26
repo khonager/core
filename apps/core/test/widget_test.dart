@@ -23,11 +23,10 @@ import 'github_test.dart' show release, run;
 
 class _PreviousPreview extends LinuxStore {
   @override
-  Future<Map<String, dynamic>?> installed(String id) async => {
-    'version': '0.4.0',
-    'dev': true,
-    'digest': 'sha256:${'0' * 64}',
-  };
+  Future<Map<String, dynamic>?> installed(String id) async =>
+      id == 'shadow-strike-arena'
+      ? {'version': '0.4.0', 'dev': true, 'digest': 'sha256:${'0' * 64}'}
+      : null;
 
   @override
   Future<bool> running(String id) async => false;
@@ -559,40 +558,130 @@ void main() {
     },
   );
 
+  testWidgets('Deck opens the Riverfold tar-only preview from the games list', (
+    tester,
+  ) async {
+    if (!LinuxStore.supported) return;
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final lib = (await tester.runAsync(
+      () => library(
+        releaseResponse: (url) =>
+            url.path == '/repos/khonager/Riverfold/releases/tags/native-v0.1.0'
+            ? Future.value(
+                http.Response(
+                  jsonEncode({
+                    'tag_name': 'native-v0.1.0',
+                    'target_commitish':
+                        '60f9fe7fffa41eb9c3c3cbb62087fa42898ef254',
+                    'prerelease': true,
+                    'draft': false,
+                    'html_url':
+                        'https://github.com/khonager/Riverfold/releases/tag/native-v0.1.0',
+                    'assets': [
+                      {
+                        'id': 945215624,
+                        'name': 'RiverfoldCurrents-0.1.0-Linux-x86_64.tar.gz',
+                        'size': 31151335,
+                        'digest':
+                            'sha256:15bde400598d344dd246cbebe4e783165f5a7d3f2d6e14e2c4e9cb971d6ca512',
+                        'state': 'uploaded',
+                      },
+                    ],
+                  }),
+                  200,
+                ),
+              )
+            : null,
+      ),
+    ))!;
+    addTearDown(lib.dispose);
+    lib.github.token = 'test-only';
+    final games = lib.projects.where((p) => p.linuxX64 != null).toList();
+    final river = games.singleWhere((p) => p.id == 'riverfold-currents');
+    final original = lib.projects.singleWhere((p) => p.id == 'riverfold');
+    expect(original.packageId, 'org.riverfold.game');
+    expect(river.activityKey, isNot(original.activityKey));
+    expect(lib.releaseSource(river), same(lib.github));
+    final native = lib.states[river.id]!.latest(true)!;
+    expect(original.includesRelease(native), isFalse);
+    expect(
+      river.includesRelease(
+        Release({'tag_name': 'unstable-dev.12', 'prerelease': true}),
+      ),
+      isFalse,
+    );
+    expect(
+      original.includesRun(BuildRun({'head_branch': river.distributionBranch})),
+      isFalse,
+    );
+    expect(river.packageId, isNull);
+    expect(river.linuxX64!['private'], isTrue);
+    expect(river.linuxX64!['executable'], 'Riverfold-Linux/Riverfold.x86_64');
+    expect(river.linuxX64!['files'], ['Riverfold-Linux/Riverfold.pck']);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GameLibrary(
+          library: lib,
+          projects: games,
+          store: _PreviousPreview(),
+          offline: Directory('no-offline-build'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final entry = find.text(river.name);
+    await tester.ensureVisible(entry);
+    await tester.pumpAndSettle();
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+    expect(find.text('Install'), findsNothing);
+    expect(find.text('View development build'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Available 0.1.0'), findsOneWidget);
+    expect(find.text('Install'), findsOneWidget);
+    expect(lib.prefersDevelopment(river), isTrue);
+    expect(lib.prefersDevelopment(original), isFalse);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('game details offer a verified Windows ZIP only on Windows', (
     tester,
   ) async {
     const owner = 'khonager/core';
-    const name = 'OddShift-1.4.0-Windows-x86_64.zip';
+    const name = 'OddShift-1.5.0-Windows-x86_64.zip';
     const address =
-        'https://github.com/$owner/releases/download/odd-shift-1.4.0/$name';
+        'https://github.com/$owner/releases/download/odd-shift-1.5.0/$name';
     final device = TestDevice();
     final lib = (await tester.runAsync(
       () => library(
         device: device,
         releaseResponse: (url) =>
-            url.path.endsWith('/releases/tags/odd-shift-1.4.0')
+            url.path.endsWith('/releases/tags/odd-shift-1.5.0')
             ? Future.value(
                 http.Response(
                   jsonEncode({
                     'target_commitish':
-                        '73152ff3ec199fde5b7e559b358a0af6e58a0c93',
-                    'tag_name': 'odd-shift-1.4.0',
+                        '031e670528bfa7ed9d193acbaa48c4f340c9813f',
+                    'tag_name': 'odd-shift-1.5.0',
                     'draft': false,
                     'prerelease': false,
                     'published_at': '2026-12-26T00:00:00Z',
                     'html_url':
-                        'https://github.com/$owner/releases/tag/odd-shift-1.4.0',
+                        'https://github.com/$owner/releases/tag/odd-shift-1.5.0',
                     'assets': [
                       {
-                        'id': 945035503,
+                        'id': 945225081,
                         'state': 'uploaded',
                         'name': name,
-                        'size': 44441689,
+                        'size': 44754930,
                         'digest':
-                            'sha256:5ee27e4c9c7e7b3096356f1c2880ae076e13e169505fc8f3b186b5acc7f6c9d0',
+                            'sha256:135f611ea94876cf29abe8d6bfb95532dc69979bdea8e67ee5bcdce9e1306fc6',
                         'url':
-                            'https://api.github.com/repos/$owner/releases/assets/945035503',
+                            'https://api.github.com/repos/$owner/releases/assets/945225081',
                         'browser_download_url': address,
                       },
                     ],

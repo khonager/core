@@ -177,7 +177,7 @@
     "id": "odd-shift",
     "name": "Odd Shift",
     "category": "Games",
-    "description": "A couch party for one to eight players. Play 26 mini-games with friends or bots.",
+    "description": "A couch party for one to eight players. Play 29 mini-games with friends or bots.",
     "repository": "khonager/core",
     "linuxX64": {
       "schema": 1,
@@ -210,22 +210,22 @@
       ],
       "iconDigest": "sha256:aa6721bc296785855af1f2f66d00abb12070bedb7e9313379301eed78ae7eca5",
       "distribution": {
-        "version": "1.4.0",
-        "tag": "odd-shift-1.4.0",
-        "name": "OddShift-1.4.0-Linux-x86_64.tar.gz",
-        "size": 37291164,
-        "digest": "sha256:0cc52d5e4d9826a84f2bc8dcb10d556d35eb7faa2c73ee54944cab000d0e71f4",
-        "id": 945035500,
-        "sha": "73152ff3ec199fde5b7e559b358a0af6e58a0c93"
+        "version": "1.5.0",
+        "tag": "odd-shift-1.5.0",
+        "name": "OddShift-1.5.0-Linux-x86_64.tar.gz",
+        "size": 37604569,
+        "digest": "sha256:83f248d4b7d3e1ab7988b0b18c3ea8cefcb12b790bd04242829abbdd8c93ad48",
+        "id": 945225102,
+        "sha": "031e670528bfa7ed9d193acbaa48c4f340c9813f"
       }
     },
     "gameDelivery": {
       "windowsX64": {
-        "tag": "odd-shift-1.4.0",
-        "name": "OddShift-1.4.0-Windows-x86_64.zip",
-        "size": 44441689,
-        "digest": "sha256:5ee27e4c9c7e7b3096356f1c2880ae076e13e169505fc8f3b186b5acc7f6c9d0",
-        "id": 945035503
+        "tag": "odd-shift-1.5.0",
+        "name": "OddShift-1.5.0-Windows-x86_64.zip",
+        "size": 44754930,
+        "digest": "sha256:135f611ea94876cf29abe8d6bfb95532dc69979bdea8e67ee5bcdce9e1306fc6",
+        "id": 945225081
       }
     }
   },
@@ -291,6 +291,31 @@
       "arm64-v8a",
       "x86_64"
     ]
+  },
+  {
+    "id": "riverfold-currents",
+    "name": "Riverfold \u00b7 Three Currents",
+    "category": "Games",
+    "description": "A solo card puzzle. Play across three river piles to build a braid and score bonus points.",
+    "repository": "khonager/Riverfold",
+    "linuxX64": {
+      "schema": 1,
+      "private": true,
+      "asset": "RiverfoldCurrents-{version}-Linux-x86_64.tar.gz",
+      "executable": "Riverfold-Linux/Riverfold.x86_64",
+      "files": [
+        "Riverfold-Linux/Riverfold.pck"
+      ],
+      "nativeTar": {
+        "tag": "native-v0.1.0",
+        "name": "RiverfoldCurrents-0.1.0-Linux-x86_64.tar.gz",
+        "id": 945215624,
+        "sha": "60f9fe7fffa41eb9c3c3cbb62087fa42898ef254",
+        "size": 31151335,
+        "digest": "sha256:15bde400598d344dd246cbebe4e783165f5a7d3f2d6e14e2c4e9cb971d6ca512",
+        "branch": "native/release-three-currents-0.1.0"
+      }
+    }
   },
   {
     "id": "music-rumble",

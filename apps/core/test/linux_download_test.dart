@@ -52,10 +52,10 @@ void main() {
       await File('${cache.path}/${previous['name']}').create();
       expect(LinuxBuild.latest(project, [], false, cache)!.version, '1.0.0');
       Release release(Map spec) => Release({
-        'tag_name': 'odd-shift-1.4.0',
+        'tag_name': 'odd-shift-1.5.0',
         'target_commitish': hosted['sha'],
         'draft': false,
-        'html_url': '${project.githubUrl}/releases/tag/odd-shift-1.4.0',
+        'html_url': '${project.githubUrl}/releases/tag/odd-shift-1.5.0',
         'prerelease': false,
         'assets': [
           {'state': 'uploaded', ...spec},
@@ -83,11 +83,11 @@ void main() {
         false,
         cache,
       )!;
-      expect(update.version, '1.4.0');
+      expect(update.version, '1.5.0');
       expect(update.assetId, hosted['id']);
       expect(update.sha, hosted['sha']);
       expect(update.digest, hosted['digest']);
-      final other = release(hosted)..json['tag_name'] = 'other-game-1.4.0';
+      final other = release(hosted)..json['tag_name'] = 'other-game-1.5.0';
       expect(
         LinuxBuild.latest(project, [other], false, cache)!.version,
         '1.0.0',
@@ -104,7 +104,7 @@ void main() {
       expect(select()!.version, '1.3.0');
       expect(select()!.digest, next['digest']);
       expect(select()!.sha, isNull);
-      final stale = release(hosted)..json['tag_name'] = 'odd-shift-1.3.0';
+      final stale = release(hosted)..json['tag_name'] = 'odd-shift-1.4.0';
       LinuxBuild? fromReleases(List<Release> releases) => LinuxBuild.latest(
         project,
         releases,
@@ -114,7 +114,7 @@ void main() {
       );
       expect(fromReleases([stale])!.local!.path, saved.path);
       final newer = fromReleases([stale, release(hosted)])!;
-      expect(newer.version, '1.4.0');
+      expect(newer.version, '1.5.0');
       expect(newer.assetId, hosted['id']);
       expect(newer.local, isNull);
       await saved.rename('${saved.path}.other');

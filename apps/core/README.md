@@ -65,7 +65,7 @@ nix develop
    choose **Install** or **Update**, then **Play**. Quit from the game to return
    to Core. Steam's Stop command may close both. **Exit Core** returns to Steam.
 
-Choose **Stable** for Odd Shift 1.4.0 and **Development** for the
+Choose **Stable** for Odd Shift 1.5.0 and **Development** for the
 private ShadowStrikeArena preview. Linux and Windows use
 [0.4.1](https://github.com/khonager/ShadowStrikeArena/releases/tag/native-v0.4.1).
 Android and macOS stay on 0.4.0. Linux also accepts the separately verified
@@ -77,14 +77,18 @@ key that differs from 0.2 and 0.3. Keep an existing copy to protect its
 local progress. Core hides automatic updates and uninstall for this preview. There is no iOS install
 until a signed distribution is available.
 
+For **Riverfold · Three Currents** on Linux x86_64, choose **View development
+build → Install**. The private 0.1.0 release requires read access to
+`khonager/Riverfold`. The game works offline once installed.
+
 For Music Rumble 0.2 on Android 8 or newer, choose **Development → Install**.
 This [public preview](https://github.com/khonager/core/releases/tag/music-rumble-0.2.0)
 uses the same test certificate as 0.1. It uses your own local music. The
 catalog has no desktop game or iOS build for Music Rumble.
 
 Odd Shift is public. After updating Core, choose **Odd Shift → Stable → Install**
-or **Update** for the 26-game version. No GitHub sign-in or file transfer is needed. The Windows x64
-download uses the same [release](https://github.com/khonager/core/releases/tag/odd-shift-1.4.0).
+or **Update** for the 29-game version with Quick Shift and Weekend Specials. No GitHub sign-in or file transfer is needed. The Windows x64
+download uses the same [release](https://github.com/khonager/core/releases/tag/odd-shift-1.5.0).
 Earlier personal packages and the original 1.3.0 archive in `~/Downloads`
 still work offline. Core checks those bytes against independent local hashes.
 
@@ -362,7 +366,7 @@ Manage GitHub access in project details. The web preview has no sign-in flow.
 2. Grant **Contents → Read-only** and the automatic **Metadata → Read-only**.
    **Actions → Read-only** is optional for private build logs. Restrict installation
    to your account and install on selected repositories such as
-   `khonager/ShadowStrikeArena` only. GitHub grants access only where both
+   `khonager/ShadowStrikeArena` and `khonager/Riverfold` as needed. GitHub grants access only where both
    the signed-in user and the installation have access.
 3. Save the public **Client ID** as `CORE_GITHUB_CLIENT_ID` in
    [Core's Actions variables](https://github.com/khonager/core/settings/variables/actions).

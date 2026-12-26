@@ -59,6 +59,8 @@ for project in projects:
             tar = linux['nativeTar']
             assert re.fullmatch(r'native-v\d+\.\d+\.\d+', tar['tag'])
             assert re.fullmatch(r'[a-f0-9]{40}', tar['sha'])
+            if 'branch' in tar:
+                assert re.fullmatch(r'native/[a-z0-9][a-z0-9.-]*', tar['branch']) and '..' not in tar['branch']
             if 'nativeZip' in linux:
                 archive = linux['nativeZip']
                 def native_version(item):

@@ -20,6 +20,8 @@ class Project {
   final String? windowsAsset;
   final Map<String, dynamic>? linuxX64;
   final Map<String, dynamic>? gameDelivery;
+  bool get hasNativePreview =>
+      linuxX64?['nativeTar'] is Map || linuxX64?['nativeZip'] is Map;
   final List<String> singleApkAbis;
   String? get windowsDownload => windowsAsset == null
       ? null
@@ -29,11 +31,20 @@ class Project {
   Map? get distribution => repository == 'khonager/core'
       ? (linuxX64?['distribution'] ?? gameDelivery?['androidPreview']) as Map?
       : null;
-  bool get distributionDev => distribution != null && linuxX64 == null;
-  String? get distributionTag => distribution?['tag'] as String?;
-  String? get distributionSha => distribution?['sha'] as String?;
+  // A private desktop game may also share its repo with another app.
+  // Keep its pinned history separate without routing it to public downloads.
+  Map? get _history {
+    final tar = linuxX64?['nativeTar'];
+    return tar is Map && tar['branch'] is String ? tar : distribution;
+  }
+
+  bool get distributionDev =>
+      _history != null && (linuxX64 == null || hasNativePreview);
+  String? get distributionTag => _history?['tag'] as String?;
+  String? get distributionSha => _history?['sha'] as String?;
   String? get distributionBranch =>
-      distributionTag == null ? null : 'distribution/$distributionTag';
+      _history?['branch'] as String? ??
+      (distributionTag == null ? null : 'distribution/$distributionTag');
   String get activityKey =>
       distributionTag == null ? repository : '$repository#$distributionTag';
   String get sourceUrl =>
@@ -41,15 +52,23 @@ class Project {
 
   bool includesRun(BuildRun run) => distributionBranch != null
       ? run.branch == distributionBranch
-      : repository != 'khonager/core' ||
-            !run.branch.startsWith('distribution/');
+      : switch (repository) {
+          'khonager/core' => !run.branch.startsWith('distribution/'),
+          'khonager/Riverfold' => !run.branch.startsWith('native/'),
+          _ => true,
+        };
 
   bool includesRelease(Release release) => distributionTag != null
       ? release.dev == distributionDev &&
             release.tag == distributionTag &&
             release.json['target_commitish'] == distributionSha
-      : repository != 'khonager/core' ||
-            !RegExp(r'^[a-z][a-z0-9_-]*-\d+\.\d+\.\d+$').hasMatch(release.tag);
+      : switch (repository) {
+          'khonager/core' => !RegExp(
+            r'^[a-z][a-z0-9_-]*-\d+\.\d+\.\d+$',
+          ).hasMatch(release.tag),
+          'khonager/Riverfold' => !release.tag.startsWith('native-v'),
+          _ => true,
+        };
 
   factory Project.fromJson(Map<String, dynamic> j) {
     final repo = j['repository'] as String;
