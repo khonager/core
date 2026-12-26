@@ -1,44 +1,46 @@
-# Music Rumble 0.2
+# Android upgrade verification
 
-A local Android music player with a tactile guessing game. Native Kotlin and Android framework views. Runs on Android 8.0 or newer. The build targets Android 16. This development preview can be installed over 0.1 when the signer matches. Do not uninstall if you want to keep local clips and settings.
+The APKs and signing key are deliberately absent. A successful source build alone cannot qualify the frozen 0.3 candidate for distribution.
 
-## Listen
+## Local test of the frozen APKs
 
-- In Library, use **Add local files** or **Choose a music folder**. File and folder access comes from Android's document picker. Folder grants include descendants. Pick the same folder again to refresh. The app has no internet or broad media permission. Cloud providers can vary in what they display. Use files already on the device.
-- Browse Songs, Albums, Artists or Folders. Search matches title, album, artist and folder. Tap a track to queue the current view and open Now playing. Tap a track menu to play it next, append it to the queue, add it to a saved playlist or forget it.
-- The playback bar reopens the player. Use the slider to seek. Previous restarts after three seconds. Next skips even with repeat-one enabled. The queue can be saved as a playlist. Shuffle and repeat apply to the current in-memory session. The displayed queue shows insertion order, even when shuffled.
-- Playback uses a media session and foreground service. Android supplies media controls while playing. Unplugging headphones pauses audio. Opening a game releases audio, focus and media controls. Use Play to continue afterward. A process restart can discard the current queue.
-- On Now playing, tap **Lyrics**. Choose **Original** and **Translation** separately. Use local LRC or plain text files you have rights to use. Timed lines follow playback. Tap a timed line to seek. Scroll manually to browse without automatic movement. A timed tap resumes following. Two untimed files pair by line number. There is no scraping or automatic translation.
+Use Linux with KVM, FFmpeg, Python 3.10+, a JDK, Kotlin CLI and an Android SDK with the command-line tools, platform tools, emulator and Build Tools 36. Use a fresh English AOSP profile with no personal data. Set ANDROID_HOME to the local SDK and put sdkmanager on PATH. Run the following from the unpacked kit. Supply private paths to the two exact APKs via OLD_APK and NEW_APK. The verifier never reads a keystore.
 
-## Play
+```sh
+set -eu
+test -r "$OLD_APK" && test -r "$NEW_APK"
+sha256sum -c sources.sha256
+unzip -q Music-Rumble-v0.2-Source.zip
+unzip -q Music-Rumble-v0.3-Source.zip
+(cd gates && python3 -m unittest -v test_harness)
+bash gates/fixtures.sh Music-Rumble-v0.2 Music-Rumble-v0.3 probes
+sdkmanager 'platform-tools' 'build-tools;36.0.0' 'emulator' 'system-images;android-30;default;x86_64'
+bash gates/emulator.sh --old "$OLD_APK" --new "$NEW_APK" \
+    --fixtures probes/build/fixtures --out evidence
+```
 
-Open **Game** and select 5–10 familiar local tracks, or use the pulse symbol on an album, artist, folder, playlist or song list. The game checks up to four six-second excerpts per track, favoring different pulse lengths, gaps and accents distributed through the excerpt. It needs usable cues from all five modes. On slow devices it may evaluate fewer candidates. This is a heuristic, with no claim that it will always find a memorable passage.
+For a second run choose an unused evidence directory. The launcher creates its own temporary AVD, checks the serial and stops only its own process. Set RUMBLE_EMULATOR_PORT to an unused even emulator port if 5592 is in use. For a standalone fresh test AVD use the command below instead of emulator.sh. Do not use a personal or shared emulator.
 
-Try **Tune** first. Start low, then compare a pair of taps and a steady beat. Choose **Play both** to learn a clip. **Feel only** plays the tactile pattern. Audio previews are six-second 16 kHz mono analysis copies. Full-track listening uses the platform decoder and the original file. Haptic output depends on the actuator, Android settings and app focus. There is no gapless or pitch-fidelity guarantee.
+```sh
+python3 gates/gate.py --serial "$TEST_EMULATOR_SERIAL" --tools "$ANDROID_HOME/build-tools/36.0.0" \
+    --old "$OLD_APK" --new "$NEW_APK" --fixtures probes/build/fixtures --out evidence
+```
 
-- **Quick play** uses the selected mode and two or four choices. A revealed song leaves the pool. Quick scores stay separate from blind results.
-- **Blind test** keeps the original five modes, randomized four-choice format and v1 export. Each track is tested once per mode. Chance accuracy is 25%. End early to export partial rows. Learn each example equally before comparing conditions. The hidden question never submits preview audio. Real recognition needs human trials.
-- **Original vibration lab** keeps the 0.1 practice clips, comfort and previous blind result. Benchmarks from the full player have a separate saved result. Export before replacing a result with a newer run. Tune also offers a capability export.
+The driver refuses a phone, an existing Music Rumble installation or nonempty Downloads. It sets animation and screen timeout settings on the throwaway emulator. It installs 0.2, drives the picker twice, saves an ordered playlist, verifies five actual lab clips, adjusts strength and confirms a cold start. It then installs 0.3 with adb install -r, checks the UID, opens the Flutter launcher, verifies playback and seek, attaches two local LRC files, tests queue jump, background and locked media transport, resumes and imports a sixth file in Flutter. It checks the old lab and calibration, validates six-second timelines, prepares a playlist twice, and when a vibrator is reported, attempts a blind choice followed by explicit audio playback and anonymous export. It uses UIAutomator, media session and audio activity checks. Navigation assumptions require a 720 × 1560 English AOSP screen at 320 dpi with an unlocked profile.
 
-## Local data
+## Interpreting a result
 
-Song tags, scoped content references, playlist order, attached text and the original practice clips live in app storage. Cover thumbnails and selected-game audio excerpts have bounded caches. Replacing a file without a change to its size or reported modification time can leave an old excerpt. Forget the track and re-add it to refresh. Folder access is retained while another indexed track still needs it. Forgetting a track does not delete the original file or independent clips in the original vibration lab. Android may revoke document grants after moves, provider changes or large numbers of individual file selections. Prefer folders for large libraries.
+- Exit 0 plus `releaseGate: true` in evidence/gate.json applies only to the checksum-pinned release pair. Inspect captures before deciding to distribute.
+- Exit 3 records a missing vibrator after checking the disabled test controls. This does not pass the scored path. Android virtual devices can expose no vibration service. A device reporting support still cannot measure a human's perception or confirm physical motion.
+- Every other nonzero exit is a failed or incomplete check. The last completed step and a private screenshot aid diagnosis. Android image revisions can change picker labels and accessibility output. Inspect failures instead of suppressing assertions.
+- A run with `--test-signed` verifies a separate pair of test builds and cannot mark the release gate true. No runner stores the temporary signing key. The real signing identity stays outside the kit.
 
-The player accepts compatible local WAV, MP3 and FLAC files. Format variants, inaccessible providers, protected media and damaged files can fail. No streaming service integration. No user tracks, scores, attached lyrics or signing keys are bundled. The game includes only deterministic, non-musical test signals.
+## Optional Actions smoke test
 
-## Source boundaries
+Coordinate branch ownership with the Core maintainer first. The workflow in this kit accepts a push only to `qa/rumble-host-check` and requests read-only repository access on a standard public Ubuntu runner. Use an isolated tree containing only the kit. Never paste the candidate APK, a private key or test captures into that branch. Do not merge the workflow into any release branch. Its only outputs are runner checks and a JSON summary. It has no publish step and uploads no executable, screenshots or device logs. A hosted run is optional and requires a public repository approved for this use with free standard Actions minutes.
 
-- `Dsp.kt`, `Trial.kt`, `Quiz.kt` and `Lyrics.kt` are pure Kotlin. They operate on PCM, pulse lists, track ordinals and text. The original five encoders, motor mapping and trial planner are unchanged.
-- `Media.kt` handles Android decoding and short preview audio. `Motor.kt` accepts ordered pulses with millisecond start, duration, strength and relative tone. It selects a supported frequency envelope, amplitude waveform or timing fallback. Requests are limited to six seconds, 35% active time and 30 ms rest between pulses. A fixed-strength motor can only approximate a lighter touch by shortening taps.
-- `Playback.kt` owns playback, queue transitions, the media session, audio focus and system controls. `Catalog.kt` owns grants and storage. `Player.kt`, `Chrome.kt`, `Surface.kt` and `GameActivity.kt` are Android presentation and orchestration.
-- A future Flutter host can bind playback and transport commands, listen for state changes, and invoke the native clip and pulse APIs through platform channels. Keep file handles, sample buffers, focus and vibration scheduling on the host. iOS would require a separate local player and Core Haptics output. The current project contains no Flutter, desktop or iOS executable.
+The hosted path compiles 0.2 and 0.3 from the two sanitized source archives. It removes the old manifest package attribute for Android Gradle Plugin 8 and enables the Kotlin plugin already declared in the Flutter template, only in temporary CI copies. The runner creates one temporary test key for both APKs. Even a successful hosted job does not validate the frozen signatures or binaries.
 
-## Build
+## Baseline evidence
 
-Use Android Studio with JDK 17+, Gradle 8.13 and Android platform 36, or run `gradle assembleDebug` with the matching Gradle installation. A fresh debug key cannot upgrade a build signed by a different developer.
-
-For the direct build used for this release use a Linux directory outside the project, referenced by `RUMBLE_SDK`. Put Android 36 `android.jar`, Android Build Tools 36.1.0 under `bt/`, standalone R8 8.9.35 as `r8.jar`, and a Kotlin 2.1.21 compiler under `compiler/`. The example `tools/kotlinc-launcher` goes in the SDK root as `kotlinc`. Its classpath includes the compiler-embeddable, stdlib and script-runtime jars, Kotlin reflect 1.6.10, IntelliJ trove4j 1.0.20200330, kotlinx-coroutines-core-jvm 1.8.0 and JetBrains annotations 13.0. Use Java 21, zip and FFmpeg.
-
-Run `tools/build.sh` for an aligned unsigned APK. For a signed local test, point `RUMBLE_KEYSTORE`, `RUMBLE_KEY_ALIAS` and `RUMBLE_PASSWORD_FILE` at your own private signing configuration, stored outside the checkout. The APK goes to `build/pilot/Music-Rumble.apk`. Verify the certificate with Android Build Tools before distributing an update. A package ID by itself does not prove update compatibility.
-
-Run `tools/check.sh` for deterministic signal, timing, scheduling, queue, language-pairing and resampling checks. The script generates test files from non-musical signals and a standard color bar pattern. Run `tests/motor/run.sh` with an Android 36 SDK for independent fake actuator checks. `tools/check_export.py` accepts a path to an exported JSON file. For UI testing without a real motor, run `tools/simulation.sh` with a private local test signer. The resulting separate simulator app is for testing only. It must never be distributed as the player.
+The local run compiled both signal processors from the independently extracted archives. It checked full PCM and every pulse time, duration, strength and tone for 25 patterns. Its serialized SHA-256 was `b4568c4d323448110546e6b357799e7825c179d9e4e8bd410bf04829bd28ce19`. All five generated audio fixtures and both timed text files were byte-identical to the previous local probes. The original APK fingerprints and signatures were checked separately. No device or Actions run is claimed by this kit.

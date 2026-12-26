@@ -1,0 +1,57 @@
+name: Android host compatibility
+on:
+  push:
+    branches: [qa/rumble-host-check]
+permissions:
+  contents: read
+jobs:
+  isolated-android:
+    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/qa/rumble-host-check' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      CI: 'true'
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      DART_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Check source identity and set up the runner
+        run: |
+          set -euo pipefail
+          sha256sum -c sources.sha256
+          (cd gates && python3 -m unittest -v test_harness)
+          test -c /dev/kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          command -v sdkmanager adb kotlinc kotlin
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
+          echo "RUMBLE_BUILD_TOOLS=$ANDROID_HOME/build-tools/36.0.0" >> "$GITHUB_ENV"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg acl
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+          sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'emulator' 'system-images;android-30;default;x86_64' >/dev/null
+          git clone --quiet --single-branch --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = ae9b586f34a8443573f82ef57c3bf914a908cbf7
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          unzip -q Music-Rumble-v0.2-Source.zip
+          unzip -q Music-Rumble-v0.3-Source.zip
+      - name: Compare 25 tactile patterns and create synthetic inputs
+        run: |
+          bash gates/fixtures.sh Music-Rumble-v0.2 Music-Rumble-v0.3 probes
+      - name: Compile both sources and sign with one temporary identity
+        run: bash gates/test-builds.sh
+      - name: Verify Android update and transport on a throwaway emulator
+        run: |
+          bash gates/emulator.sh --old "$RUNNER_TEMP/old.apk" --new "$RUNNER_TEMP/new.apk" \
+            --fixtures probes/build/fixtures --out result --test-signed
+      - name: Record only checks and summary counts
+        if: always()
+        run: |
+          if test -e result/gate.json; then tee -a "$GITHUB_STEP_SUMMARY" < result/gate.json; fi
+          echo "Test-signed builds only. Candidate distribution is not enabled." >> "$GITHUB_STEP_SUMMARY"
