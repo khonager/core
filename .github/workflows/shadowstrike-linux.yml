@@ -1,0 +1,56 @@
+name: ShadowStrikeArena Linux controller revision
+on:
+  push:
+    branches: [distribution/shadow-strike-arena-0.4.1-p2.1]
+permissions:
+  contents: read
+concurrency:
+  group: shadow-strike-arena-0.4.1-p2.1
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/distribution/shadow-strike-arena-0.4.1-p2.1' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify the binary-only package and start it offline
+        run: |
+          set -euo pipefail
+          file=ShadowStrikeArena-0.4.1-p2.1-Linux-x86_64.tar.gz
+          cat build/*.bin > "$file"
+          test "$(stat -c %s "$file")" = 37159060
+          echo "d06959ee0bb66dbaf80ceb4384eafc42533d3aabd4c27a518a4cd1593900b81a  $file" | sha256sum -c -
+          tar xzf "$file"
+          cd ShadowStrikeArena-Linux
+          test "$(find . -type f |wc -l)" = 6
+          echo "0cc528025a237ca1dfb4232ad6454b445477d548b3f0308ac2e568d671988fe3  ShadowStrikeArena.pck" |sha256sum -c -
+          echo "b82e14a8372e07ac58abf333459175bbe2c156e2c66258390dcc7adb4900a535  ShadowStrikeArena.x86_64" |sha256sum -c -
+          timeout 60 ./ShadowStrikeArena.x86_64 --headless --fixed-fps 60 --quit-after 300
+  publish:
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Publish the verified development archive once
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          file=ShadowStrikeArena-0.4.1-p2.1-Linux-x86_64.tar.gz
+          cat build/*.bin > "$file"
+          echo "d06959ee0bb66dbaf80ceb4384eafc42533d3aabd4c27a518a4cd1593900b81a  $file" | sha256sum -c -
+          repo="repos/$GITHUB_REPOSITORY"
+          tag=shadow-strike-arena-0.4.1-p2.1
+          test "$(gh api "$repo/git/ref/heads/distribution/shadow-strike-arena-0.4.1-p2.1" --jq '.object.sha')" = "$GITHUB_SHA"
+          gh api --silent -X POST "$repo/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
+          gh release create "$tag" "$file" --verify-tag --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title 'ShadowStrikeArena 0.4.1 · P2 fix 1' \
+            --notes 'Linux x86-64 development binary. A second external controller can claim an unready seat in Local duel. The title screen remains at 0.4.1. Protocol 4 and the save location are unchanged.'
