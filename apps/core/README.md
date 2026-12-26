@@ -64,6 +64,11 @@ nix develop
    choose **Install** or **Update**, then **Play**. Quit from the game to return
    to Core. Steam's Stop command may close both. **Exit Core** returns to Steam.
 
+Choose **Stable** for Odd Shift 1.1 and **Development** for the
+ShadowStrikeArena 0.1.0 native preview. The latter uses the private
+`khonager/ShadowStrikeArena` release on Linux and Windows. Windows opens its
+verified ZIP link in a signed-in browser. Core hides unavailable downloads.
+
 Core checks its own releases and the game catalog each time it opens.
 Choose **Update Core** to download a verified update. When it is ready, choose
 **Close to update** and open Core again in Steam. The updated catalog appears

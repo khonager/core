@@ -52,7 +52,7 @@ void main() {
           : 'Core $_version\nSource $_new\n',
     );
     File(
-      personal ? '/usr/bin/true' : '/usr/bin/sleep',
+      personal ? '/usr/bin/true' : '/usr/bin/cat',
     ).copySync('$path/core_app');
     Directory('$path/lib').createSync();
     for (final lib in [
@@ -150,10 +150,19 @@ void main() {
       await expectLater(stage(), throwsStateError);
       final candidate = Link('$base/pending').targetSync();
       expect(File('$base/$candidate/install.sh').existsSync(), isFalse);
-      final app = await Process.start(launch, ['1'], environment: environment);
-      for (int i = 0; i < 100 && !Link('$base/trial').existsSync(); i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-      }
+      // cat signals that verification is complete and the new executable
+      // has actually launched. Keep it alive until we simulate a first frame.
+      final signal = write('${root.path}/ready', '1');
+      final pipe = '${root.path}/wait';
+      expect(Process.runSync('mkfifo', [pipe]).exitCode, 0);
+      final app = await Process.start(launch, [
+        signal.path,
+        pipe,
+      ], environment: environment);
+      expect(
+        await app.stdout.first.timeout(const Duration(seconds: 10)),
+        '1'.codeUnits,
+      );
       expect(Link('$base/trial').targetSync(), candidate);
       await updater.markReady();
       expect(active(), old);
@@ -162,9 +171,12 @@ void main() {
       await trial.markReady();
       expect(active(), candidate);
       expect(await trial.pending(), isFalse);
+      File(pipe).writeAsStringSync('');
       expect(await app.exitCode, 0);
       expect(
-        (await Process.run(launch, ['0'], environment: environment)).exitCode,
+        (await Process.run(launch, [
+          '/dev/null',
+        ], environment: environment)).exitCode,
         0,
       );
       expect(await updater.currentSha(), isNull);

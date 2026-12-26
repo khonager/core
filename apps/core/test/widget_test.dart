@@ -1,9 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show Platform;
+import 'dart:io' show Directory, Platform;
 
 import 'package:core_app/data/github.dart';
 import 'package:core_app/data/library.dart';
+import 'package:core_app/data/linux_download.dart';
 import 'package:core_app/domain/project.dart';
 import 'package:core_app/main.dart';
 import 'package:core_app/platform/device.dart';
@@ -107,6 +108,9 @@ Future<Library> library({
     github: GitHub(
       client: MockClient((r) async {
         if (offline) throw Exception('offline');
+        if (r.url.path.endsWith('/releases/latest')) {
+          return http.Response('{}', 404);
+        }
         if (r.url.path.endsWith('/releases')) {
           final response = releaseResponse?.call(r.url);
           if (response != null) return response;
@@ -193,6 +197,95 @@ Future<Library> library({
 }
 
 void main() {
+  testWidgets(
+    'ShadowStrikeArena native preview uses the verified Development release only',
+    (tester) async {
+      const owner = 'khonager/ShadowStrikeArena';
+      const web = 'https://github.com/$owner/releases';
+      const tag = 'native-v0.1.0';
+      const win = 'ShadowStrikeArena-Windows-x86_64.zip';
+      const linux = 'ShadowStrikeArena-Linux-x86_64.zip';
+      Map<String, dynamic> asset(
+        String name,
+        int id,
+        int size,
+        String digest,
+      ) => {
+        'id': id,
+        'state': 'uploaded',
+        'name': name,
+        'size': size,
+        'digest': 'sha256:$digest',
+        'url': 'https://api.github.com/repos/$owner/releases/assets/$id',
+        'browser_download_url': '$web/download/$tag/$name',
+      };
+      final native = asset(
+        linux,
+        944181068,
+        31249163,
+        '1dd705de9cdc4f4204a31fabdad3e9957995b9e4563efa52b9901ffc803fe6b9',
+      );
+      final metadata = {
+        'tag_name': tag,
+        'draft': false,
+        'prerelease': true,
+        'published_at': '2026-12-26T00:00:00Z',
+        'html_url': '$web/tag/$tag',
+        'assets': [
+          native,
+          asset(
+            win,
+            944181063,
+            38397323,
+            '9627a04fcf5aa8502acee1331c890ab98fab6716843e7a25e98fcefbc36b5203',
+          ),
+        ],
+      };
+      final device = TestDevice();
+      final lib = (await tester.runAsync(
+        () => library(
+          device: device,
+          releaseResponse: (url) async =>
+              http.Response(jsonEncode([metadata]), 200),
+        ),
+      ))!;
+      addTearDown(lib.dispose);
+      final project = lib.projects.singleWhere(
+        (p) => p.id == 'shadow-strike-arena',
+      );
+      LinuxBuild? lookup(bool dev) => LinuxBuild.latest(
+        project,
+        [Release(metadata)],
+        dev,
+        Directory('no-offline-build'),
+      );
+      expect(lookup(false), isNull);
+      final found = lookup(true)!;
+      expect(found.assetId, 944181068);
+      expect(found.sha, '74b953f0fcbbba500a0bc7cd08734b4bacc02826');
+      expect(found.version, '0.1.0');
+      native['digest'] = 'sha256:${'0' * 64}';
+      expect(lookup(true), isNull);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(platform: TargetPlatform.windows),
+          home: DetailsScreen(project: project, library: lib),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final download = find.text('Download for Windows x64');
+      expect(download, findsNothing);
+      await tester.tap(find.text('Development'));
+      await tester.pumpAndSettle();
+      expect(download, findsOneWidget);
+      await tester.tap(download);
+      await tester.pumpAndSettle();
+      expect(device.openedUrls, ['$web/download/$tag/$win']);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
   testWidgets('game details offer a verified Windows ZIP only on Windows', (
     tester,
   ) async {

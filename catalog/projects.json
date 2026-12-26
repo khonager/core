@@ -216,7 +216,7 @@
     "id": "shadow-strike-arena",
     "name": "ShadowStrikeArena",
     "category": "Games",
-    "description": "A native arena fighter for Linux. Pick a fighter and step into the ring.",
+    "description": "A native arena fighter for Linux and Windows. Pick a fighter and step into the ring.",
     "repository": "khonager/ShadowStrikeArena",
     "linuxX64": {
       "schema": 1,
@@ -225,7 +225,25 @@
       "files": [
         "ShadowStrikeArena-Linux/ShadowStrikeArena.pck"
       ],
-      "private": true
+      "private": true,
+      "nativeZip": {
+        "tag": "native-v0.1.0",
+        "name": "ShadowStrikeArena-Linux-x86_64.zip",
+        "size": 31249163,
+        "digest": "sha256:1dd705de9cdc4f4204a31fabdad3e9957995b9e4563efa52b9901ffc803fe6b9",
+        "id": 944181068,
+        "sha": "74b953f0fcbbba500a0bc7cd08734b4bacc02826",
+        "localDigest": "sha256:594c366e5171b1aad6ad03f186c25baa1d62abfebe2d843671dda2f118847a9a"
+      }
+    },
+    "gameDelivery": {
+      "windowsX64": {
+        "tag": "native-v0.1.0",
+        "name": "ShadowStrikeArena-Windows-x86_64.zip",
+        "size": 38397323,
+        "digest": "sha256:9627a04fcf5aa8502acee1331c890ab98fab6716843e7a25e98fcefbc36b5203",
+        "id": 944181063
+      }
     }
   }
 ]
