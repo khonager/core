@@ -311,14 +311,18 @@ func select_view():
 	var total=game.games.size()
 	var pages=ceili(total/6.0)
 	var highlight=sel==0
+	var preview=highlight and game.preset!=0 and game.queue_ids.is_empty()
+	# Set cards show the first rounds in play order. Keep the IDs used for
+	# the custom queue and the full five-page browser completely separate.
+	var entries=game.curated() if preview else game.games
 	tile(36,102,1208,70,LIME if highlight else PANEL,INK if highlight else LINE,3,18,4)
 	var fg=INK if highlight else PAPER
 	twinkle(Vector2(73,137),17,fg)
 	word(112,135,game.SETS[game.preset][0].to_upper(),33,fg,482,true,0,1)
 	word(822,135,"%d ROUNDS"%(game.lengths[game.cursor] if game.preset==0 else game.curated().size()),30,fg,240,true)
 	word(1208,137,device_key("X")+"    Shuffle length",18+big,fg,230,false,0,-1)
-	for index in range(page*6,mini(page*6+6,total)):
-		var data=game.games[index]
+	for index in range(page*6,mini(page*6+6,entries.size())):
+		var data=entries[index]
 		var x=36+index%3*406
 		var y=192+(index%6)/3*190
 		var focus=sel==index+1
@@ -334,23 +338,43 @@ func select_view():
 		word(x+84,y+32,format_mode(data),17,Color(data.color),122,true)
 		tile(x+305,y+17,67,32,INK)
 		word(x+339,y+33,"%ds"%data.duration,18)
-		if data.id in game.Registry.EXPANSION:
+		if data.id in game.Registry.OVERTIME:
 			tile(x+305,y+78,67,31,LIME,INK,2,10)
 			word(x+338,y+93,"NEW",20,INK,57,true)
-		if index+1 in game.queue_ids:
+		if preview or index+1 in game.queue_ids:
 			tile(x+16,y+77,64,34,LIME,INK,2,10)
-			word(x+48,y+93,"#%d"%(game.queue_ids.find(index+1)+1),21,INK)
+			word(x+48,y+93,"#%d"%(index+1 if preview else game.queue_ids.find(index+1)+1),21,INK)
 		word(x+195,y+146,data.title,31+big,c if focus else PAPER,356,true)
+	# The final row can be empty. Make it a useful controller preview without
+	# changing the six-per-page navigation grid or adding a focusable tile.
+	if sel>0 and page==pages-1 and total-6*page<=3:
+		var entry=game.games[sel-1]
+		var accent=Color(entry.color)
+		tile(36,389,1204,164,INK,LINE,2,18,4)
+		spotlight(127,403,145,126,accent)
+		draw_prop(entry,Vector2(126,464),106)
+		word(226,425,entry.title.to_upper(),31+big,accent,485,true,0,1)
+		word(1206,425,device_key("A")+"   /   Watch the demo",19+big,LILAC,466,false,0,-1)
+		word(226,465,entry.get("objective",entry.rules[0]),22+big,PAPER,958,false,0,1)
+		for b in 3:
+			var x=224+331*b
+			tile(x,495,88,39,[LILAC,LIME,Color("73e6ff")][b],INK,2,12)
+			word(x+44,514,device_key(["MOVE","A","X"][b]),22,INK,77,true)
+			word(x+99,514,entry.controls[b],20+big,PAPER,217,false,0,1)
 	if sel==0:
-		var names="One win earns one point. Ties count.  "+device_key("Y")+"  for themed playlists."
-		if game.preset!=0:
-			names="   /   ".join(game.curated().map(func(d):return d.title))
+		var names="One point per win. Ties count.   "+device_key("Y")+"   for 6 new games & themed sets."
+		if preview:
+			names="Play these rounds in order. Empty seats get CPU teammates or rivals."
+			if entries.size()>6:
+				names="Then   /   "+"   /   ".join(entries.slice(6).map(func(d):return d.title))
 		word(640,590,names,20+big,LIME,1130)
 	else:
 		word(640,590,game.games[sel-1].tagline,24+big,PAPER,1130)
-	if pages>1:
+	if preview:
+		word(640,625,"SET PREVIEW    /    "+device_key("Y")+"   NEXT SET    /    "+device_key("A")+"   START",17+big,LILAC,960)
+	elif pages>1:
 		word(640,625,"%s      /      PAGE  %d  OF  %d      /      %s"%[device_key("LB"),page+1,pages,device_key("RB")],17+big,LILAC,780)
-	var actions=[["D","Browse"],["A","How to play"],["X","Shuffle"],["Y","Queue" if sel else ("Next set" if game.queue_ids.is_empty() else "Clear queue")],["B","Lobby"]]
+	var actions=[["D","Browse all" if preview else "Browse"],["A","Play set" if preview else "How to play"],["X","Shuffle"],["Y","Queue" if sel else ("Next set" if game.queue_ids.is_empty() else "Clear queue")],["B","Lobby"]]
 	if not game.queue_ids.is_empty():
 		actions.insert(4,["START","Play %d"%game.queue_ids.size()])
 	prompts(actions)
@@ -386,6 +410,8 @@ func role_label(i:int,short:bool=false)->String:
 	var d=game.current
 	match d.mode:
 		"Solo":
+			if d.has("score_labels"):
+				return d.score_labels[int(i==game.solo)] if short else d.roles[int(i==game.solo)].to_upper()
 			if i==game.solo:
 				return d.roles[-1].to_upper() if not short else {"kaiju":"GIANT","button":"HOST"}.get(d.id,"SOLO")
 			return "CREW"

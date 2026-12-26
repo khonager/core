@@ -2,8 +2,9 @@ extends RefCounted
 # Scan resource paths, so discovery also works in a packaged .pck.
 const FIRST=["shadow","glitter","office","reactor","button","chefs","dating","fishing","gravity","slice","taxes","taxi"]
 const EXPANSION=["seated","train","kaiju","exam","magnet","pinball","disco","planet"]
+const OVERTIME=["grapple","stamp","kittens","vacuum","turf","curling"]
 static func catalogue()->Array:
-	var ids=FIRST+EXPANSION
+	var ids=FIRST+EXPANSION+OVERTIME
 	for folder in ResourceLoader.list_directory("res://games"):
 		if folder.ends_with("/") and not folder.trim_suffix("/") in ids:
 			ids.append(folder.trim_suffix("/"))

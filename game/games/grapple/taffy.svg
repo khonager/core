@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1280" height="720" viewBox="0 0 1280 720">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#8156e1"/><stop offset=".44" stop-color="#f06bd6"/><stop offset=".82" stop-color="#ffadae"/><stop offset="1" stop-color="#ffdb8d"/></linearGradient>
+<radialGradient id="aura"><stop stop-color="#fff998" stop-opacity=".8"/><stop offset="1" stop-color="#fff98d" stop-opacity="0"/></radialGradient>
+<g id="lollipop"><rect x="-6" width="12" height="220" fill="#eb99d1"/><circle r="63" fill="#ffc8bc"/><path d="M-12 12Q-26-1-10-15Q12-31 29-5Q46 15 22 35Q-6 59-34 32Q-64 7-45-23Q-20-57 14-48Q45-45 56-16" stroke="#fa8bb6" stroke-width="14" fill="none" stroke-linecap="round"/></g>
+<g id="mint"><rect x="-14" y="-22" width="158" height="315" rx="74" fill="#76d1d1"/><path d="M-13 132L129 17Q141 35 142 62L-13 192ZM-13 258L143 124V188L-4 293H-13Z" fill="#d5efdc"/><path d="M7 61Q10 16 47-2" fill="none" stroke="#c6fff1" stroke-width="12" stroke-linecap="round"/></g>
+<g id="floss"><path d="M3 42Q-4-3 45 7Q66-29 101 2Q134-15 154 11Q192-10 217 25Q250 20 250 47H0Z" fill="#fff4df"/><path d="M0 36Q25 20 63 34Q109 9 147 29Q179 21 193 37Q230 25 251 47Q251 73 207 70Q185 90 145 70Q100 84 76 66Q40 80 27 65Q0 64 0 36" fill="#ffccd8"/></g>
+<g id="cherry"><path d="M0 0Q10-38 52-63Q36-51 37-33" fill="none" stroke="#325692" stroke-width="9"/><path d="M19-34Q-1-74-40-62Q-15-24 19-34" fill="#39baae" stroke="#325692" stroke-width="4"/><circle r="34" fill="#ff487f" stroke="#742d77" stroke-width="5"/><ellipse cx="-13" cy="-12" rx="9" ry="11" fill="#fff0d2"/></g>
+</defs>
+<rect width="1280" height="720" fill="url(#sky)"/>
+<circle cx="634" cy="395" r="380" fill="url(#aura)"/>
+<g id="rays" fill="#fff2d3" opacity=".16"><path d="M640 426L-25 178V96ZM640 426L276 0H103ZM640 426L572 0H434ZM640 426L696 0H795ZM640 426L900 0H1040ZM640 426L1280 82V151ZM640 426L1280 281V344ZM640 426L0 394V307Z"/></g>
+<g opacity=".55"><path d="M-80 481Q261 612 501 356Q738 167 987 309Q1180 435 1340 295" stroke="#ff8c9b" stroke-width="83" fill="none"/>
+<path d="M-80 494Q261 625 501 369Q738 180 987 322Q1180 448 1340 308" stroke="#ffd394" stroke-width="60" fill="none"/>
+<path d="M-80 506Q261 637 501 381Q738 192 987 334Q1180 460 1340 320" stroke="#c9f3c7" stroke-width="36" fill="none"/>
+<path d="M-80 516Q261 647 501 391Q738 202 987 344Q1180 470 1340 330" stroke="#91d8e3" stroke-width="20" fill="none"/></g>
+<g opacity=".65"><use xlink:href="#floss" x="-57" y="211"/><use xlink:href="#floss" x="1021" y="171"/><use xlink:href="#floss" x="263" y="295"/><use xlink:href="#floss" x="852" y="395"/></g>
+<g opacity=".74"><use xlink:href="#lollipop" x="295" y="449"/><use xlink:href="#lollipop" x="980" y="492"/><use xlink:href="#lollipop" x="799" y="413"/><use xlink:href="#mint" x="-15" y="455"/><use xlink:href="#mint" x="1090" y="509"/><use xlink:href="#mint" x="468" y="481"/></g>
+<path d="M0 613Q53 521 155 567Q203 523 282 562Q368 529 444 589Q518 551 575 595Q654 521 739 588Q857 520 925 581Q988 527 1087 585Q1213 523 1280 587V720H0Z" fill="#db67bb"/>
+<path d="M0 598Q54 572 122 600Q191 572 259 607Q377 583 479 625Q586 581 684 625Q753 569 884 624Q996 559 1082 609Q1172 551 1280 616V720H0Z" fill="#ffbfe3"/>
+<use xlink:href="#cherry" x="170" y="639"/><use xlink:href="#cherry" x="1135" y="648"/>
+<rect y="654" width="1280" height="66" fill="#74438d"/>
+<path d="M0 648H1280V684Q1262 727 1228 682H1193Q1160 713 1142 683H1040Q1021 744 999 685H822Q777 740 757 682H695Q683 719 658 685H498Q471 715 447 687H325Q289 739 270 683H134Q91 726 82 684H0Z" fill="#65edd7" stroke="#38215a" stroke-width="6"/>
+<path d="M0 657H1280" stroke="#feffba" stroke-width="7"/>
+<g fill="none" stroke-width="6" stroke-linecap="round"><path d="M40 673L51 666M142 670L152 676M211 672L224 669M340 679L352 672M517 668L527 676M612 670L625 676M772 669L784 677M924 677L935 670M1038 670L1055 677M1194 680L1202 671" stroke="#e343a9"/><path d="M69 677L75 670M183 677L193 668M291 676L304 673M402 672L414 677M553 677L562 670M664 682L670 671M858 670L866 678M987 672L998 679M1118 672L1127 678M1251 668L1262 675" stroke="#375dac"/></g>
+</svg>

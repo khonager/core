@@ -24,13 +24,14 @@ var choices=Rig.options()
 # A curated set contains stable ids. Custom and shuffle still discover all modules.
 const SETS=[
 	["Shuffle   /   Party tournament",[]],
+	["Fresh arrivals",Registry.OVERTIME],
 	["First night",["glitter","fishing","office"]],
-	["All together",["reactor","train","chefs","planet"]],
-	["One against the crew",["shadow","button","kaiju"]],
+	["All together",["reactor","train","chefs","planet","kittens"]],
+	["One against the crew",["shadow","button","kaiju","vacuum"]],
 	["Hot seats",["taxi","slice","taxes","gravity"]],
 	["After dark",["seated","shadow","pinball","dating"]],
 	["Night school",["exam","disco","magnet","dating"]],
-	["Fresh arrivals",Registry.EXPANSION]
+	["Second shift",Registry.EXPANSION]
 ]
 var preset:=0
 var playlist:Array=[]

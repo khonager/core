@@ -24,8 +24,7 @@ func start():
 	if args[5]!="single":
 		party.join(devices[1])
 	var id=args[0]
-	var which="platforms" if id in ["glitter","reactor","gravity","chefs","planet","train"] else ("chase" if id in ["office","button","shadow","taxi","kaiju","seated"] else ("physics" if id in ["magnet","pinball"] else "arcade"))
-	driver=load("res://tests/drivers/%s.gd"%which).new()
+	driver=preload("res://tests/drivers/index.gd").for_game(id)
 	seed(int(args[3]))
 	arena=mod.new()
 	root.add_child(arena)

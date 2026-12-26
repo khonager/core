@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+<defs>
+<pattern id="drawers" width="174" height="116" patternUnits="userSpaceOnUse"><rect width="174" height="116" fill="#162838"/><rect x="5" y="3" width="164" height="107" rx="4" fill="#306473"/><path fill="#63999d" d="M8 6H166V9H8Z"/><rect x="51" y="26" width="66" height="28" fill="#e3cbb3" stroke="#142f40" stroke-width="5"/><path d="M62 39H99M52 73H119" stroke="#162838" stroke-width="6"/><path d="M52 69H119" stroke="#91b7b3" stroke-width="6"/></pattern>
+<pattern id="oak" width="270" height="92" patternUnits="userSpaceOnUse"><rect width="270" height="92" fill="#75403c"/><path d="M0 2H270M0 89H270M0 46H270M85 2V46M243 46V89" stroke="#3e2534" stroke-width="4"/><path d="M0 7H270M0 50H270M107 66Q146 56 182 66T251 60M35 24H65M128 30H178" fill="none" stroke="#9c5640" stroke-width="3"/></pattern>
+</defs>
+<rect width="1280" height="720" fill="url(#drawers)"/>
+<g stroke="#142338" stroke-width="6"><path fill="#fbc160" d="M1000 190L1149 153L1178 178L1215 171L1240 300L1020 357Z"/><path fill="#fff3cc" d="M1030 212L1193 186L1221 317L1050 333Z"/>
+<path fill="#81433a" d="M0 274L1280 274V720H0Z"/></g>
+<rect y="280" width="1280" height="440" fill="url(#oak)"/>
+<path d="M0 292H1280M0 705H1280" stroke="#ee975c" stroke-width="4"/>
+<g transform="translate(48 422) rotate(-12)"><rect width="102" height="158" fill="#ffe67e"/><path d="M15 32H80M15 54H70M15 80H80M25 120L50 139L89 89" fill="none" stroke="#88566d" stroke-width="6"/></g>
+<g transform="translate(1124 431) rotate(21)"><path fill="#fff" d="M0 0H106V145H0Z"/><path fill="#ffbb3a" stroke="#49273e" stroke-width="4" d="M5 170L35 56L52 61L22 176L7 190Z"/><circle cx="89" cy="38" r="49" fill="#f1ead2" stroke="#37233c" stroke-width="6"/><circle cx="89" cy="38" r="38" fill="#5c333d"/><ellipse cx="75" cy="26" rx="13" ry="6" fill="#bc8664"/></g>
+</svg>

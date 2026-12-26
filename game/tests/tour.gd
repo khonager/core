@@ -172,6 +172,17 @@ func run(main):
 		for i in 4:
 			await push(R)
 		check(party.settings.slots==8,"Eight-seat active replay")
+	if "--fresh" in args:
+		check(not shots and active,"Use --verify --active --fresh")
+		if "--odd" in args:
+			await push(R)
+		else:
+			await push(L)
+			await push(L)
+		check(party.settings.slots==(5 if "--odd" in args else 2),"Requested roster before CPU fill")
+		if "--reduced" in args:
+			party.settings.reduced=true
+			party.settings.flashes=false
 	await push(START)
 	check(game.page=="select","Game picker")
 	await snap("Picker")
@@ -187,6 +198,16 @@ func run(main):
 		for page in range(1,pages):
 			await push(JOY_BUTTON_LEFT_SHOULDER)
 		await push(L)
+	await push(Y)
+	check(game.curated().map(func(d):return d.id)==game.Registry.OVERTIME,"All six fresh arrivals in order")
+	await snap("Fresh")
+	await push(A)
+	check(game.current.id==game.Registry.OVERTIME[0] and game.playlist.size()==6,"New set from main banner")
+	if "--fresh" in args:
+		await fresh_set()
+		end()
+		return
+	await push(B)
 	if shots:
 		await push(Y)
 		await push(Y)
@@ -258,7 +279,7 @@ func run(main):
 				await snap("Countdown" if i==0 else "Goal-"+game.current.id)
 			await push(START)
 			check(game.page=="play","Skip countdown")
-			var timings={"train":191,"exam":110,"magnet":95,"pinball":124,"kaiju":78,"seated":221,"disco":420,"planet":112,"taxes":75,"dating":314}
+			var timings={"train":191,"exam":110,"magnet":95,"pinball":124,"kaiju":78,"seated":221,"disco":420,"planet":112,"taxes":75,"dating":314,"grapple":133,"stamp":2040,"kittens":131,"vacuum":60,"turf":650,"curling":138}
 			if game.current.id in timings:
 				set_driver()
 				for frame in timings[game.current.id]:
@@ -388,10 +409,51 @@ func run(main):
 	check(game.count==4 and party.is_bot(3),"Odd team slots filled for entire tournament")
 	game.home()
 	end()
+func fresh_set():
+	# Enter through the banner, cycle all lesson steps and practise each title
+	# before scoring. Four seats are required by the one-versus-crew game.
+	var roster=6 if "--odd" in args else 4
+	var expected=[0,0,0,0,0,0,0,0]
+	for idx in game.Registry.OVERTIME.size():
+		var id=game.Registry.OVERTIME[idx]
+		check(game.current.id==id and game.count==roster and game.stage==idx,"Stable balanced roster "+id)
+		check(game.ui.lesson.captions.size()==3 and game.current.has("objective"),"Lesson and score target "+id)
+		for j in 3:
+			await push(Y)
+			check(game.ui.lesson.phase==(j+1)%3,"Controller advances lesson "+id)
+		if game.current.mode=="Solo":
+			for j in roster:
+				if game.solo==0:
+					break
+				await push(R)
+			check(game.solo==0 and game.ui.role_label(0)=="VACUUM","P1 takes the nozzle")
+		await push(X)
+		await push(A)
+		check(game.page=="play" and game.training,"Unscored rehearsal "+id)
+		set_driver()
+		for tick in 50:
+			scripted_input(tick)
+			await get_tree().physics_frame
+		release_pads()
+		await push(START,43)
+		await push(Y)
+		check(game.page=="guide" and game.points==expected,"Return without awards "+id)
+		await push(A)
+		await push(START)
+		check(game.world.n==roster and not game.training,"Start scored round "+id)
+		await until_result()
+		for i in game.champion:
+			expected[i]+=1
+		check(game.points==expected,"One win per winning seat "+id)
+		await push(A)
+	check(game.page=="final","Complete fresh set")
+	await push(A)
+	check(game.page=="guide" and game.points.max()==0 and game.stage==0,"Replay new set")
+	print("FRESH PASS seats=",roster," reduced=",game.party.settings.reduced," results=",expected)
+
 func set_driver():
 	var id=game.current.id
-	var which="platforms" if id in ["glitter","reactor","gravity","chefs","planet","train"] else ("chase" if id in ["office","button","shadow","taxi","kaiju","seated"] else ("physics" if id in ["magnet","pinball"] else "arcade"))
-	driver=load("res://tests/drivers/%s.gd"%which).new()
+	driver=preload("res://tests/drivers/index.gd").for_game(id)
 	driven_ticks=[0,0]
 
 func scripted_input(frame:int):
@@ -474,7 +536,7 @@ func validate_scores():
 		else:
 			check(game.champion==valid or best==0 and game.champion.is_empty(),"%s winners equal score leaders"%data.id)
 	if data.mode=="Solo":
-		var no_stomp=data.id=="kaiju" and game.champion.is_empty() and best==0
+		var no_stomp=data.id in ["kaiju","vacuum"] and game.champion.is_empty() and best==0
 		check(no_stomp or game.champion==[game.solo] or game.champion==range(game.count).filter(func(i): return i!=game.solo),"Solo or entire crew wins, with inactive giant void")
 	if data.mode=="Co-op":
 		check(game.champion.is_empty() or game.champion.size()==game.count,"Entire team shares co-op outcome")

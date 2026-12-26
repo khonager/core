@@ -5,6 +5,7 @@ var party
 var tick_no=0
 var args=OS.get_cmdline_user_args()
 var photo=false
+var trace=[]
 var started
 func _initialize():
 	call_deferred("start")
@@ -27,7 +28,7 @@ func end(winners,summary):
 	party.sound.silence()
 	await process_frame
 	OS.delay_msec(130)
-	print("ROUND   ",JSON.stringify({"id":args[0],"size":arena.n,"skill":arena.difficulty,"limit":arena.meta_info.duration,"seconds":arena.elapsed,"mode":arena.meta_info.mode,"scores":arena.scores,"winners":winners}))
+	print("ROUND   ",JSON.stringify({"id":args[0],"size":arena.n,"skill":arena.difficulty,"limit":arena.meta_info.duration,"seconds":arena.elapsed,"mode":arena.meta_info.mode,"scores":arena.scores,"winners":winners,"trace":trace}))
 	print("RESULT ",args," ",arena.elapsed," ",arena.scores," ",winners," ",summary," clock=",Time.get_ticks_msec()-started," ms")
 	quit()
 func _physics_process(dt):
@@ -37,6 +38,8 @@ func _physics_process(dt):
 		return false
 	tick_no+=1
 	arena.tick(dt)
+	if tick_no%30==0 or arena.done:
+		trace.append(arena.scores.duplicate())
 	if tick_no>6000:
 		quit(1)
 	if args.size()>4 and tick_no==int(args[4]) and not photo:
