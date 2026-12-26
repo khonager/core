@@ -121,64 +121,62 @@ void main() {
     );
   }
 
-  test(
-    'Linux public revision updates the matching private base once',
-    () async {
-      final entries =
-          jsonDecode(File('assets/catalog.json').readAsStringSync()) as List;
-      final original = Project.fromJson(
-        entries.singleWhere((e) => e['id'] == 'shadow-strike-arena'),
-      );
-      final p = original.linuxReleaseProject;
-      final pin = p.distribution!;
-      expect(original.repository, 'khonager/ShadowStrikeArena');
-      expect(original.distribution, isNull);
-      expect(p.repository, 'khonager/core');
-      final release = Release({
-        'tag_name': pin['tag'],
-        'draft': false,
-        'prerelease': true,
-        'target_commitish': pin['sha'],
-        'html_url': '${p.githubUrl}/releases/tag/${pin['tag']}',
-        'assets': [
-          {...pin, 'state': 'uploaded'},
-        ],
-      });
-      expect(p.includesRelease(release), isTrue);
-      LinuxBuild? select(bool dev) =>
-          LinuxBuild.latest(p, [release], dev, Directory.systemTemp);
-      expect(select(false), isNull);
-      SharedPreferences.setMockInitialValues({});
-      final lib = Library(
-        preferences: await SharedPreferences.getInstance(),
-        github: GitHub(),
-        device: Device(),
-      );
-      addTearDown(lib.dispose);
-      final game = LinuxGame(lib, original)
-        ..dev = true
-        ..offer = select(true);
-      addTearDown(game.dispose);
-      expect(game.needsAccess, isFalse);
-      expect(LinuxGame.label(game.offer!.version), '0.4.1 · FX preview 1');
-      game.installed = {
-        'dev': true,
-        'version': '0.4.1',
-        'digest': original.linuxX64!['nativeTar']['digest'],
-      };
-      expect(game.canInstall, isTrue);
-      game.installed!['version'] = '0.4.1+p2.1';
-      expect(game.canInstall,isFalse);
-      game.installed!['digest'] = 'sha256:d06959ee0bb66dbaf80ceb4384eafc42533d3aabd4c27a518a4cd1593900b81a';
-      expect(game.canInstall,isTrue);
-      game.installed!['digest'] = 'unknown';
-      expect(game.canInstall, isFalse);
-      game.installed!['digest'] = pin['digest'];
-      expect(game.canInstall, isFalse);
-      release.json['assets'][0]['id'] = 1;
-      expect(select(true), isNull);
-    },
-  );
+  test('Linux public revision updates the matching private base once', () async {
+    final entries =
+        jsonDecode(File('assets/catalog.json').readAsStringSync()) as List;
+    final original = Project.fromJson(
+      entries.singleWhere((e) => e['id'] == 'shadow-strike-arena'),
+    );
+    final p = original.linuxReleaseProject;
+    final pin = p.distribution!;
+    expect(original.repository, 'khonager/ShadowStrikeArena');
+    expect(original.distribution, isNull);
+    expect(p.repository, 'khonager/core');
+    final release = Release({
+      'tag_name': pin['tag'],
+      'draft': false,
+      'prerelease': true,
+      'target_commitish': pin['sha'],
+      'html_url': '${p.githubUrl}/releases/tag/${pin['tag']}',
+      'assets': [
+        {...pin, 'state': 'uploaded'},
+      ],
+    });
+    expect(p.includesRelease(release), isTrue);
+    LinuxBuild? select(bool dev) =>
+        LinuxBuild.latest(p, [release], dev, Directory.systemTemp);
+    expect(select(false), isNull);
+    SharedPreferences.setMockInitialValues({});
+    final lib = Library(
+      preferences: await SharedPreferences.getInstance(),
+      github: GitHub(),
+      device: Device(),
+    );
+    addTearDown(lib.dispose);
+    final game = LinuxGame(lib, original)
+      ..dev = true
+      ..offer = select(true);
+    addTearDown(game.dispose);
+    expect(game.needsAccess, isFalse);
+    expect(LinuxGame.label(game.offer!.version), '0.4.1 · FX preview 1');
+    game.installed = {
+      'dev': true,
+      'version': '0.4.1',
+      'digest': original.linuxX64!['nativeTar']['digest'],
+    };
+    expect(game.canInstall, isTrue);
+    game.installed!['version'] = '0.4.1+p2.1';
+    expect(game.canInstall, isFalse);
+    game.installed!['digest'] =
+        'sha256:d06959ee0bb66dbaf80ceb4384eafc42533d3aabd4c27a518a4cd1593900b81a';
+    expect(game.canInstall, isTrue);
+    game.installed!['digest'] = 'unknown';
+    expect(game.canInstall, isFalse);
+    game.installed!['digest'] = pin['digest'];
+    expect(game.canInstall, isFalse);
+    release.json['assets'][0]['id'] = 1;
+    expect(select(true), isNull);
+  });
   test(
     'public releases and downloads ignore private credentials and preserve the offer on rate limit',
     () async {
