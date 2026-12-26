@@ -95,15 +95,16 @@ def _seek_middle(d):
     left,top,right,bottom=d.bounds(bar)
     x,y=d.point(bar)
     print('Playback slider',bar.get('class'),d.bounds(bar),flush=True)
-    # Drag the real playhead from its current position to the middle.
-    start=_session(d,"Moss",_PAUSED)
-    drag_from=int(left+(right-left)*min(.45,start/108000))
-    d.shell("input","swipe",drag_from,y,x,y,600)
+    # Flutter reports a 48dp thumb hit box, not the whole slider track.
+    # The full-width track is symmetric around the centered queue marker.
+    middle=d.point(d.wait(r"\b3 of 5\b"))[0]
+    assert abs(middle-d.w/2)<d.w*.06
+    d.shell("input","swipe",x,y,middle,y,650)
     try:
         _session(d,"Moss",_PAUSED,50500,57500,timeout=5)
     except AssertionError:
         print("Position after drag:",_session(d,"Moss",_PAUSED))
-        d.touch(bar)
+        d.raw(middle,y)
         _session(d,"Moss",_PAUSED,50500,57500,timeout=5)
     d.wait(r"\b0:5[0-7]\b", timeout=12)
 

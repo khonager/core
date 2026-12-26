@@ -355,14 +355,25 @@ class Device:
         self.stage(name)
         regex=self.filepattern(name)
         self.documents(regex)
-        node=self.scroll(regex,45)
-        self.touch(node)
-        page=self.screen()
-        if any(n.get('package','').endswith('documentsui') for n in page):
-            for n in page:
-                if re.fullmatch(r'(Open|Select|Done)(\s*\(?1\)?)?',self.label(n),re.I):
-                    self.touch(n)
-                    break
+        # Filter preview descriptions and wait for the list to settle before
+        # pressing the body of a row. The leftmost icon toggles selection.
+        exact='^'+regex+'$'
+        self.scroll(exact,45)
+        for attempt in range(3):
+            time.sleep(.5)
+            page=self.screen()
+            if not any(n.get('package','').endswith('documentsui') for n in page):
+                return
+            buttons=[n for n in page if re.fullmatch(r'(Open|Select|Done)(\s*\(?1\)?)?',self.label(n),re.I)]
+            if buttons:
+                self.touch(buttons[0])
+                continue
+            node=next((n for n in page if re.fullmatch(regex,self.label(n),re.I)),None)
+            check(node is not None and node.get('enabled')=='true','Fixture is not selectable')
+            x,y=self.point(node)
+            print('Picker:',name,self.bounds(node),attempt,flush=True)
+            self.raw(self.w//2 if attempt==0 else x,y)
+        check(not any(n.get('package','').endswith('documentsui') for n in self.screen()),'Single-file selection did not close')
 
     def verifyExport(self):
         self.documents(r'(?!)')
@@ -462,6 +473,10 @@ def run():
             if args.test_signed:
                 print('Last player controls:',[d.label(n)[:62] for n in d.last if n.get('package')==PACKAGE and d.label(n)][:32])
             # Exercise the independent game checks too. The job must still fail.
+            for i in range(3):
+                if not any(n.get('package','').endswith('documentsui') for n in d.screen()):
+                    break
+                d.back()
             d.reopen()
         scored=check_game(d,profile)
         if player_error is not None:
