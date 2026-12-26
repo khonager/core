@@ -118,6 +118,23 @@ for project in projects:
         if project.get(key):
             assert re.fullmatch(r'[A-Za-z][\w]*(\.[A-Za-z][\w]*)+', project[key]), 'Invalid Android package ID'
             packages.add(project[key])
+pack = json.loads((root / 'apps/core/android/app/src/main/assets/previews.json').read_text())
+assert re.fullmatch(r'[0-9a-f]{64}', pack['sha256'])
+assert 0 < pack['size'] <= 512 * 1024 * 1024 and pack['apps']
+names = set()
+for preview in pack['apps']:
+    package = preview['package']
+    assert re.fullmatch(r'[A-Za-z][\w]*(\.[A-Za-z][\w]*)+', package)
+    assert package not in packages, 'Preview cannot replace a catalog app'
+    packages.add(package)
+    assert re.fullmatch(r'[\w][\w.-]*\.apk', preview['file'])
+    assert preview['file'] not in names
+    names.add(preview['file'])
+    assert 0 < preview['size'] < pack['size'] and preview['code'] > 0
+    assert preview['name'] and preview['version'] and preview['minSdk'] >= 21
+    assert set(preview['abis']) <= {'arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86'}
+    for key in ('sha256', 'signer'):
+        assert re.fullmatch(r'[a-f0-9]{64}', preview[key])
 asset = root / 'apps/core/assets/catalog.json'
 manifest = root / 'apps/core/android/app/src/main/AndroidManifest.xml'
 start, end = '<!-- catalog packages:start -->', '<!-- catalog packages:end -->'

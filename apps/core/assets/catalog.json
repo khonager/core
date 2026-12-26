@@ -315,6 +315,16 @@
         "digest": "sha256:15bde400598d344dd246cbebe4e783165f5a7d3f2d6e14e2c4e9cb971d6ca512",
         "branch": "native/release-three-currents-0.1.0"
       }
+    },
+    "gameDelivery": {
+      "windowsX64": {
+        "tag": "native-v0.1.0",
+        "sha": "60f9fe7fffa41eb9c3c3cbb62087fa42898ef254",
+        "name": "RiverfoldCurrents-0.1.0-Windows-x86_64.zip",
+        "size": 38304013,
+        "digest": "sha256:9447384badf5fd0e8bb75f4824c83ec622b295a83cc6f7eecdcdc30516c7c4c5",
+        "id": 945215625
+      }
     }
   },
   {

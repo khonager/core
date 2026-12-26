@@ -5,6 +5,7 @@ import 'dart:io' show Directory, Platform;
 import 'package:core_app/data/github.dart';
 import 'package:core_app/data/library.dart';
 import 'package:core_app/data/linux_download.dart';
+import 'package:core_app/domain/game_delivery.dart';
 import 'package:core_app/domain/project.dart';
 import 'package:core_app/main.dart';
 import 'package:core_app/platform/device.dart';
@@ -227,6 +228,27 @@ Future<Library> library({
 }
 
 void main() {
+  testWidgets('Android library opens the private preview picker', (
+    tester,
+  ) async {
+    final lib = (await tester.runAsync(
+      () => library(device: AndroidTestDevice()),
+    ))!;
+    addTearDown(lib.dispose);
+    final messenger = tester.binding.defaultBinaryMessenger;
+    var opens = 0;
+    messenger.setMockMethodCallHandler(Device.channel, (call) async {
+      if (call.method == 'privatePreviews') opens++;
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(Device.channel, null));
+    await tester.pumpWidget(MaterialApp(home: LibraryScreen(library: lib)));
+    await tester.tap(find.text('Private previews'));
+    await tester.pump();
+    expect(opens, 1);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('Music Rumble opens the signed public APK only in Development', (
     tester,
   ) async {
@@ -580,7 +602,20 @@ void main() {
                     'draft': false,
                     'html_url':
                         'https://github.com/khonager/Riverfold/releases/tag/native-v0.1.0',
+                    'published_at': '2026-12-26T07:59:05Z',
                     'assets': [
+                      {
+                        'id': 945215625,
+                        'name': 'RiverfoldCurrents-0.1.0-Windows-x86_64.zip',
+                        'size': 38304013,
+                        'digest':
+                            'sha256:9447384badf5fd0e8bb75f4824c83ec622b295a83cc6f7eecdcdc30516c7c4c5',
+                        'state': 'uploaded',
+                        'url':
+                            'https://api.github.com/repos/khonager/Riverfold/releases/assets/945215625',
+                        'browser_download_url':
+                            'https://github.com/khonager/Riverfold/releases/download/native-v0.1.0/RiverfoldCurrents-0.1.0-Windows-x86_64.zip',
+                      },
                       {
                         'id': 945215624,
                         'name': 'RiverfoldCurrents-0.1.0-Linux-x86_64.tar.gz',
@@ -607,6 +642,13 @@ void main() {
     expect(lib.releaseSource(river), same(lib.github));
     final native = lib.states[river.id]!.latest(true)!;
     expect(original.includesRelease(native), isFalse);
+    GameDelivery? windows(bool dev) =>
+        GameDelivery.resolve(river, [native], TargetPlatform.windows, dev);
+    expect(windows(false), isNull);
+    expect(
+      windows(true)?.url,
+      'https://github.com/khonager/Riverfold/releases/download/native-v0.1.0/RiverfoldCurrents-0.1.0-Windows-x86_64.zip',
+    );
     expect(
       river.includesRelease(
         Release({'tag_name': 'unstable-dev.12', 'prerelease': true}),

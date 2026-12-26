@@ -12,6 +12,9 @@ class Device {
       !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
   bool get secureStorage => android || linux || windows;
 
+  Future<void> privatePreviews() =>
+      channel.invokeMethod<void>('privatePreviews');
+
   Future<List<String>> supportedAbis() async {
     if (!android) return [];
     try {

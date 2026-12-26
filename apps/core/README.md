@@ -454,3 +454,20 @@ For a single APK with no architecture in its name, `singleApkAbis` in the
 catalog lists verified bundled architectures. TipStroke includes Flutter for
 arm64-v8a, armeabi-v7a and x86_64. Its Linux channel artifacts are excluded
 from Android releases.
+
+### Private Android previews
+
+In the Android library choose **Private previews → Choose ZIP** and select
+`Core-Private-Previews-1.zip` from Downloads. Keep the ZIP intact. The app
+copies the verified pack into private storage. Reopen **Private previews** to
+select an app and approve Android’s installer. Allow about 230 MB of space
+for the pack and one extracted APK, plus space for the installed apps.
+Only compatible versions with matching signing keys can update in place.
+
+The Android asset `previews.json` pins the pack and individual APKs. Keep
+private binaries outside this repository. New packs require a reviewed
+catalog update. Private previews work offline after import and do not
+affect GitHub access or the public release channels.
+
+Riverfold · Three Currents 0.1.0 also offers its private Windows x64 ZIP
+under **Development**. The browser needs access to the private repository.

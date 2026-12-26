@@ -1,0 +1,103 @@
+{
+  "size": 171727244,
+  "sha256": "c9c6270056b8042e2f3b597c0a2d7669fd9e3de7b2651324e972e22738626f72",
+  "apps": [
+    {
+      "name": "Friend Compass",
+      "file": "Friend-Compass-0.1.0.apk",
+      "package": "dev.khonager.friend_compass",
+      "code": 1,
+      "version": "0.1.0",
+      "minSdk": 24,
+      "abis": [
+        "arm64-v8a",
+        "x86_64"
+      ],
+      "size": 42616257,
+      "sha256": "a24436c77ed2efda1ac7a8b4904862b339698c001787d28d89eb4a475046ba96",
+      "signer": "c0ead72a52b8f55a3e6f070f81a0e03935fae02af496c740bb84f69e7fc3e76d"
+    },
+    {
+      "name": "Glowferry",
+      "file": "Glowferry-Android.apk",
+      "package": "org.khonager.glowferry",
+      "code": 1,
+      "version": "0.1.0",
+      "minSdk": 24,
+      "abis": [
+        "arm64-v8a",
+        "x86_64"
+      ],
+      "size": 55054516,
+      "sha256": "d1db46c17a1b6fc405269d4854d32f8f4077ca08134331753a8c27858e4b7fca",
+      "signer": "f17153b29eb7fb581d27b0ba4d717a446e39e099a88cfa44feb8cb7d47000af1"
+    },
+    {
+      "name": "Gram Witness",
+      "file": "Gram-Witness-Preview-arm64.apk",
+      "package": "org.gram.game.preview",
+      "code": 3,
+      "version": "1.0.0-preview.3",
+      "minSdk": 24,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "size": 32392366,
+      "sha256": "10d5517f1b709bead4434752fba4a536de4bf8d5cf0921560870d62b620b0bf8",
+      "signer": "c135a5d0054c8376a2cbb369ca0543b0c85b00df8bbc529425ac0cf7c53b74db"
+    },
+    {
+      "name": "OriginGuessr",
+      "file": "OriginGuessr-1.0.0-Android.apk",
+      "package": "io.khonager.originguessr",
+      "code": 1,
+      "version": "1.0.0",
+      "minSdk": 24,
+      "abis": [
+        "arm64-v8a",
+        "x86_64"
+      ],
+      "size": 19198762,
+      "sha256": "7bd2f7d7aeeec299ac00024997b1761926f66daa4ee61d506d4cb745914227d3",
+      "signer": "8cd2f5dedb58f9b0c502fb7cd1a620257ba01190dd613f9d2012e40fe1b3f8ab"
+    },
+    {
+      "name": "Pocket Parade",
+      "file": "Pocket-Parade-mobile-v1.apk",
+      "package": "dev.pocketparade.companion",
+      "code": 1,
+      "version": "0.1-mobile",
+      "minSdk": 29,
+      "abis": [],
+      "size": 311663,
+      "sha256": "e0b1bdfc7518afd1d2da6732e3d34323d1dabc3e8a4542c81b44e0e4375c21fc",
+      "signer": "feb388bf8f05c76128b9897679d3bf72adffd07472d41f583bd7710467543f34"
+    },
+    {
+      "name": "Rumble Touch",
+      "file": "Rumble-Touch-v1.apk",
+      "package": "dev.musicrumble.touchpilot",
+      "code": 1,
+      "version": "1.0-preview",
+      "minSdk": 26,
+      "abis": [],
+      "size": 49646,
+      "sha256": "86e119b7149ed47a87f9f35fbd46afb6c620f35fcedda61f8fb12214bc6e6dd3",
+      "signer": "e420a2797080524d68e76c99aa4f5123a1c11306fda07fb387e98f393bc6f8db"
+    },
+    {
+      "name": "UNAI Preview",
+      "file": "UNAI-0.3.0-preview.3-arm64.apk",
+      "package": "de.khonager.unai.preview",
+      "code": 3,
+      "version": "0.3.0-preview.3",
+      "minSdk": 24,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "size": 22103118,
+      "sha256": "4999bc35dd38995148c151b36e581e375bbbc6fd8fba51bf0852e6d221634113",
+      "signer": "cd2fc600c6acd6ff4cbb5c8aa88d7e560cb91bc02dd04412763b96b91bb00a7c"
+    }
+  ]
+}

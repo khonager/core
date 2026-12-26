@@ -59,11 +59,18 @@
         <package android:name="de.khonager.typesync" />
         <package android:name="de.khonager.unai" />
         <package android:name="de.khonager.unai.dev" />
+        <package android:name="de.khonager.unai.preview" />
         <package android:name="de.mm20.launcher2.release" />
         <package android:name="dev.khonager.core.dev" />
+        <package android:name="dev.khonager.friend_compass" />
         <package android:name="dev.musicrumble" />
+        <package android:name="dev.musicrumble.touchpilot" />
+        <package android:name="dev.pocketparade.companion" />
         <package android:name="dev.tipstroke.app" />
+        <package android:name="io.khonager.originguessr" />
         <package android:name="org.gram.game" />
+        <package android:name="org.gram.game.preview" />
+        <package android:name="org.khonager.glowferry" />
         <package android:name="org.khonager.shadowstrikearena" />
         <package android:name="org.riverfold.game" />
         <!-- catalog packages:end -->

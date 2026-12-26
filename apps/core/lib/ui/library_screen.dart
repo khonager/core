@@ -170,6 +170,12 @@ class _LibraryScreenState extends State<LibraryScreen>
                             ),
                           ),
                           const SizedBox(height: 12),
+                          if (widget.library.device.android)
+                            TextButton.icon(
+                              onPressed: widget.library.device.privatePreviews,
+                              icon: const Icon(Icons.inventory_2_outlined),
+                              label: const Text('Private previews'),
+                            ),
                           if (widget.library.error != null)
                             Text(widget.library.error!),
                           if (widget.library.refreshNotice != null)
