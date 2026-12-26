@@ -8,6 +8,15 @@ class GameDelivery {
   const GameDelivery._(this.label, this.url);
   final String label, url;
 
+  static bool _matchesChannel(String tag, bool dev) {
+    // Native snapshots use a distinct prefix, without a SemVer suffix.
+    if (RegExp(r'^native-v\d+\.\d+\.\d+$').hasMatch(tag)) return dev;
+    return RegExp(
+          r'^v\d+\.\d+\.\d+(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?$',
+        ).hasMatch(tag) &&
+        tag.contains('-') == dev;
+  }
+
   static GameDelivery? resolve(
     Project project,
     Iterable<Release> releases,
@@ -37,10 +46,7 @@ class GameDelivery {
           r'^[A-Za-z0-9][A-Za-z0-9-]*/[\w][\w.-]*$',
         ).hasMatch(project.repository) ||
         tag is! String ||
-        !RegExp(
-          r'^v\d+\.\d+\.\d+(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?$',
-        ).hasMatch(tag) ||
-        tag.contains('-') != dev ||
+        !_matchesChannel(tag, dev) ||
         name is! String ||
         !RegExp(r'^[\w][\w.-]*$').hasMatch(name) ||
         size is! int ||
@@ -73,10 +79,11 @@ class GameDelivery {
         .toList();
     if (matches.length != 1) return null;
     final asset = matches.single;
-    final id = asset['id'];
+    final id = asset['id'], pinnedId = spec['id'];
     final url = '${project.githubUrl}/releases/download/$tag/$name';
     if (id is! int ||
         id <= 0 ||
+        (spec.containsKey('id') && (pinnedId is! int || pinnedId != id)) ||
         asset['state'] != 'uploaded' ||
         asset['size'] is! int ||
         asset['size'] != size ||

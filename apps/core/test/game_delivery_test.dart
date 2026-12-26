@@ -100,6 +100,55 @@ void main() {
     }
   });
 
+  test('native releases require Development and an exact published asset', () {
+    const native = 'native-v0.1.0';
+    for (final (platform, route, name) in [
+      (TargetPlatform.windows, 'windowsX64', 'Demo-Windows-x86_64.zip'),
+      (TargetPlatform.macOS, 'macosUniversal', 'Demo-macOS-universal.zip'),
+    ]) {
+      final spec = _spec(name, native)..['id'] = 42;
+      final game = _project({route: spec});
+      final release = _release(name, native);
+      GameDelivery? resolve(bool dev) =>
+          GameDelivery.resolve(game, [release], platform, dev);
+
+      expect(resolve(true)?.url, '$_web/download/$native/$name');
+      expect(resolve(false), isNull);
+      release.json['prerelease'] = false;
+      expect(resolve(false), isNull);
+      expect(resolve(true), isNull);
+      release.json['prerelease'] = true;
+      for (final id in [null, 0, 43, '42', 42.0]) {
+        spec['id'] = id;
+        expect(resolve(true), isNull, reason: 'pin $id');
+      }
+      spec['id'] = 42;
+      release.json['assets'][0].addAll({
+        'id': 43,
+        'url': 'https://api.github.com/repos/$_repo/releases/assets/43',
+      });
+      expect(resolve(true), isNull);
+      spec.remove('id');
+      expect(resolve(true)?.url, '$_web/download/$native/$name');
+    }
+  });
+
+  test('native tag syntax does not authorize other prefixes or suffixes', () {
+    for (final invalid in [
+      'native-v0.1',
+      'native-0.1.0',
+      'native-v0.1.0-beta',
+      'other-v0.1.0',
+      'native-v0.1.0/../dev',
+    ]) {
+      final route = _project({'windowsX64': _spec(_windows, invalid)});
+      expect(
+        windows([_release(_windows, invalid)], from: route, dev: true),
+        isNull,
+      );
+    }
+  });
+
   test('rejects missing, malformed, draft or cross-repository metadata', () {
     for (final override in [
       {'tag_name': null},

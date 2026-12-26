@@ -2,16 +2,18 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' show AppExitType;
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/core_updater.dart';
 import '../data/library.dart';
 import '../data/linux_game.dart';
 import '../domain/project.dart';
 import '../platform/linux_gamepad.dart';
 import '../platform/linux_store.dart';
 import 'details_screen.dart';
-import 'game_art.dart';
+import 'theme.dart';
 import 'library_screen.dart';
 
 Widget coreHome(Library library) {
@@ -30,12 +32,6 @@ Widget coreHome(Library library) {
   );
 }
 
-const _background = Color(0xff101921);
-const _panel = Color(0xff1d303c);
-const _white = Color(0xfff7f5ea);
-const _muted = Color(0xffb6c8cd);
-const _accent = Color(0xff99efd4);
-
 class GameLibrary extends StatefulWidget {
   const GameLibrary({
     super.key,
@@ -44,11 +40,13 @@ class GameLibrary extends StatefulWidget {
     this.offline,
     this.store,
     this.cache,
+    this.updater,
   });
   final Library library;
   final List<Project> projects;
   final Directory? offline, cache;
   final LinuxStore? store;
+  final CoreUpdater? updater;
   @override
   State<GameLibrary> createState() => _GameLibraryState();
 }
@@ -56,6 +54,7 @@ class GameLibrary extends StatefulWidget {
 class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
   late final List<LinuxGame> games;
   late final LinuxGamepad gamepad;
+  late final CoreUpdater core;
   int index = 0;
   bool active = true;
   final primary = FocusNode(debugLabel: 'Game action');
@@ -77,9 +76,15 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     ];
     for (final item in games) {
       item.addListener(redraw);
+      unawaited(loadIcon(item));
       unawaited(item.refresh());
     }
     gamepad = LinuxGamepad(onKey: pad)..start();
+    core = widget.updater ?? CoreUpdater(cache: games.first.cache);
+    core.addListener(redraw);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(core.start());
+    });
   }
 
   @override
@@ -96,6 +101,8 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     gamepad.dispose();
+    core.removeListener(redraw);
+    core.dispose();
     primary.dispose();
     for (final item in games) {
       item.removeListener(redraw);
@@ -262,12 +269,56 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     }
   }
 
+  final Map<String, MemoryImage> _icons = {};
+
+  Future<void> loadIcon(LinuxGame item) async {
+    final pin = item.project.linuxX64?['iconDigest'];
+    if (pin == null) return;
+    try {
+      final path = '${item.offline.path}/${item.project.id}.png';
+      if (await FileSystemEntity.type(path, followLinks: false) !=
+          FileSystemEntityType.file) {
+        return;
+      }
+      final file = File(path);
+      if (await file.length() > 256 * 1024) return;
+      final bytes = await file.readAsBytes();
+      if (mounted && 'sha256:${sha256.convert(bytes)}' == pin) {
+        setState(() => _icons[item.project.id] = MemoryImage(bytes));
+      }
+    } on FileSystemException {
+      // A personal bundle can supply a private icon. Keep the catalog fallback.
+    }
+  }
+
+  Widget gameIcon(LinuxGame item, double size) {
+    final image = _icons[item.project.id];
+    final fallback = ProjectIcon(item.project, size: size);
+    if (image == null) return fallback;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(size * .27),
+      child: Image(
+        image: image,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (_, error, stack) => fallback,
+      ),
+    );
+  }
+
+  TextTheme get textTheme => Theme.of(context).textTheme;
+  static final focusBorder = WidgetStateProperty.resolveWith<BorderSide?>(
+    (states) => states.contains(WidgetState.focused)
+        ? const BorderSide(width: 3, color: CoreColors.blue)
+        : BorderSide.none,
+  );
+
   Widget button(
     String title,
     IconData icon,
     VoidCallback? press, {
     bool main = false,
-    bool selected = false,
     FocusNode? node,
     bool auto = false,
   }) {
@@ -275,131 +326,116 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
       autofocus: auto,
       focusNode: node,
       style: ButtonStyle(
-        minimumSize: WidgetStatePropertyAll(Size(0, main ? 60 : 50)),
-        padding: WidgetStatePropertyAll(
-          EdgeInsets.symmetric(horizontal: main ? 25 : 17, vertical: 12),
+        visualDensity: VisualDensity.standard,
+        minimumSize: WidgetStatePropertyAll(Size(52, main ? 62 : 56)),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: 18, vertical: 13),
         ),
         textStyle: WidgetStatePropertyAll(
-          TextStyle(fontSize: main ? 20 : 16, fontWeight: FontWeight.w700),
+          main ? textTheme.titleMedium : textTheme.bodyLarge,
         ),
-        shape: WidgetStatePropertyAll(
-          RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-        ),
-        side: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.focused)
-              ? const BorderSide(width: 3, color: Color(0xffffdc74))
-              : const BorderSide(color: Color(0x336c8b97)),
-        ),
-        backgroundColor: WidgetStatePropertyAll(
-          press == null
-              ? const Color(0xff273642)
-              : main
-              ? _accent
-              : selected
-              ? const Color(0xff27574f)
-              : const Color(0xff22333f),
-        ),
-        foregroundColor: WidgetStatePropertyAll(
-          press == null
-              ? _muted
-              : main
-              ? _background
-              : selected
-              ? _accent
-              : _white,
-        ),
-        overlayColor: const WidgetStatePropertyAll(Color(0x18ffffff)),
+        side: focusBorder,
+        backgroundColor: main
+            ? null
+            : const WidgetStatePropertyAll(CoreColors.surface),
+        foregroundColor: main
+            ? null
+            : WidgetStatePropertyAll(
+                press == null ? CoreColors.muted : CoreColors.ink,
+              ),
       ),
       onPressed: press,
-      icon: Icon(icon, size: main ? 26 : 21),
+      icon: Icon(icon, size: 24),
       label: Text(title),
     );
   }
 
   Widget chooser(int i) {
     final item = games[i];
-    final selected = i == index;
-    final fighter = item.project.id == 'shadow-strike-arena';
     final installed = item.installed != null;
-    final label = item.action == GameAction.running
-        ? 'Playing'
+    final update = installed && item.canInstall && !item.differentChannel;
+    final preview = item.project.linuxX64?['nativeZip'] != null;
+    final label = switch (item.action) {
+      GameAction.running => 'Playing',
+      GameAction.installing => 'Installing…',
+      GameAction.downloading => 'Downloading…',
+      GameAction.removing => 'Removing…',
+      GameAction.checking => 'Checking…',
+      _ when update => 'Update available',
+      _ when installed => 'Installed',
+      _ when item.canInstall => 'Ready to install',
+      _ when item.checking => 'Checking…',
+      _ when !item.dev && preview => 'Development preview',
+      _ when item.needsAccess => 'Private releases',
+      _ => 'No Linux build',
+    };
+    final color = update
+        ? CoreColors.orange
         : installed
-        ? (item.canInstall && !item.differentChannel
-              ? 'Update available'
-              : 'Installed')
-        : item.canInstall
-        ? 'Ready to install'
-        : item.checking
-        ? 'Checking…'
-        : item.needsAccess
-        ? 'Private releases'
-        : 'No Linux build';
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: FilledButton(
-        onPressed: () => setState(() => index = i),
-        style: ButtonStyle(
-          alignment: Alignment.centerLeft,
-          padding: const WidgetStatePropertyAll(EdgeInsets.all(16)),
-          foregroundColor: const WidgetStatePropertyAll(_white),
-          backgroundColor: WidgetStatePropertyAll(
-            selected ? const Color(0xff233e42) : _panel,
-          ),
-          shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(19)),
-          ),
-          side: WidgetStateProperty.resolveWith(
-            (s) => s.contains(WidgetState.focused)
-                ? const BorderSide(width: 3, color: Color(0xffffdc74))
-                : BorderSide(
-                    width: 1.5,
-                    color: selected ? _accent : Colors.transparent,
-                  ),
-          ),
+        ? CoreColors.green
+        : CoreColors.neutral;
+    return FilledButton(
+      onPressed: () {
+        setState(() => index = i);
+        focusAction();
+      },
+      style: ButtonStyle(
+        alignment: Alignment.centerLeft,
+        padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+        foregroundColor: const WidgetStatePropertyAll(CoreColors.ink),
+        backgroundColor: WidgetStatePropertyAll(
+          i == index ? CoreColors.surface : Colors.transparent,
         ),
-        child: Row(
-          children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: !fighter
-                    ? const Color(0xffffda77)
-                    : const Color(0xffff9980),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Icon(
-                  fighter ? Icons.bolt_rounded : Icons.casino_rounded,
-                  color: _background,
-                  size: 29,
+        side: focusBorder,
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 8),
+            child: Row(
+              children: [
+                gameIcon(item, 70),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(item.project.name, style: textTheme.titleLarge),
+                      const SizedBox(height: 4),
+                      Text(
+                        item.project.description,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodyMedium,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        label,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: installed && !update
+                              ? CoreColors.green
+                              : CoreColors.muted,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+              ],
             ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.project.name,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: selected ? _accent : _muted,
-                    ),
-                  ),
-                ],
-              ),
+          ),
+          Container(
+            height: 3,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(4),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -429,6 +465,8 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
       null when installed != null && !g.differentChannel =>
         'Ready to play offline',
       _ when g.checking => 'Checking releases…',
+      _ when !g.dev && g.project.linuxX64?['nativeZip'] != null =>
+        'Select Development to check the native preview.',
       _ when g.needsAccess => 'Connect to check for compatible private builds.',
       _ => 'No compatible ${g.dev ? 'development' : 'stable'} build available',
     };
@@ -440,7 +478,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
           state,
           style: TextStyle(
             fontSize: 17,
-            color: g.problem != null ? const Color(0xffffb29b) : _white,
+            color: g.problem != null ? CoreColors.red : CoreColors.ink,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -450,69 +488,254 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
             value: busy == GameAction.downloading
                 ? g.bytes / build!.size
                 : null,
-            color: _accent,
-            backgroundColor: _background,
+            color: CoreColors.blue,
+            backgroundColor: CoreColors.surface,
           ),
           const SizedBox(height: 12),
         ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final actions = <Widget>[
+              if (canCancel)
+                button(
+                  'Cancel',
+                  Icons.close_rounded,
+                  g.cancel,
+                  main: true,
+                  node: primary,
+                  auto: true,
+                )
+              else if (!g.locked) ...[
+                if (installed != null)
+                  button(
+                    'Play',
+                    Icons.play_arrow_rounded,
+                    play,
+                    main: true,
+                    node: primary,
+                    auto: true,
+                  ),
+                if (g.canInstall)
+                  button(
+                    g.problem != null
+                        ? 'Retry'
+                        : installed == null
+                        ? 'Install'
+                        : g.differentChannel
+                        ? 'Switch build'
+                        : 'Update',
+                    Icons.download_rounded,
+                    install,
+                    main: installed == null,
+                    node: installed == null ? primary : null,
+                    auto: installed == null,
+                  ),
+                if (installed == null &&
+                    !g.canInstall &&
+                    !g.dev &&
+                    g.project.linuxX64?['nativeZip'] != null)
+                  button(
+                    'View development build',
+                    Icons.science_outlined,
+                    () async {
+                      await g.select(true);
+                      focusAction();
+                    },
+                    main: true,
+                    node: primary,
+                    auto: true,
+                  )
+                else if (installed == null && !g.canInstall)
+                  button(
+                    g.needsAccess ? 'Connect GitHub' : 'Check again',
+                    g.needsAccess
+                        ? Icons.lock_open_rounded
+                        : Icons.refresh_rounded,
+                    g.needsAccess ? access : g.refresh,
+                    main: true,
+                    node: primary,
+                    auto: true,
+                  ),
+                if (installed != null)
+                  button('Remove', Icons.delete_outline_rounded, remove),
+              ] else if (g.external)
+                button(
+                  'Check again',
+                  Icons.refresh_rounded,
+                  g.refresh,
+                  node: primary,
+                  auto: true,
+                ),
+            ];
+            if (actions.isEmpty) return const SizedBox.shrink();
+            if (constraints.maxWidth < actions.length * 210 ||
+                MediaQuery.textScalerOf(context).scale(16) > 21) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final item in actions)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: item,
+                    ),
+                ],
+              );
+            }
+            return Row(
+              children: [
+                for (final (i, item) in actions.indexed) ...[
+                  if (i > 0) const SizedBox(width: 12),
+                  Expanded(child: item),
+                ],
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget details(bool compact) {
+    final g = game;
+    final record = g.installed;
+    final sha = record?['sha'] as String?;
+    final github = widget.library.github.connected
+        ? 'GitHub connected'
+        : 'GitHub access';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         Wrap(
+          alignment: WrapAlignment.end,
           spacing: 12,
+          runSpacing: 10,
+          children: [
+            button(github, Icons.key_rounded, access),
+            button(
+              'Exit Core',
+              Icons.logout_rounded,
+              core.busy || games.any((g) => g.action != null) ? null : exitCore,
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            gameIcon(g, compact ? 72 : 96),
+            const SizedBox(width: 20),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(g.project.name, style: textTheme.headlineMedium),
+                  const SizedBox(height: 6),
+                  Text(
+                    g.project.description,
+                    style: textTheme.bodyLarge?.copyWith(
+                      color: CoreColors.muted,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    record == null
+                        ? 'Not installed'
+                        : 'Installed  ${record['version']}   ·   ${record['dev'] == true ? 'Development' : 'Stable'}${sha == null ? '' : '   ·   ${sha.substring(0, 7)}'}',
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: record == null
+                          ? CoreColors.muted
+                          : CoreColors.green,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 30),
+        Text('Linux releases', style: textTheme.titleMedium),
+        const SizedBox(height: 14),
+        if (MediaQuery.textScalerOf(context).scale(16) > 24 || compact) ...[
+          for (final dev in [false, true])
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: button(
+                dev ? 'Development' : 'Stable',
+                g.dev == dev
+                    ? Icons.check_circle_rounded
+                    : Icons.circle_outlined,
+                g.locked ? null : () => g.select(dev),
+              ),
+            ),
+        ] else
+          SegmentedButton<bool>(
+            style: ButtonStyle(
+              visualDensity: VisualDensity.standard,
+              minimumSize: const WidgetStatePropertyAll(Size(52, 54)),
+              textStyle: WidgetStatePropertyAll(textTheme.bodyLarge),
+              side: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.focused)
+                    ? const BorderSide(width: 3, color: CoreColors.blue)
+                    : const BorderSide(color: CoreColors.muted),
+              ),
+            ),
+            segments: const [
+              ButtonSegment(value: false, label: Text('Stable')),
+              ButtonSegment(value: true, label: Text('Development')),
+            ],
+            selected: {g.dev},
+            onSelectionChanged: g.locked ? null : (v) => g.select(v.first),
+          ),
+        const SizedBox(height: 26),
+        actionRow(),
+        const SizedBox(height: 20),
+        Text(
+          g.notice ??
+              (g.needsAccess
+                  ? 'Connect GitHub to check private releases. Installed games work offline.'
+                  : 'Refresh to check for updates. You choose when to install.'),
+          style: textTheme.bodyMedium,
+        ),
+        const SizedBox(height: 24),
+        const Divider(),
+        const SizedBox(height: 16),
+        updateControls(),
+        const SizedBox(height: 26),
+        Wrap(
+          spacing: 24,
           runSpacing: 12,
           children: [
-            if (canCancel)
-              button(
-                'Cancel',
-                Icons.close_rounded,
-                g.cancel,
-                main: true,
-                node: primary,
-                auto: true,
-              )
-            else if (!g.locked) ...[
-              if (installed != null)
-                button(
-                  'Play',
-                  Icons.play_arrow_rounded,
-                  play,
-                  main: true,
-                  node: primary,
-                  auto: true,
-                ),
-              if (g.canInstall)
-                button(
-                  g.problem != null
-                      ? 'Retry'
-                      : installed == null
-                      ? 'Install'
-                      : g.differentChannel
-                      ? 'Switch build'
-                      : 'Update',
-                  Icons.download_rounded,
-                  install,
-                  main: installed == null,
-                  node: installed == null ? primary : null,
-                  auto: installed == null,
-                ),
-              if (installed == null && !g.canInstall)
-                button(
-                  g.needsAccess ? 'Connect GitHub' : 'Check again',
-                  g.needsAccess
-                      ? Icons.lock_open_rounded
-                      : Icons.refresh_rounded,
-                  g.needsAccess ? access : g.refresh,
-                  main: true,
-                  node: primary,
-                  auto: true,
-                ),
-              if (installed != null)
-                button('Remove', Icons.delete_outline_rounded, remove),
-            ] else if (g.external)
-              button(
-                'Check again',
-                Icons.refresh_rounded,
-                g.refresh,
-                node: primary,
-                auto: true,
+            for (final item in const [
+              ('D-pad', 'Move'),
+              ('A', 'Select'),
+              ('B', 'Back'),
+              ('LB / RB', 'Cycle controls'),
+            ])
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: CoreColors.surface,
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      child: Text(
+                        item.$1,
+                        style: textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(item.$2, style: textTheme.bodyMedium),
+                ],
               ),
           ],
         ),
@@ -520,274 +743,184 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     );
   }
 
-  Widget hero(bool compact) {
-    final g = game;
-    final record = g.installed;
-    final sha = record?['sha'] as String?;
-    final fight = g.project.id == 'shadow-strike-arena';
-    return LayoutBuilder(
-      builder: (context, box) {
-        final art = !compact && box.maxWidth > 665;
-        return DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(28),
-            gradient: LinearGradient(
-              colors: fight
-                  ? const [Color(0xff2b2938), Color(0xff533740)]
-                  : const [Color(0xff1b323d), Color(0xff174749)],
-            ),
+  Future<void> exitCore() async {
+    if (await confirm(
+      'Exit Core?',
+      'Return to your desktop or Steam library.',
+      'Exit',
+    )) {
+      await ServicesBinding.instance.exitApplication(AppExitType.cancelable);
+    }
+  }
+
+  Widget sidebar() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Row(
+        children: [
+          Image.asset(
+            'assets/icons/core.png',
+            width: 46,
+            height: 46,
+            excludeFromSemantics: true,
           ),
-          child: Stack(
+          const SizedBox(width: 10),
+          Expanded(child: Text('Core', style: textTheme.headlineLarge)),
+          IconButton(
+            tooltip: 'Refresh',
+            icon: const Icon(Icons.refresh_rounded),
+            style: ButtonStyle(
+              minimumSize: const WidgetStatePropertyAll(Size.square(54)),
+              side: focusBorder,
+            ),
+            onPressed: refresh,
+          ),
+        ],
+      ),
+      const SizedBox(height: 20),
+      button('Apps & builds', Icons.apps_rounded, apps),
+      const SizedBox(height: 26),
+      Text('My games', style: textTheme.titleMedium),
+      const SizedBox(height: 12),
+      for (var i = 0; i < games.length; i++) chooser(i),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      child: LayoutBuilder(
+        builder: (context, box) {
+          if (box.maxWidth < 900) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                children: [
+                  sidebar(),
+                  const SizedBox(height: 24),
+                  details(true),
+                ],
+              ),
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (art)
-                Positioned(
-                  right: 0,
-                  top: 0,
-                  width: box.maxWidth * .49,
-                  height: box.maxWidth * .355,
-                  child: ClipRRect(
-                    borderRadius: const BorderRadius.only(
-                      topRight: Radius.circular(28),
-                    ),
-                    child: fight
-                        ? const Center(
-                            child: Icon(
-                              Icons.bolt_rounded,
-                              color: Color(0xffff9980),
-                              size: 218,
-                            ),
-                          )
-                        : const CustomPaint(painter: GameArt()),
-                  ),
+              SizedBox(
+                width: 390,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(24),
+                  child: sidebar(),
                 ),
-              Padding(
-                padding: EdgeInsets.all(compact ? 22 : 36),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'LINUX   /   X86_64',
-                      style: TextStyle(
-                        color: _accent,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 2,
-                      ),
+              ),
+              const VerticalDivider(width: 1),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
+                  child: Align(
+                    alignment: Alignment.topLeft,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1100),
+                      child: details(false),
                     ),
-                    const SizedBox(height: 18),
-                    SizedBox(
-                      width: art ? box.maxWidth * .47 : null,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            fight ? 'Shadow Strike Arena' : g.project.name,
-                            style: TextStyle(
-                              color: _white,
-                              fontSize: compact
-                                  ? 36
-                                  : fight
-                                  ? 44
-                                  : 55,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -1.6,
-                              height: 1.03,
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          Text(
-                            g.project.description,
-                            style: const TextStyle(
-                              color: _muted,
-                              fontSize: 18,
-                              height: 1.44,
-                            ),
-                          ),
-                          const SizedBox(height: 22),
-                          Text(
-                            record == null
-                                ? 'Not installed'
-                                : 'Installed  ${record['version']}   ·   ${record['dev'] == true ? 'Development' : 'Stable'}${sha == null ? '' : '   ·   ${sha.substring(0, 7)}'}',
-                            style: const TextStyle(
-                              fontSize: 16,
-                              color: _accent,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 34),
-                    actionRow(),
-                    const SizedBox(height: 26),
-                    const Divider(color: Color(0x3969989d)),
-                    const SizedBox(height: 14),
-                    Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: [
-                        const Text(
-                          'Channel   ',
-                          style: TextStyle(color: _muted, fontSize: 16),
-                        ),
-                        for (final dev in [false, true])
-                          button(
-                            dev ? 'Development' : 'Stable',
-                            g.dev == dev
-                                ? Icons.check_circle_rounded
-                                : Icons.circle_outlined,
-                            g.locked ? null : () => g.select(dev),
-                            selected: g.dev == dev,
-                          ),
-                      ],
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ],
-          ),
-        );
-      },
-    );
+          );
+        },
+      ),
+    ),
+  );
+  void refresh() {
+    unawaited(core.check());
+    for (final g in games) {
+      g.refresh();
+    }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final lib = widget.library;
-    return Scaffold(
-      backgroundColor: _background,
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final compact = box.maxWidth < 970;
-            return SingleChildScrollView(
-              padding: EdgeInsets.all(compact ? 20 : 36),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1440),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: 14,
-                        runSpacing: 12,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          const Icon(
-                            Icons.sports_esports_rounded,
-                            size: 42,
-                            color: _accent,
-                          ),
-                          const Text(
-                            'Core',
-                            style: TextStyle(
-                              fontSize: 34,
-                              color: _white,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -1,
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          button('Apps & builds', Icons.apps_rounded, apps),
-                          button('Refresh', Icons.refresh_rounded, () {
-                            for (final g in games) {
-                              g.refresh();
-                            }
-                          }),
-                          button(
-                            lib.github.connected
-                                ? 'GitHub connected'
-                                : 'GitHub access',
-                            Icons.key_rounded,
-                            access,
-                          ),
-                          button(
-                            'Exit Core',
-                            Icons.logout_rounded,
-                            games.any((g) => g.action != null)
-                                ? null
-                                : () async {
-                                    if (await confirm(
-                                      'Exit Core?',
-                                      'Return to your desktop or Steam library.',
-                                      'Exit',
-                                    )) {
-                                      await ServicesBinding.instance
-                                          .exitApplication(
-                                            AppExitType.cancelable,
-                                          );
-                                    }
-                                  },
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 30),
-                      Flex(
-                        direction: compact ? Axis.vertical : Axis.horizontal,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          SizedBox(
-                            width: compact ? null : 305,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'My games',
-                                  style: TextStyle(
-                                    fontSize: 25,
-                                    fontWeight: FontWeight.bold,
-                                    color: _white,
-                                  ),
-                                ),
-                                const SizedBox(height: 18),
-                                for (var i = 0; i < games.length; i++)
-                                  chooser(i),
-                                if (!compact) ...[
-                                  const SizedBox(height: 14),
-                                  Text(
-                                    game.notice ??
-                                        (game.needsAccess
-                                            ? 'Connect GitHub to check private releases. Installed games work offline.'
-                                            : 'Refresh to check for updates. You choose when to install.'),
-                                    style: const TextStyle(
-                                      color: _muted,
-                                      fontSize: 16,
-                                      height: 1.5,
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 26, height: 12),
-                          if (compact)
-                            hero(true)
-                          else
-                            Expanded(child: hero(false)),
-                        ],
-                      ),
-                      if (compact && game.notice != null)
-                        Text(
-                          game.notice!,
-                          style: const TextStyle(color: _muted),
-                        ),
-                      const SizedBox(height: 24),
-                      const Text(
-                        'D-pad  Move       A  Select       B  Back       LB / RB  Cycle controls',
-                        style: TextStyle(
-                          fontSize: 15,
-                          color: _muted,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
+  Widget updateControls() {
+    if (core.current == null && core.error == null) {
+      return const SizedBox.shrink();
+    }
+    final waiting = core.pending;
+    final offer = core.offer;
+    final gameBusy = games.any((g) => g.action != null);
+    final status = switch (core) {
+      _ when waiting => 'Open Core again from Steam to finish updating.',
+      _ when core.staging => 'Verifying Core and the new catalog…',
+      _ when core.downloading => 'Downloading Core ${offer!.version}…',
+      _ when core.checking => 'Checking for updates…',
+      _ when core.error != null => core.error!,
+      _ when offer != null =>
+        'Version ${offer.version}  ·  ${(offer.size / 1000000).toStringAsFixed(1)} MB',
+      _ => 'No newer version found.',
+    };
+    final action = waiting
+        ? button(
+            'Close to update',
+            Icons.restart_alt_rounded,
+            gameBusy
+                ? null
+                : () async {
+                    if (await confirm(
+                      'Close Core?',
+                      'Reopen Core from Steam to load the new version and catalog. Your installed games and saves stay here.',
+                      'Close',
+                    )) {
+                      await ServicesBinding.instance.exitApplication(
+                        AppExitType.cancelable,
+                      );
+                    }
+                  },
+          )
+        : core.downloading
+        ? button('Cancel update', Icons.close_rounded, core.cancel)
+        : offer != null && !core.busy
+        ? button(
+            'Update Core',
+            Icons.system_update_alt_rounded,
+            gameBusy ? null : core.update,
+          )
+        : button(
+            'Check for updates',
+            Icons.refresh_rounded,
+            core.busy || core.checking ? null : core.check,
+          );
+    final title = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Core & game catalog', style: textTheme.titleMedium),
+        const SizedBox(height: 4),
+        Text(status, style: textTheme.bodyMedium),
+      ],
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (constraints.maxWidth < 570 ||
+              MediaQuery.textScalerOf(context).scale(16) > 21) ...[
+            title,
+            const SizedBox(height: 12),
+            action,
+          ] else
+            Row(
+              children: [
+                Expanded(child: title),
+                const SizedBox(width: 14),
+                action,
+              ],
+            ),
+          if (core.busy) ...[
+            const SizedBox(height: 12),
+            LinearProgressIndicator(
+              value: core.downloading ? core.bytes / offer!.size : null,
+              backgroundColor: CoreColors.surface,
+              color: CoreColors.blue,
+            ),
+          ],
+        ],
       ),
     );
   }

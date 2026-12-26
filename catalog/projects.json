@@ -200,7 +200,8 @@
           "size": 33600502,
           "digest": "sha256:5629b4d272d0c32d91eaa87e42edd41584833c1bb689de5183e0297661ca58b4"
         }
-      ]
+      ],
+      "iconDigest": "sha256:aa6721bc296785855af1f2f66d00abb12070bedb7e9313379301eed78ae7eca5"
     },
     "gameDelivery": {
       "windowsX64": {

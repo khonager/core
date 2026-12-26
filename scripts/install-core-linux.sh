@@ -22,6 +22,9 @@ for file in "$launcher" "$desktop"; do
   fi
 done
 mkdir -p -- "$base/versions" "$bin" "$apps"
+[[ ! -L "$base" && ! -L "$base/versions" ]] || fail 'Unsafe Core profile.'
+exec 9<"$base"
+flock -n 9 || fail 'Close Core before installing.'
 stage=$(mktemp -d "$base/.staging.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 mkdir "$stage/app"
@@ -42,6 +45,7 @@ if [[ -d offline ]]; then cp -a -- offline "$stage/app/"; fi
 id=$(sha256sum SHA256SUMS)
 id=${id%% *}
 version=$base/versions/$id
+[[ ! -L "$version" ]] || fail 'Unsafe Core version folder.'
 if [[ -d "$version" ]]; then
   if ! cmp -s SHA256SUMS "$version/SHA256SUMS" || ! (cd "$version" && sha256sum --quiet -c SHA256SUMS); then
     fail 'An existing Core installation has been modified.'
@@ -49,12 +53,60 @@ if [[ -d "$version" ]]; then
 else
   mv -T -- "$stage/app" "$version"
 fi
+# A generic manual upgrade can also enable updates on an older personal
+# installation. Keep the existing packaged game archives and icons.
+if [[ ! -e "$version/offline" && -d "$base/current/offline" ]]; then
+  old=$(readlink -- "$base/current")
+  [[ "$old" =~ ^versions/[0-9a-f]{64}$ && ! -L "$base/$old" &&
+     ! -L "$base/current/offline" && ! -L "$version/offline" ]] ||
+    fail 'Unsafe offline folder.'
+  [[ -z $(find "$base/current/offline" ! -type f ! -type d -print -quit) ]] ||
+    fail 'Unsafe offline asset.'
+  cp -al -- "$base/current/offline" "$stage/offline"
+  mv -T -- "$stage/offline" "$version/offline"
+fi
+printf '%s\n' "$marker" > "$stage/profile"
 ln -s -- "versions/$id" "$stage/current"
 # Steam keeps the same shortcut even after later installs.
 cat > "$stage/launch" <<'EOF'
-#!/bin/sh
+#!/bin/bash
 # Installed by Core Deck
-exec "$HOME/.local/share/khonager/core-deck/current/core_app" "$@"
+set -eu
+base=$HOME/.local/share/khonager/core-deck
+exec 9<"$base"
+flock -n 9 || exit 0
+# A previous trial interrupted by power loss never displaced current.
+if [[ -L "$base/trial" ]]; then unlink -- "$base/trial"; fi
+if [[ -L "$base/pending" ]]; then
+  mv -T -- "$base/pending" "$base/trial"
+  candidate=$(readlink -- "$base/trial")
+  dir=$base/$candidate
+  if [[ "$candidate" =~ ^versions/[0-9a-f]{64}$ &&
+        ! -L "$base/versions" && ! -L "$dir" &&
+        -f "$dir/core_app" && ! -L "$dir/core_app" && -x "$dir/core_app" &&
+        -f "$dir/SHA256SUMS" && ! -L "$dir/SHA256SUMS" ]] &&
+     [[ $(head -c 4 -- "$dir/core_app") == $'\x7fELF' ]] &&
+     (cd "$dir" && sha256sum --quiet --strict -c SHA256SUMS); then
+    "$dir/core_app" "$@" 9<&- &
+    child=$!
+    trap 'kill "$child" 2>/dev/null || true; exit 143' HUP TERM INT
+    # Core renames trial over current on its first frame. A hang, early
+    # exit or load failure must not prevent the working version starting.
+    for ((i=0; i<300; i++)); do
+      if [[ ! -L "$base/trial" ]] || ! kill -0 "$child" 2>/dev/null; then break; fi
+      sleep 0.2
+    done
+    if [[ -L "$base/trial" ]]; then
+      kill -KILL "$child" 2>/dev/null || true
+    fi
+    status=0
+    wait "$child" || status=$?
+    trap - HUP TERM INT
+    if [[ $(readlink -- "$base/current") == "$candidate" ]]; then exit "$status"; fi
+  fi
+  if [[ -L "$base/trial" ]]; then unlink -- "$base/trial"; fi
+fi
+exec "$base/current/core_app" "$@" 9<&-
 EOF
 chmod 755 "$stage/launch"
 # Escape desktop-entry string and Exec field syntax separately.
@@ -74,6 +126,10 @@ StartupWMClass=dev.khonager.core.dev
 EOF
 mv -Tf -- "$stage/launch" "$launcher"
 mv -Tf -- "$stage/menu" "$desktop"
+for file in "$base/pending" "$base/trial"; do
+  if [[ -L "$file" ]]; then unlink -- "$file"; fi
+done
 mv -Tf -- "$stage/current" "$base/current"
+mv -Tf -- "$stage/profile" "$base/self-update-v1"
 cat "$version/VERSION"
 echo "Installed. Add $launcher as a non-Steam game in Desktop Mode."

@@ -26,6 +26,17 @@ class LinuxBuild {
   final String? sha;
   final File? local;
 
+  // A native release uses a fixed asset name and a versioned tag. Only a
+  // catalog pin can enable this format, and only on the Development channel.
+  static final _nativeTag = RegExp(
+    r'^native-v((?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))$',
+  );
+  static final _digest = RegExp(r'^sha256:[0-9a-f]{64}$');
+  static final _zipName = RegExp(
+    r'^[A-Za-z0-9_][A-Za-z0-9_.-]*-Linux-x86_64\.zip$',
+  );
+  static final _commit = RegExp(r'^[a-f0-9]{40}$');
+
   static LinuxBuild? latest(
     Project project,
     Iterable<Release> releases,
@@ -35,6 +46,35 @@ class LinuxBuild {
     final spec = project.linuxX64;
     if (spec == null || spec['schema'] != 1) return null;
     LinuxBuild? best;
+    final specZip = spec['nativeZip'];
+    final zip = dev && specZip is Map ? specZip : null;
+    final pinnedTag = zip?['tag'], zipName = zip?['name'];
+    final floor =
+        pinnedTag is String && zipName is String && _zipName.hasMatch(zipName)
+        ? _nativeTag.firstMatch(pinnedTag)
+        : null;
+    final localDigest = zip?['localDigest'], zipSize = zip?['size'];
+    if (floor != null &&
+        localDigest is String &&
+        _digest.hasMatch(localDigest) &&
+        zipSize is int &&
+        zipSize > 0 &&
+        zipSize <= 512 * 1024 * 1024) {
+      final file = File('${offline.path}/$zipName');
+      // The installer hashes this separate local build before extraction.
+      // It cannot inherit the GitHub asset's commit or download identity.
+      if (FileSystemEntity.typeSync(file.path, followLinks: false) ==
+              FileSystemEntityType.file &&
+          file.statSync().size == zipSize) {
+        best = LinuxBuild(
+          version: floor[1]!,
+          dev: true,
+          digest: localDigest,
+          size: zipSize,
+          local: file,
+        );
+      }
+    }
     final pins = [
       if (spec['bundled'] case final Map seed) seed,
       ...(spec['previous'] as List? ?? []).whereType<Map>(),
@@ -62,19 +102,40 @@ class LinuxBuild {
     }
     for (final release in releases) {
       if (release.dev != dev || release.json['draft'] == true) continue;
-      final version = release.version;
-      if (version == null ||
-          release.tag != 'v$version' ||
-          !RegExp(r'^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$').hasMatch(version) ||
-          (version.contains('-') != dev)) {
-        continue;
+      final tag = release.json['tag_name'];
+      if (tag is! String) continue;
+      final native = _nativeTag.firstMatch(tag);
+      final String version, name;
+      Map? pin;
+      if (native != null) {
+        if (floor == null || zipName is! String) continue;
+        version = native[1]!;
+        name = zipName;
+        if (tag == pinnedTag) {
+          pin = zip;
+        } else if ((compareAvailableVersion(floor[1]!, version) ?? 0) <= 0) {
+          continue;
+        }
+      } else {
+        final label = release.version;
+        final template = spec['asset'];
+        if (template is! String ||
+            label == null ||
+            tag != 'v$label' ||
+            !RegExp(r'^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$').hasMatch(label) ||
+            (label.contains('-') != dev)) {
+          continue;
+        }
+        version = label;
+        name = template.replaceAll('{version}', version);
       }
       if (best != null &&
           (compareAvailableVersion(best.version, version) ?? 0) <= 0) {
         continue;
       }
-      final seed = pins.where((s) => s['version'] == version).firstOrNull;
-      final name = (spec['asset'] as String).replaceAll('{version}', version);
+      final seed = native == null
+          ? pins.where((s) => s['version'] == version).firstOrNull
+          : null;
       final assets = (release.json['assets'] as List? ?? [])
           .whereType<Map>()
           .where(
@@ -87,7 +148,7 @@ class LinuxBuild {
       final asset = assets.single;
       final digest = asset['digest'], size = asset['size'], id = asset['id'];
       if (digest is! String ||
-          !RegExp(r'^sha256:[0-9a-f]{64}$').hasMatch(digest) ||
+          !_digest.hasMatch(digest) ||
           size is! int ||
           size <= 0 ||
           size > 512 * 1024 * 1024 ||
@@ -98,16 +159,25 @@ class LinuxBuild {
       if (seed != null && (digest != seed['digest'] || size != seed['size'])) {
         continue;
       }
-      final target = release.json['target_commitish'];
+      if (native != null && asset['state'] != 'uploaded') continue;
+      final target = pin == null
+          ? release.json['target_commitish']
+          : pin['sha'];
+      if (pin != null &&
+          (id != pin['id'] ||
+              digest != pin['digest'] ||
+              size != pin['size'] ||
+              target is! String ||
+              !_commit.hasMatch(target))) {
+        continue;
+      }
       best = LinuxBuild(
         version: version,
         dev: dev,
         digest: digest,
         size: size,
         assetId: id,
-        sha: target is String && RegExp(r'^[a-f0-9]{40}$').hasMatch(target)
-            ? target
-            : null,
+        sha: target is String && _commit.hasMatch(target) ? target : null,
       );
     }
     return best;

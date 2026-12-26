@@ -736,6 +736,12 @@ class _DetailsScreenState extends State<DetailsScreen> {
       final now = DateTime.now();
       final s = lib.states[p.id]!;
       final platform = Theme.of(context).platform;
+      final desktopGame =
+          p.packageId == null &&
+          ((platform == TargetPlatform.windows &&
+                  p.gameDelivery?['windowsX64'] != null) ||
+              (platform == TargetPlatform.macOS &&
+                  p.gameDelivery?['macosUniversal'] != null));
       final delivery = GameDelivery.resolve(
         p,
         s.releaseError == null ? s.releases : const [],
@@ -856,6 +862,17 @@ class _DetailsScreenState extends State<DetailsScreen> {
                     label: const Text('Open website'),
                   ),
                 ),
+              if (desktopGame) ...[
+                SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment(value: false, label: Text('Stable')),
+                    ButtonSegment(value: true, label: Text('Development')),
+                  ],
+                  selected: {dev},
+                  onSelectionChanged: (v) => selectChannel(v.first),
+                ),
+                const SizedBox(height: 20),
+              ],
               if (delivery != null) ...[
                 FilledButton.icon(
                   onPressed: busy ? null : () => open(delivery.url),
@@ -872,6 +889,8 @@ class _DetailsScreenState extends State<DetailsScreen> {
                 Notice(
                   s.loading
                       ? 'Checking for compatible releases…'
+                      : desktopGame
+                      ? 'No verified download for this channel. Check GitHub access or try the other channel.'
                       : 'No verified build for this device. Open Core on a Steam Deck or Linux x86_64 PC to check for native games.',
                 ),
                 const SizedBox(height: 16),

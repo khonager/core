@@ -5,15 +5,20 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
+part 'linux_zip.dart';
+
 const _mib = 1024 * 1024;
 final _component = RegExp(r'^[A-Za-z0-9_][A-Za-z0-9_.+ -]{0,127}$');
 
-/// Catalog and tar names always use relative POSIX paths. No path rewriting.
+/// Catalog and archive names always use relative POSIX paths. No path rewriting.
 void checkGamePath(String path) {
   if (path.length > 255 || !path.split('/').every(_component.hasMatch)) {
     throw const FormatException('Unsafe game file name.');
   }
 }
+
+bool _keep(String path, Set<String> required) =>
+    required.contains(path) || path.endsWith('.txt') || path.endsWith('.md');
 
 class _Hash implements Sink<Digest> {
   late String value;
@@ -25,8 +30,8 @@ class _Hash implements Sink<Digest> {
   void close() {}
 }
 
-class _Tar {
-  _Tar(Stream<List<int>> stream, this.cancelled)
+class _Reader {
+  _Reader(Stream<List<int>> stream, this.cancelled)
     : input = StreamIterator(stream);
 
   final StreamIterator<List<int>> input;
@@ -81,9 +86,10 @@ class _Tar {
     return int.parse(text, radix: 8);
   }
 
-  Future<Map<String, String>> extract(
+  Future<Map<String, String>> extractTar(
     Directory target,
     Set<String> required,
+    bool Function(String path, bool directory, int size)? allowTarEntry,
   ) async {
     final seen = <String>{};
     final hashes = <String, String>{};
@@ -111,12 +117,13 @@ class _Tar {
       if (!seen.add(path) || seen.length > 4096 || (dir && size != 0)) {
         throw const FormatException('Invalid or duplicate game entry.');
       }
+      if (allowTarEntry != null && !allowTarEntry(path, dir, size)) {
+        throw const FormatException('Unexpected Core archive entry.');
+      }
       if (dir) continue;
-      // Do not unpack extra scripts, libraries or executable helpers.
-      final keep =
-          required.contains(path) ||
-          path.endsWith('.txt') ||
-          path.endsWith('.md');
+      // Core updates use an explicit per-entry policy. For games, do not
+      // unpack extra scripts, libraries or executable helpers.
+      final keep = allowTarEntry != null || _keep(path, required);
       final file = File('${target.path}/$path');
       if (keep) {
         if (size == 0 && required.contains(path)) {
@@ -166,6 +173,7 @@ Future<Map<String, String>> extractGame({
   required int size,
   required String digest,
   required bool Function() cancelled,
+  bool Function(String path, bool directory, int size)? allowTarEntry,
 }) async {
   if (size <= 0 || size > 512 * _mib || await archive.length() != size) {
     throw const FormatException(
@@ -183,12 +191,25 @@ Future<Map<String, String>> extractGame({
     sink.add(bytes);
     return bytes;
   });
-  final tar = _Tar(gzip.decoder.bind(stream), cancelled);
+  // Downloads may have .part names. Confirm the signature again during
+  // extraction, hashing the very same stream that supplies the payloads.
+  final magic = await archive.openRead(0, 4).expand((b) => b).toList();
+  final zip =
+      magic.length == 4 && Uint8List.fromList(magic).u32(0) == 0x04034b50;
+  if (allowTarEntry != null && zip) {
+    throw const FormatException('Expected a Core tar.gz.');
+  }
+  if (!zip && (magic.length < 2 || magic[0] != 0x1f || magic[1] != 0x8b)) {
+    throw const FormatException('Expected a game ZIP or tar.gz.');
+  }
+  final reader = _Reader(zip ? stream : gzip.decoder.bind(stream), cancelled);
   late final Map<String, String> result;
   try {
-    result = await tar.extract(target, files);
+    result = zip
+        ? await reader.extractZip(target, files)
+        : await reader.extractTar(target, files, allowTarEntry);
   } finally {
-    await tar.input.cancel();
+    await reader.input.cancel();
     sink.close();
   }
   if (received != size || hash.value != digest) {

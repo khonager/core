@@ -2,7 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:core_app/data/core_updater.dart';
+import 'package:core_app/data/linux_download.dart';
 import 'package:core_app/data/github.dart';
+import 'package:core_app/ui/theme.dart';
 import 'package:core_app/data/library.dart';
 import 'package:core_app/data/linux_game.dart';
 import 'package:core_app/domain/project.dart';
@@ -51,6 +54,27 @@ class _Installed extends LinuxStore {
     plays++;
     if (exited != null) return exited!.future;
     return 0;
+  }
+}
+
+class _Update extends CoreUpdater {
+  _Update() : super(cache: Directory.systemTemp);
+  @override
+  Future<void> start() async {
+    current = 'a' * 40;
+    offer = LinuxBuild(
+      version: '0.1.0-dev.9',
+      dev: true,
+      digest: 'sha256:${'a' * 64}',
+      size: 10000000,
+    );
+    notifyListeners();
+  }
+
+  @override
+  Future<void> update() async {
+    pending = true;
+    notifyListeners();
   }
 }
 
@@ -206,6 +230,57 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+
+  testWidgets('Core theme and catalog update stay keyboard accessible', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final lib = await library();
+    addTearDown(lib.dispose);
+    final update = _Update();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: coreTheme(),
+        home: GameLibrary(
+          projects: const [project],
+          library: lib,
+          store: _Installed(),
+          updater: update,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      Theme.of(tester.element(find.text('Core'))).scaffoldBackgroundColor,
+      CoreColors.background,
+    );
+    expect(find.byType(VerticalDivider), findsOneWidget);
+    expect(find.text('Update Core'), findsOneWidget);
+    for (int i = 0; i < 18; i++) {
+      final context = FocusManager.instance.primaryFocus!.context!;
+      if (find
+          .ancestor(
+            of: find.byWidget(context.widget),
+            matching: find.widgetWithText(FilledButton, 'Update Core'),
+          )
+          .evaluate()
+          .isNotEmpty) {
+        break;
+      }
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+    }
+    expect(update.pending, isFalse);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(update.pending, isTrue);
+    expect(find.text('Close to update'), findsOneWidget);
+    expect(find.text('Play'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   testWidgets(
     'SDL A plays the focused game and restores D-pad and B navigation after exit',

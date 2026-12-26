@@ -49,8 +49,9 @@ nix develop
 
 1. In Desktop Mode, extract a trusted **Core Linux x86_64** archive. Check
    its SHA-256 against the sender's checksum. Open a terminal in the extracted
-   `Core-Deck` folder and run `bash install.sh`. Run the same command for a
-   later Core bundle. It switches Core builds without changing the game library.
+   `Core-Deck` folder and run `bash install.sh`. Users of the older launcher
+   should run this once for a self-updating build. The Steam shortcut stays
+   at the same path and installed games, user settings and saves stay in place.
 2. Open Steam and choose **Games → Add a Non-Steam Game**. Select **Core Deck**
    or browse to `~/.local/bin/core-deck` (show hidden folders with Ctrl+H).
    Keep the native Linux launcher and the Gamepad layout. Leave Proton off.
@@ -62,6 +63,20 @@ nix develop
 4. In Gaming Mode, open **Library → Non-Steam → Core Deck**. Select a game and
    choose **Install** or **Update**, then **Play**. Quit from the game to return
    to Core. Steam's Stop command may close both. **Exit Core** returns to Steam.
+
+Core checks its own releases and the game catalog each time it opens.
+Choose **Update Core** to download a verified update. When it is ready, choose
+**Close to update** and open Core again in Steam. The updated catalog appears
+on the next launch, including newly supported games. Installed games and
+personal offline packages stay on the device. Games are never updated without
+approval.
+
+The user-installed launcher tries the staged binary while keeping the previous
+build active. A failed checksum, invalid native binary, crash or startup timeout
+before the new library is ready restores the old version. Downloaded installer
+scripts never run. Core validates the release name, asset size, SHA-256, exact
+source ancestry and archive inventory before staging. No server-supplied
+catalog is interpreted as a launch command.
 
 Use the D-pad or left stick to move focus, A to select, B to back out, and LB/RB
 to cycle controls. Touch, arrow keys, Enter, Escape and Tab also work. If the
@@ -125,8 +140,14 @@ scripts/package-core-linux.sh /tmp/core-linux
 ```
 
 The **Core Linux** workflow builds a standalone archive and checksum on pushes
-to `unstable`. It uploads a workflow artifact and leaves Android signing and
-release tags alone.
+to `unstable`. A successful current build publishes a separate GitHub prerelease
+with a unique tag such as `core-linux-v0.1.0-dev.3`. The matching Linux archive
+is `Core-0.1.0-dev.3-Linux-x86_64.tar.gz`. Android signing and tags are separate.
+The bundled catalog may pin a game's first `native-vX.Y.Z` ZIP prerelease by
+name, ID, SHA-256, size and source commit in `linuxX64.nativeZip`. The Development
+tab accepts later versions with the same approved asset name. An optional
+local digest identifies separately verified, privately packaged bytes. Local
+archives never inherit the remote release's source identity.
 
 #### Desktop build activity
 

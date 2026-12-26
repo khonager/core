@@ -474,6 +474,7 @@ List<Release> parseReleases(List<dynamic> data) =>
                   )),
         )
         // Dedicated desktop previews must not replace the Android dev channel.
+        .where((r) => !r.tag.startsWith('core-linux-v'))
         .where((r) => !r.tag.startsWith('windows-') || r.apks.isNotEmpty)
         .toList()
       ..sort((a, b) => b.date.compareTo(a.date));

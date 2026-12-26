@@ -131,6 +131,168 @@ void main() {
     },
   );
 
+  final pin = {
+    'tag': 'native-v0.1.0',
+    'name': 'Party-Linux-x86_64.zip',
+    'size': data.length,
+    'digest': hash,
+    'id': 84,
+    'sha': 'b' * 40,
+  };
+  final native = Project(
+    id: game.id,
+    name: game.name,
+    description: game.description,
+    repository: game.repository,
+    linuxX64: {...game.linuxX64!, 'nativeZip': pin},
+  );
+  Release zip({
+    String tag = 'native-v0.1.0',
+    bool dev = true,
+    String target = 'unstable',
+    Map<String, dynamic> change = const {},
+  }) => Release({
+    'tag_name': tag,
+    'prerelease': dev,
+    'target_commitish': target,
+    'assets': [
+      {
+        'name': pin['name'],
+        'id': pin['id'],
+        'digest': hash,
+        'size': data.length,
+        'state': 'uploaded',
+        ...change,
+      },
+    ],
+  });
+
+  test(
+    'native ZIP requires an exact development release and immutable pin',
+    () {
+      LinuxBuild? select(Release r) =>
+          LinuxBuild.latest(native, [r], true, cache);
+      final found = select(zip())!;
+      expect(found.version, '0.1.0');
+      expect(found.dev, isTrue);
+      expect(found.assetId, 84);
+      expect(found.sha, pin['sha']);
+      expect(
+        LinuxBuild.latest(native, [zip(dev: false)], false, cache),
+        isNull,
+      );
+      expect(LinuxBuild.latest(game, [zip()], true, cache), isNull);
+      expect(select(zip(dev: false)), isNull);
+      for (final change in <Map<String, dynamic>>[
+        {'id': 85},
+        {'digest': 'sha256:${'f' * 64}'},
+        {'size': 6},
+        {'state': 'new'},
+        {'name': 'Party-Windows-x86_64.zip'},
+      ]) {
+        expect(select(zip(change: change)), isNull);
+      }
+      final duplicate = zip();
+      final assets = duplicate.json['assets'] as List;
+      assets.add(assets.first);
+      expect(select(duplicate), isNull);
+    },
+  );
+
+  test(
+    'private native ZIP stays local and yields to newer hosted releases',
+    () async {
+      final localBytes = data.reversed.toList();
+      final localDigest = 'sha256:${sha256.convert(localBytes)}';
+      final project = Project(
+        id: game.id,
+        name: game.name,
+        description: game.description,
+        repository: game.repository,
+        linuxX64: {
+          ...game.linuxX64!,
+          'nativeZip': {...pin, 'localDigest': localDigest},
+        },
+      );
+      LinuxBuild? choose(List<Release> releases) =>
+          LinuxBuild.latest(project, releases, true, cache);
+      final file = File('${cache.path}/${pin['name']}');
+      expect(choose([]), isNull);
+      expect(choose([zip()])!.digest, hash);
+      await file.writeAsBytes([0]);
+      expect(choose([]), isNull);
+      await file.writeAsBytes(localBytes);
+      expect(LinuxBuild.latest(project, [], false, cache), isNull);
+      expect(LinuxBuild.latest(native, [], true, cache), isNull);
+      final local = choose([zip()])!;
+      expect(local.local!.path, file.path);
+      expect(local.version, '0.1.0');
+      expect(local.dev, isTrue);
+      expect(local.sha, isNull);
+      expect(local.assetId, isNull);
+      expect(local.digest, localDigest);
+      final newer = choose([
+        zip(tag: 'native-v0.1.1', change: {'id': 101}),
+      ])!;
+      expect(newer.assetId, 101);
+      expect(newer.local, isNull);
+      expect(newer.digest, hash);
+      await file.rename('${file.path}.real');
+      await Link(file.path).create('${file.path}.real');
+      expect(choose([]), isNull);
+      expect(
+        choose([
+          zip(change: {'digest': localDigest}),
+        ]),
+        isNull,
+      );
+    },
+  );
+
+  test(
+    'native ZIP upgrades use canonical newer tags and validated GitHub assets',
+    () {
+      LinuxBuild? choose(List<Release> releases) =>
+          LinuxBuild.latest(native, releases, true, cache);
+      for (final tag in [
+        'native-v0.0.9',
+        'native-v0.01.0',
+        'native-v1.0.0-rc.1',
+        'v1.0.0',
+        'dev',
+      ]) {
+        expect(
+          choose([
+            zip(tag: tag, change: {'id': 90}),
+          ]),
+          isNull,
+        );
+      }
+      for (final change in <Map<String, dynamic>>[
+        {'id': 0},
+        {'id': '45'},
+        {'digest': 'sha256:abc'},
+        {'size': 0},
+        {'size': 536870913},
+        {'state': null},
+        {'name': 'Party-Linux-x86_64.zip.sh'},
+      ]) {
+        expect(choose([zip(tag: 'native-v0.2.0', change: change)]), isNull);
+      }
+      final newer = zip(tag: 'native-v0.10.0', change: {'id': 101});
+      final prior = zip(
+        tag: 'native-v0.2.0',
+        target: 'a' * 40,
+        change: {'id': 90},
+      );
+      expect(choose([prior])!.sha, 'a' * 40);
+      final latest = choose([newer, prior, zip()])!;
+      expect(latest.version, '0.10.0');
+      expect(latest.assetId, 101);
+      expect(latest.sha, isNull);
+    },
+  );
+
   test(
     'private assets resume via exact API id without sending credentials to storage',
     () async {

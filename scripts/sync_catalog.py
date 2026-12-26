@@ -29,6 +29,18 @@ for project in projects:
         assert isinstance(linux['files'], list)
         for path in [linux['executable'], *linux['files']]:
             assert re.fullmatch(r'[A-Za-z0-9_-][\w.-]*/[A-Za-z0-9_-][\w.-]*', path), 'Invalid Linux path'
+        if 'iconDigest' in linux:
+            assert re.fullmatch(r'sha256:[0-9a-f]{64}', linux['iconDigest'])
+        if 'nativeZip' in linux:
+            spec = linux['nativeZip']
+            assert re.fullmatch(r'native-v\d+\.\d+\.\d+', spec['tag'])
+            assert re.fullmatch(r'[\w][\w.-]*-Linux-x86_64\.zip', spec['name'])
+            assert type(spec['id']) is int and spec['id'] > 0
+            assert type(spec['size']) is int and 0 < spec['size'] <= 512 * 1024 * 1024
+            assert re.fullmatch(r'[a-f0-9]{40}', spec['sha'])
+            assert re.fullmatch(r'sha256:[a-f0-9]{64}', spec['digest'])
+            if 'localDigest' in spec:
+                assert re.fullmatch(r'sha256:[a-f0-9]{64}', spec['localDigest'])
         pinned = ([linux['bundled']] if 'bundled' in linux else []) + linux.get('previous', [])
         assert len({item['version'] for item in pinned}) == len(pinned)
         for bundled in pinned:
@@ -43,7 +55,9 @@ for project in projects:
                 continue
             suffix = {'windowsX64': r'-Windows-x86_64\.zip', 'macosUniversal': r'-macOS-universal\.(zip|dmg)'}
             assert platform in suffix and re.fullmatch(r'[\w][\w.-]*' + suffix[platform], spec['name'])
-            assert re.fullmatch(r'v\d+\.\d+\.\d+(?:-[a-zA-Z0-9]+(?:[.-][a-zA-Z0-9]+)*)?', spec['tag'])
+            if 'id' in spec:
+                assert type(spec['id']) is int and spec['id'] > 0
+            assert re.fullmatch(r'(?:native-)?v\d+\.\d+\.\d+(?:-[a-zA-Z0-9]+(?:[.-][a-zA-Z0-9]+)*)?', spec['tag'])
             assert re.fullmatch(r'sha256:[0-9a-f]{64}', spec['digest'])
             assert type(spec['size']) is int and spec['size'] > 0
     if project.get('windowsAsset'):
