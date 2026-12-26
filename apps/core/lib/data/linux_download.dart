@@ -35,11 +35,19 @@ class LinuxBuild {
     final spec = project.linuxX64;
     if (spec == null || spec['schema'] != 1) return null;
     LinuxBuild? best;
-    final seed = spec['bundled'];
-    if (!dev &&
-        seed is Map &&
-        seed['name'] is String &&
-        RegExp(r'^[\w.-]+-Linux-x86_64\.tar\.gz$').hasMatch(seed['name'])) {
+    final pins = [
+      if (spec['bundled'] case final Map seed) seed,
+      ...(spec['previous'] as List? ?? []).whereType<Map>(),
+    ];
+    for (final seed in pins) {
+      if (dev ||
+          seed['name'] is! String ||
+          !RegExp(r'^[\w.-]+-Linux-x86_64\.tar\.gz$').hasMatch(seed['name']) ||
+          (best != null &&
+              (compareAvailableVersion(best.version, seed['version']) ?? 0) <=
+                  0)) {
+        continue;
+      }
       final file = File('${offline.path}/${seed['name']}');
       if (FileSystemEntity.typeSync(file.path, followLinks: false) ==
           FileSystemEntityType.file) {
@@ -65,15 +73,14 @@ class LinuxBuild {
           (compareAvailableVersion(best.version, version) ?? 0) <= 0) {
         continue;
       }
+      final seed = pins.where((s) => s['version'] == version).firstOrNull;
       final name = (spec['asset'] as String).replaceAll('{version}', version);
       final assets = (release.json['assets'] as List? ?? [])
           .whereType<Map>()
           .where(
             (a) =>
                 a['name'] == name ||
-                (seed is Map &&
-                    version == seed['version'] &&
-                    a['name'] == seed['name']),
+                (seed != null && a['name'] == seed['name']),
           )
           .toList();
       if (assets.length != 1) continue;
@@ -88,9 +95,7 @@ class LinuxBuild {
           id <= 0) {
         continue;
       }
-      if (seed is Map &&
-          version == seed['version'] &&
-          (digest != seed['digest'] || size != seed['size'])) {
+      if (seed != null && (digest != seed['digest'] || size != seed['size'])) {
         continue;
       }
       final target = release.json['target_commitish'];

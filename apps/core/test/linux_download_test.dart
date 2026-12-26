@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:convert';
 import 'package:core_app/data/github.dart';
 import 'package:core_app/data/linux_download.dart';
 import 'package:core_app/domain/project.dart';
@@ -34,6 +35,46 @@ void main() {
     digest: hash,
     size: data.length,
     assetId: 12,
+  );
+
+  test(
+    'frozen release pins keep the earlier seed and prefer a newer verified release',
+    () async {
+      final catalog =
+          jsonDecode(await File('assets/catalog.json').readAsString()) as List;
+      final project = Project.fromJson(
+        catalog.firstWhere((row) => row['id'] == 'odd-shift'),
+      );
+      final spec = project.linuxX64!;
+      final previous = spec['previous'].first;
+      final next = spec['bundled'];
+      await File('${cache.path}/${previous['name']}').create();
+      expect(LinuxBuild.latest(project, [], false, cache)!.version, '1.0.0');
+      Release release(Map spec) => Release({
+        'tag_name': 'v1.1.0',
+        'prerelease': false,
+        'assets': [
+          {...spec, 'id': 42},
+        ],
+      });
+      expect(
+        LinuxBuild.latest(
+          project,
+          [
+            release({...next, 'size': 5}),
+          ],
+          false,
+          cache,
+        )!.version,
+        '1.0.0',
+      );
+      final update = LinuxBuild.latest(project, [release(next)], false, cache)!;
+      expect(update.version, '1.1.0');
+      expect(update.assetId, 42);
+      await File('${cache.path}/${next['name']}').create();
+      expect(LinuxBuild.latest(project, [], false, cache)!.version, '1.1.0');
+      expect(LinuxBuild.latest(project, [], true, cache), isNull);
+    },
   );
 
   test(

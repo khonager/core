@@ -29,12 +29,23 @@ for project in projects:
         assert isinstance(linux['files'], list)
         for path in [linux['executable'], *linux['files']]:
             assert re.fullmatch(r'[A-Za-z0-9_-][\w.-]*/[A-Za-z0-9_-][\w.-]*', path), 'Invalid Linux path'
-        if 'bundled' in linux:
-            bundled = linux['bundled']
+        pinned = ([linux['bundled']] if 'bundled' in linux else []) + linux.get('previous', [])
+        assert len({item['version'] for item in pinned}) == len(pinned)
+        for bundled in pinned:
             assert re.fullmatch(r'\d+\.\d+\.\d+', bundled['version'])
             assert re.fullmatch(r'[\w.-]+-Linux-x86_64\.tar\.gz', bundled['name'])
             assert re.fullmatch(r'sha256:[0-9a-f]{64}', bundled['digest'])
             assert 0 < bundled['size'] <= 512 * 1024 * 1024
+    if 'gameDelivery' in project:
+        for platform, spec in project['gameDelivery'].items():
+            if platform == 'testFlight':
+                assert re.fullmatch(r'https://testflight\.apple\.com/join/[A-Za-z0-9]{8}', spec)
+                continue
+            suffix = {'windowsX64': r'-Windows-x86_64\.zip', 'macosUniversal': r'-macOS-universal\.(zip|dmg)'}
+            assert platform in suffix and re.fullmatch(r'[\w][\w.-]*' + suffix[platform], spec['name'])
+            assert re.fullmatch(r'v\d+\.\d+\.\d+(?:-[a-zA-Z0-9]+(?:[.-][a-zA-Z0-9]+)*)?', spec['tag'])
+            assert re.fullmatch(r'sha256:[0-9a-f]{64}', spec['digest'])
+            assert type(spec['size']) is int and spec['size'] > 0
     if project.get('windowsAsset'):
         assert re.fullmatch(r'windows-[\w.-]+/[\w.-]+-Windows-x64\.zip', project['windowsAsset']), 'Invalid Windows release asset'
     if project.get('website'):

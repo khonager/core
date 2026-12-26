@@ -188,10 +188,26 @@
       ],
       "private": true,
       "bundled": {
-        "version": "1.0.0",
-        "name": "OddShift-1.0-Linux-x86_64.tar.gz",
-        "size": 33600502,
-        "digest": "sha256:5629b4d272d0c32d91eaa87e42edd41584833c1bb689de5183e0297661ca58b4"
+        "version": "1.1.0",
+        "name": "OddShift-1.1-Linux-x86_64.tar.gz",
+        "size": 33735949,
+        "digest": "sha256:eba7ba80ce07ed7a25baa2b0a1ed44a6ee77b66d0b196b04f4124858308564d4"
+      },
+      "previous": [
+        {
+          "version": "1.0.0",
+          "name": "OddShift-1.0-Linux-x86_64.tar.gz",
+          "size": 33600502,
+          "digest": "sha256:5629b4d272d0c32d91eaa87e42edd41584833c1bb689de5183e0297661ca58b4"
+        }
+      ]
+    },
+    "gameDelivery": {
+      "windowsX64": {
+        "tag": "v1.1.0",
+        "name": "OddShift-1.1-Windows-x86_64.zip",
+        "size": 40882110,
+        "digest": "sha256:127ba2530513398214b775f11901d313b46fdf64cb9b67ba4aa3b3215f097ad4"
       }
     }
   },

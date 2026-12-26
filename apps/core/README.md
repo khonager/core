@@ -101,7 +101,18 @@ catalog-approved files and text notices are unpacked. The launcher never
 executes an archive's shell scripts. Game code itself runs as the current user.
 Private content stays in private repositories. A personal bundle can seed a
 specific stable release via `linuxX64.bundled` with a pinned filename, version,
-size and SHA-256. The public CI artifact includes no games.
+size and SHA-256. Preserve older pins in `linuxX64.previous` when upgrading a
+personal bundle. The public CI artifact includes no games.
+
+For other platforms, add metadata only after a verified export exists. Existing
+Android channels use the official package IDs and compatible signed APKs. For
+native games, `gameDelivery.windowsX64` and `gameDelivery.macosUniversal` pin
+the release tag, exact asset filename, size and SHA-256 digest. Core shows a
+browser download only on the matching platform when the published GitHub asset
+agrees with that pin. A private download requires browser access to the same
+repository. On iOS, `gameDelivery.testFlight` accepts only an approved Apple
+TestFlight invitation. A catalog entry without a verified build or invitation
+does not provide an install button. These links do not imply cross-play support.
 
 To package a generic build locally, install Flutter's Linux desktop build
 dependencies plus libsecret headers, binutils and patchelf, then run from the

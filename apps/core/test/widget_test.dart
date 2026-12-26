@@ -193,6 +193,67 @@ Future<Library> library({
 }
 
 void main() {
+  testWidgets('game details offer a verified Windows ZIP only on Windows', (
+    tester,
+  ) async {
+    const owner = 'khonager/odd-shift';
+    const name = 'OddShift-1.1-Windows-x86_64.zip';
+    const address = 'https://github.com/$owner/releases/download/v1.1.0/$name';
+    final device = TestDevice();
+    final lib = (await tester.runAsync(
+      () => library(
+        device: device,
+        releaseResponse: (url) async => http.Response(
+          jsonEncode([
+            {
+              'tag_name': 'v1.1.0',
+              'draft': false,
+              'prerelease': false,
+              'published_at': '2026-12-26T00:00:00Z',
+              'html_url': 'https://github.com/$owner/releases/tag/v1.1.0',
+              'assets': [
+                {
+                  'id': 42,
+                  'state': 'uploaded',
+                  'name': name,
+                  'size': 40882110,
+                  'digest':
+                      'sha256:127ba2530513398214b775f11901d313b46fdf64cb9b67ba4aa3b3215f097ad4',
+                  'url':
+                      'https://api.github.com/repos/$owner/releases/assets/42',
+                  'browser_download_url': address,
+                },
+              ],
+            },
+          ]),
+          200,
+        ),
+      ),
+    ))!;
+    addTearDown(lib.dispose);
+    final project = lib.projects.firstWhere((p) => p.id == 'odd-shift');
+    Future<void> show(TargetPlatform platform) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(platform: platform),
+          home: DetailsScreen(project: project, library: lib),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await show(TargetPlatform.windows);
+    final download = find.text('Download for Windows x64');
+    expect(download, findsOneWidget);
+    await tester.tap(download);
+    await tester.pumpAndSettle();
+    expect(device.openedUrls, [address]);
+    await show(TargetPlatform.android);
+    expect(download, findsNothing);
+    expect(find.textContaining('No verified build'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('Core and TipStroke open their Windows preview ZIPs', (
     tester,
   ) async {

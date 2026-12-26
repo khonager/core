@@ -8,6 +8,7 @@ import '../data/library.dart';
 import '../data/github.dart';
 import '../data/github_auth.dart';
 import '../domain/project.dart';
+import '../domain/game_delivery.dart';
 import 'build_activity.dart';
 import 'github_sign_in_dialog.dart';
 import 'open_app.dart';
@@ -734,6 +735,13 @@ class _DetailsScreenState extends State<DetailsScreen> {
     builder: (context, _) {
       final now = DateTime.now();
       final s = lib.states[p.id]!;
+      final platform = Theme.of(context).platform;
+      final delivery = GameDelivery.resolve(
+        p,
+        s.releaseError == null ? s.releases : const [],
+        platform,
+        dev,
+      );
       final packageId = dev ? p.devPackageId ?? p.packageId : p.packageId;
       final installed = lib.installed[packageId];
       final rows = lib.commits
@@ -848,9 +856,23 @@ class _DetailsScreenState extends State<DetailsScreen> {
                     label: const Text('Open website'),
                   ),
                 ),
-              if (p.linuxX64 != null && p.packageId == null) ...[
-                const Notice(
-                  'Linux x86_64 game. Open Core on a Steam Deck or Linux PC to check for compatible builds.',
+              if (delivery != null) ...[
+                FilledButton.icon(
+                  onPressed: busy ? null : () => open(delivery.url),
+                  icon: const Icon(Icons.open_in_new_rounded),
+                  label: Text(delivery.label),
+                ),
+                if (platform != TargetPlatform.iOS &&
+                    p.linuxX64?['private'] == true)
+                  const Text(
+                    'Sign in to GitHub in your browser to download this private release.',
+                  ),
+                const SizedBox(height: 16),
+              ] else if (p.linuxX64 != null && p.packageId == null) ...[
+                Notice(
+                  s.loading
+                      ? 'Checking for compatible releases…'
+                      : 'No verified build for this device. Open Core on a Steam Deck or Linux x86_64 PC to check for native games.',
                 ),
                 const SizedBox(height: 16),
               ],
