@@ -56,6 +56,9 @@ def _session(d, title, state, low=0, high=110000, timeout=18):
             if status and pos and int(status[1]) == state and low <= int(pos[1]) <= high:
                 return int(pos[1])
         if time.monotonic() >= deadline:
+            print("Music session detected:",_PACKAGE in dump,"playback states:", len(rows),
+                  "expected metadata:",title in dump,
+                  "state numbers:",re.findall(r'PlaybackState\s*\{state=(\d+)',dump)[:3])
             label = "playing" if state == _PLAYING else "paused"
             raise AssertionError(f"Music Rumble did not publish {title} {label} at {low}–{high} ms")
         time.sleep(0.25)

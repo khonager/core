@@ -30,6 +30,21 @@ sed -i 's/-Xmx8G/-Xmx4G/' "$new/android/gradle.properties"
 wait "$old_build"
 old_apk=$(find "$old/build/outputs/apk/release" -name '*.apk' |head -n1)
 new_apk=$(find "$new/build/app/outputs/apk/release" -name '*.apk' |head -n1)
+# Build an independent permission-free reader for the transient UI test profile.
+reader="$RUNNER_TEMP/probe"
+jar="$ANDROID_HOME/platforms/android-36/android.jar"
+mkdir -p "$reader/classes"
+cat > "$reader/AndroidManifest.xml" <<'END'
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="qa.rumble">
+    <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="30"/>
+    <application android:testOnly="true" android:allowBackup="false"/>
+    <instrumentation android:name="qa.rumble.Observe" android:targetPackage="qa.rumble"/>
+</manifest>
+END
+javac --release 11 -cp "$jar" -d "$reader/classes" gates/Observe.java
+"$sdk/d8" --lib "$jar" --min-api 30 --output "$reader" "$reader/classes/qa/rumble/Observe.class"
+"$sdk/aapt2" link -I "$jar" --manifest "$reader/AndroidManifest.xml" -o "$reader/probe.apk"
+(cd "$reader" && zip -q probe.apk classes.dex)
 # Single-job signing key, no repository secrets or release keystore.
 umask 077
 keys=$(mktemp -d)
@@ -43,4 +58,5 @@ sign_one() {
 }
 sign_one old "$old_apk"
 sign_one new "$new_apk"
+sign_one observer "$reader/probe.apk"
 unset QA_PASS

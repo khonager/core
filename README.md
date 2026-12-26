@@ -44,3 +44,9 @@ The hosted path compiles 0.2 and 0.3 from the two sanitized source archives. It 
 ## Baseline evidence
 
 The local run compiled both signal processors from the independently extracted archives. It checked full PCM and every pulse time, duration, strength and tone for 25 patterns. Its serialized SHA-256 was `b4568c4d323448110546e6b357799e7825c179d9e4e8bd410bf04829bd28ce19`. All five generated audio fixtures and both timed text files were byte-identical to the previous local probes. The original APK fingerprints and signatures were checked separately. No device or Actions run is claimed by this kit.
+
+The Actions-only, test-signed observer uses Android Instrumentation to read
+the active test UI during playback. It runs after the clean-emulator check,
+requests no app permissions, and belongs to a separate test application.
+Its in-memory frames are local to the disposable runner. No capture is uploaded.
+The frozen APK pair is never an input to this public workflow.

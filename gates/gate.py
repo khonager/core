@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Exercise both android hosts on ONE dedicated, empty AOSP emulator. Never clear app data."""
 import argparse
+import base64
+import queue
+import threading
 import hashlib
 import json
 import os
@@ -152,7 +155,48 @@ class Device:
         check(pixels.startswith(b'\x89PNG\r\n\x1a\n'),'Screenshot failed')
         (self.out/(name+'.png')).write_bytes(pixels)
 
+    def observe(self, apk):
+        check(self.adb('install','-t',apk).find('Success')>=0,'UI test probe install failed')
+        self.frames=queue.Queue(1)
+        self.reader=subprocess.Popen(['adb','-s',self.serial,'shell','am','instrument','-r','-w','qa.rumble/.Observe'],
+                                     stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
+        def read():
+            for line in self.reader.stdout:
+                if not line.startswith(b'INSTRUMENTATION_STATUS: screen='):
+                    continue
+                try:
+                    rows=json.loads(base64.b64decode(line.split(b'=',1)[1]))
+                except (ValueError,TypeError):
+                    continue
+                try:
+                    self.frames.get_nowait()
+                except queue.Empty:
+                    pass
+                self.frames.put(rows)
+        threading.Thread(target=read,daemon=True).start()
+        self.screen()
+        self.mark('test-only UI observer active')
+
     def screen(self):
+        if hasattr(self,'frames'):
+            # Always wait for a frame after the last action.
+            until=time.monotonic()+12
+            try:
+                self.frames.get_nowait()
+            except queue.Empty:
+                pass
+            while time.monotonic()<until and self.reader.poll() is None:
+                try:
+                    rows=self.frames.get(timeout=2)
+                except queue.Empty:
+                    continue
+                if rows:
+                    self.last=rows
+                    return rows
+            raise AssertionError('No live accessibility tree from UI test probe')
+        return self.staticScreen()
+
+    def staticScreen(self):
         for _ in range(3):
             try:
                 msg=self.adb('shell','uiautomator','dump',DUMP,timeout=24)
@@ -257,7 +301,11 @@ class Device:
             return next((n for n in page if re.fullmatch(pattern,self.label(n),re.I)),None)
         def row(page,name):
             return find(page,self.filepattern(name))
-        page=self.screen()
+        until=time.monotonic()+12
+        while True:
+            page=self.screen()
+            if all(row(page,k) is not None for k in AUDIO) or time.monotonic()>=until:
+                break
         check(find(page,'Downloads') is not None and all(row(page,k) is not None for k in AUDIO),
               'Expected five visible test files in Downloads')
         def menu(page):
@@ -367,6 +415,8 @@ def run():
     started=False
     try:
         d.preflight()
+        if args.test_signed:
+            d.observe(args.old.with_name('observer.apk'))
         for item in AUDIO:
             d.stage(item)
         d.install(args.old,2)
