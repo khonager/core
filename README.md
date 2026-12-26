@@ -39,7 +39,7 @@ The driver refuses a phone, an existing Music Rumble installation or nonempty Do
 
 Coordinate branch ownership with the Core maintainer first. The workflow in this kit accepts a push only to `qa/rumble-host-check` and requests read-only repository access on a standard public Ubuntu runner. Use an isolated tree containing only the kit. Never paste the candidate APK, a private key or test captures into that branch. Do not merge the workflow into any release branch. Its only outputs are runner checks and a JSON summary. It has no publish step and uploads no executable, screenshots or device logs. A hosted run is optional and requires a public repository approved for this use with free standard Actions minutes.
 
-The hosted path compiles 0.2 and 0.3 from the two sanitized source archives. It removes the old manifest package attribute for Android Gradle Plugin 8 and enables the Kotlin plugin already declared in the Flutter template, only in temporary CI copies. The runner creates one temporary test key for both APKs. Even a successful hosted job does not validate the frozen signatures or binaries.
+The hosted path compiles 0.2 and 0.3 from the two sanitized source archives. It removes the old manifest package attribute for Android Gradle Plugin 8, aligns the old Java target with Kotlin (17), and enables the Kotlin plugin already declared in the Flutter template, only in temporary CI copies. The runner creates one temporary test key for both APKs. Even a successful hosted job does not validate the frozen signatures or binaries.
 
 ## Baseline evidence
 
