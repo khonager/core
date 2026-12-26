@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<defs></defs>
+<ellipse cx="32" cy="32" rx="28" ry="28" fill="#ee3550" stroke="#130f23" stroke-width="3"/><g transform="translate(32 32) rotate(0) scale(1)"><rect x="-1.4" y="-25" width="2.8" height="7" rx="1" fill="#ff9781" /></g>
+<g transform="translate(32 32) rotate(30) scale(1)"><rect x="-1.4" y="-25" width="2.8" height="7" rx="1" fill="#ff9781" /></g>
+<g transform="translate(32 32) rotate(60) scale(1)"><rect x="-1.4" y="-25" width="2.8" height="7" rx="1" fill="#ff9781" /></g>
+<g transform="translate(32 32) rotate(90) scale(1)"><rect x="-1.4" y="-25" width="2.8" height="7" rx="1" fill="#ff9781" /></g>
+<g transform="translate(32 32) rotate(120) scale(1)"><rect x="-1.4" y="-25" width="2.8" height="7" rx="1" fill="#ff9781" /></g>
+<g transform="translate(32 32) rotate(150) scale(1)"><rect x="-1.4" y="-25" width="2.8" height="7" rx="1" fill="#ff9781" /></g>
+<g transform="translate(32 32) rotate(180) scale(1)"><rect x="-1.4" y="-25" width="2.8" height="7" rx="1" fill="#ff9781" /></g>
+<g transform="translate(32 32) rotate(210) scale(1)"><rect x="-1.4" y="-25" width="2.8" height="7" rx="1" fill="#ff9781" /></g>
+<g transform="translate(32 32) rotate(240) scale(1)"><rect x="-1.4" y="-25" width="2.8" height="7" rx="1" fill="#ff9781" /></g>
+<g transform="translate(32 32) rotate(270) scale(1)"><rect x="-1.4" y="-25" width="2.8" height="7" rx="1" fill="#ff9781" /></g>
+<g transform="translate(32 32) rotate(300) scale(1)"><rect x="-1.4" y="-25" width="2.8" height="7" rx="1" fill="#ff9781" /></g>
+<g transform="translate(32 32) rotate(330) scale(1)"><rect x="-1.4" y="-25" width="2.8" height="7" rx="1" fill="#ff9781" /></g><path d="M32 6 Q56 30 32 58 Q9 31 32 6" fill="#130f23" /><ellipse cx="41" cy="22" rx="6" ry="6" fill="white" />
+</svg>

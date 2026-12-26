@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="225" height="210" viewBox="0 0 225 210">
+<defs></defs>
+<path fill="#ffe4a9" stroke="#191326" stroke-width="5" d="M32 84L40 7L83 31Q110 23 141 31L183 7L193 85Z"/><path stroke="#302239" stroke-width="5" fill="#f08884" d="M55 29L68 38L51 44ZM169 29L155 38L173 44Z"/><path fill="none" stroke="#322236" stroke-linecap="round" stroke-width="6" d="M65 60H85M141 60H161M101 68Q106 77 113 68Q119 76 125 67"/><rect x="12" y="86" width="200" height="119" rx="5" fill="#a16bbb" stroke="#211932" stroke-width="5"/><rect x="24" y="93" width="177" height="106" rx="0" fill="#ffbbce" /><rect x="30" y="102" width="18" height="24" rx="2" fill="#fff7b4" stroke="#211932" stroke-width="3"/>
+<rect x="58" y="102" width="18" height="24" rx="2" fill="#213b60" stroke="#211932" stroke-width="3"/>
+<rect x="86" y="102" width="18" height="24" rx="2" fill="#213b60" stroke="#211932" stroke-width="3"/>
+<rect x="114" y="102" width="18" height="24" rx="2" fill="#fff7b4" stroke="#211932" stroke-width="3"/>
+<rect x="142" y="102" width="18" height="24" rx="2" fill="#213b60" stroke="#211932" stroke-width="3"/>
+<rect x="170" y="102" width="18" height="24" rx="2" fill="#213b60" stroke="#211932" stroke-width="3"/>
+<rect x="30" y="135" width="18" height="24" rx="2" fill="#213b60" stroke="#211932" stroke-width="3"/>
+<rect x="58" y="135" width="18" height="24" rx="2" fill="#213b60" stroke="#211932" stroke-width="3"/>
+<rect x="86" y="135" width="18" height="24" rx="2" fill="#fff7b4" stroke="#211932" stroke-width="3"/>
+<rect x="114" y="135" width="18" height="24" rx="2" fill="#213b60" stroke="#211932" stroke-width="3"/>
+<rect x="142" y="135" width="18" height="24" rx="2" fill="#213b60" stroke="#211932" stroke-width="3"/>
+<rect x="170" y="135" width="18" height="24" rx="2" fill="#fff7b4" stroke="#211932" stroke-width="3"/><rect x="4" y="82" width="216" height="15" rx="4" fill="#ffbbce" stroke="#211932" stroke-width="4"/><rect x="5" y="164" width="215" height="10" rx="2" fill="#a16bbb" stroke="#211932" stroke-width="4"/><rect x="82" y="174" width="61" height="33" rx="0" fill="#27213f" stroke="#211932" stroke-width="4"/><rect x="92" y="181" width="16" height="24" rx="0" fill="#488093" /><rect x="116" y="181" width="16" height="24" rx="0" fill="#488093" />
+</svg>

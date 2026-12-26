@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="164" height="82" viewBox="-82 -27 164 82">
+<g stroke="#130f2a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="white">
+<path d="M-64 8 H-44 V47 H-65Z M43 8 H63 L65 47 H43Z" fill="#5b4049" stroke="#130f2a" stroke-width="5"/>
+<path d="M-77 -4 H75 L72 18 H-74Z" fill="#a45c4f" stroke="#130f2a" stroke-width="5"/>
+<path d="M-66 -20 H65 L76 -2 H-76Z" fill="#eda26a" stroke="#130f2a" stroke-width="5"/>
+<path d="M-29 -19 L-34 -4 V17 M10 -19 L12 18 M46 -19 L50 -3 L51 17" fill="none" stroke="#130f2a" stroke-width="3"/>
+<path d="M-55 -13 H-39 M-13 -6 H4 M23 -13 H33 M60 -7 H65" fill="none" stroke="#ffe5ab" stroke-width="3"/>
+<path d="M-62 7 H-46 M-7 11 H2 M27 6 H32 M58 10 H66" fill="none" stroke="#713d42" stroke-width="3"/>
+<path d="M-68 25 H-40 M-68 31 H-40 M40 25 H66 M40 31 H66" fill="none" stroke="#382240" stroke-width="6"/>
+<path d="M-67 25 H-41 M-67 31 H-41 M41 25 H65 M41 31 H65" fill="none" stroke="#f0a66c" stroke-width="3"/>
+<path d="M-80 40 L-54 44 L-41 39 L-16 46 H22 L33 40 L55 43 L80 39 L57 53 H-57Z" fill="#9efae6" stroke="none" stroke-width="0"/>
+</g>
+</svg>

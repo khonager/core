@@ -1,0 +1,20 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" width="1280" height="366" viewBox="0 0 1280 366">
+<defs>
+<g id="pine" fill="#201e46"><path d="M0-120L-21-66L-12-71L-30-31L-18-37L-39-5H-5V10H6V-5H39L18-37L31-31L12-71L21-66Z"/></g>
+<g id="house" stroke="#271e4b" stroke-width="3"><path d="M-26 0V-63L-2-88L26-63V0Z" fill="#51406f"/><path d="M-33-61L-3-99L32-61L19-66L-3-89L-23-61Z" fill="#241f48"/><path d="M9-83V-103H17V-73Z" fill="#2c2046"/><path d="M-14-20V-43H-5V-20ZM4-20V-43H14V-20ZM-4-55V-69H3V-55Z" fill="#ffc48b" stroke-width="2"/></g>
+<g id="spire" stroke="#201940" stroke-width="5"><path d="M-30 0V-142L30-149V0Z" fill="#3c2955"/><path d="M-42-126L-26-155L-6-245L19-159L45-138Z" fill="#201940"/><circle cy="-106" r="17" fill="#ffd7a3"/><path d="M0-119V-106L10-109" fill="none"/><path d="M-17-35V-72H-7V-35ZM7-35V-72H17V-35Z" fill="#ffd28c" stroke-width="2"/></g>
+</defs>
+<g transform="translate(0 317)">
+<g opacity=".86">
+<use xlink:href="#pine" x="85" y="-75"/><use xlink:href="#pine" x="45" y="-7"/>
+<use xlink:href="#pine" x="117" y="-23"/><use xlink:href="#pine" x="157" y="-3"/>
+<use xlink:href="#house" x="280"/><use xlink:href="#house" x="341" y="-25"/>
+<use xlink:href="#spire" x="408" y="-15"/><use xlink:href="#house" x="487" y="-25"/>
+<use xlink:href="#pine" x="555" y="-14"/><use xlink:href="#pine" x="597" y="-39"/>
+<use xlink:href="#pine" x="611" y="-19"/><use xlink:href="#pine" x="785" y="-6"/>
+<use xlink:href="#house" x="918" y="-9"/><use xlink:href="#house" x="980"/>
+<use xlink:href="#pine" x="1088"/><use xlink:href="#pine" x="1192" y="-35"/><use xlink:href="#pine" x="1238" y="-8"/>
+</g>
+<path d="M0 0L42 -19L121 -44L171 -27L179 -12L270 -2L396 -39L500 -30L665 0L817 -21L945 -12L1042 -7L1090 -27L1156 -19L1207 -68L1280 0V18L1011 8L810 18L700 6L651 9L542 24L460 22L342 29L240 12L55 7L0 18Z" fill="#171730"/>
+<g fill="#fcb27c" opacity=".75"><path d="M230 8h94v3h-94zM262 23h40v2h-40zM393 30h26v5h-26zM401 40h29v2h-29zM965 14h35v4h-35zM971 24h21v3h-21z"/></g></g>
+</svg>

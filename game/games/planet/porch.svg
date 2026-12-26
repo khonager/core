@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="218" height="226" viewBox="0 0 218 226">
+<g stroke="#15132e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+<g id="helmet"><path d="M35 150Q23 16 112 19Q198 18 179 158Z" fill="#74d2da"/><path d="M48 143Q38 27 117 28Q178 26 174 148Z" fill="#435484" stroke="none"/>
+<path d="M57 69Q64 49 83 40M52 86L53 82" stroke="#e5ffff" stroke-width="8"/></g>
+<g id="tenant"><path d="M111 73Q53 63 58 122L36 151Q68 163 86 145L95 167H151L170 125L169 102Q163 65 111 73" fill="#a2e954"/>
+<path d="M84 73L82 57M135 80L144 57"/><circle cx="81" cy="54" r="8" fill="#fb8aad" stroke-width="4"/><circle cx="143" cy="53" r="8" fill="#fb8aad" stroke-width="4"/>
+<ellipse cx="80" cy="106" rx="18" ry="21" fill="#fffcea" stroke-width="4"/>
+<ellipse cx="118" cy="105" rx="20" ry="23" fill="#fffcea" stroke-width="4"/>
+<path d="M69 105V109M105 105V110M85 134Q94 128 103 134"/>
+<path d="M61 91L91 92M107 93L139 86" stroke-width="6"/>
+<path d="M139 119L150 113M143 125L152 120" stroke="#fb8393" stroke-width="3"/>
+</g>
+<path d="M23 141H191L211 156L179 193H48L5 159Z" fill="#6fb4cb"/>
+<path d="M24 142H190L206 155L18 163L7 156Z" fill="#f3f5ff"/>
+<path d="M55 170L145 165L140 177L58 181Z" fill="#232541"/>
+<g fill="#ffda59" stroke-width="4"><circle cx="164" cy="175" r="8"/><circle cx="36" cy="175" r="7"/></g>
+<path d="M69 196H146L128 211H86Z" fill="#445486"/><path d="M97 202H122" stroke="#cffaff" stroke-width="4"/>
+</g></svg>

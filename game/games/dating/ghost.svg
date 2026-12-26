@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="260" height="260" viewBox="-130 -130 260 260">
+<g stroke="#130f2a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="white">
+<path d="M-90 13 Q-107 -73 -36 -93 Q43 -118 80 -47 Q86 33 120 74 Q113 103 77 103 L-98 104 L-123 89 Q-87 71 -90 13Z" fill="#9788d9" stroke="#130f2a" stroke-width="7"/>
+<path d="M-74 -23 Q-79 -79 -12 -83 Q67 -91 76 -19 Q79 48 109 45 Q96 83 63 77 Q95 94 105 85 Q82 122 22 107 Q-28 132 -73 100 Q-90 108 -110 93 Q-72 74 -74 -23Z" fill="#8cfcea" stroke="#130f2a" stroke-width="7"/>
+<path d="M-57 7 Q-48 83 -15 86 Q-46 95 -58 92 Q-39 108 -3 111 Q-42 117 -69 91 L-90 95 Q-68 80 -57 7Z" fill="#52c7cf" stroke="none" stroke-width="0"/>
+<path d="M-46 -30 H9 Q9 -4 -16 -4 Q-46 -5 -46 -30Z M23 -30 H70 Q70 -6 47 -6 Q23 -6 23 -30Z" fill="#fffdf1" stroke="#130f2a" stroke-width="6"/>
+<circle cx="-13" cy="-23" r="8" fill="#130f2a" stroke-width="0"/>
+<circle cx="51" cy="-23" r="8" fill="#130f2a" stroke-width="0"/>
+<path d="M-47 -29 L-56 -38 M67 -30 L74 -39" fill="none" stroke="#130f2a" stroke-width="6"/>
+<path d="M1 11 Q9 34 31 12 Q9 44 1 11Z" fill="#982449" stroke="#130f2a" stroke-width="4"/>
+<path d="M-55 -74 Q-99 -72 -101 -24 Q-75 -34 -64 -54 Q-36 -52 -13 -77 Q34 -52 83 -30 Q82 -77 27 -92 L-37 -86Z" fill="#ebe2f9" stroke="#130f2a" stroke-width="6"/>
+<circle cx="-39" cy="-88" r="22" fill="#ff6997" stroke-width="6"/>
+<circle cx="-21" cy="-98" r="13" fill="#ffedc8" stroke-width="5"/>
+<circle cx="-61" cy="-80" r="14" fill="#ffedc8" stroke-width="5"/>
+<path d="M-47 -87 Q-42 -103 -30 -91 L-37 -81Z" fill="#c03d75" stroke="#130f2a" stroke-width="3"/>
+<path d="M-50 47 Q12 76 63 35" fill="none" stroke="#5abcc3" stroke-width="5"/>
+<g transform="translate(0 63) scale(0.56)">
+<path d="M0 -14 C-27 -44 -55 -8 0 28 C54 -8 27 -47 0 -14Z" fill="#ff6997" stroke="#130f2a" stroke-width="5"/>
+</g>
+</g>
+</svg>

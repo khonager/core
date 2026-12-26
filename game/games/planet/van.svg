@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="308" height="188" viewBox="0 0 308 188">
+<g stroke="#11142b" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+<g id="fins"><path d="M129 62L55 7H23L47 77M129 122L55 181H23L47 112" fill="#fb4c53"/>
+<path d="M41 25L71 53M41 162L68 136" stroke="#ffba48" stroke-width="9"/></g>
+<path d="M44 50H23L9 39V145L25 136H58Z" fill="#474967"/><path d="M20 53V133" stroke="#8ddddd"/>
+<path d="M49 32H192L221 69L261 88H289Q305 108 290 142L231 158H50L37 146V46Z" fill="#ffb535"/>
+<path d="M47 132H290L263 147H52Z" fill="#ea7042" stroke="none"/>
+<g id="van-hatch"><rect x="48" y="46" width="108" height="92" rx="8" fill="#ffe790"/>
+<path d="M66 74H83M62 88H75M67 102H82" stroke="#e88447" stroke-width="7"/>
+<g transform="rotate(-13 110 89)" stroke-width="4"><rect x="84" y="68" width="58" height="42" rx="6" fill="#fff9cf"/>
+<path d="M84 75L113 95L142 75" stroke="#26334b" fill="none"/></g></g>
+<path d="M169 112V53Q207-4 244 25Q277 36 283 102L261 119Z" fill="#99f9f9"/>
+<path d="M180 94V55Q222-3 254 51L271 96Z" fill="#365373" stroke-width="3"/>
+<path d="M175 110H287Q304 117 302 135L286 144H160Z" fill="#f35c41"/>
+<path d="M168 120H259" stroke="#ffde78"/>
+<ellipse cx="288" cy="125" rx="9" ry="11" fill="#fffdd5" stroke-width="4"/>
+<path d="M147 41V21M143 28H129" fill="none"/>
+<circle cx="147" cy="14" r="9" fill="#ff5173" stroke-width="4"/>
+<path d="M73 144H150L91 166H53Z" fill="#eb4d50"/>
+<path d="M201 148H241L228 171H181Z" fill="#475672"/>
+<path d="M204 159H224" stroke="#a1d2e0" stroke-width="4"/>
+</g></svg>

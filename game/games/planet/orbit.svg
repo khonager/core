@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+<defs>
+<linearGradient id="o" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#111738"/><stop offset=".46" stop-color="#242765"/><stop offset=".84" stop-color="#463787"/><stop offset="1" stop-color="#e45f9d"/></linearGradient>
+<linearGradient id="horizon" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#68efef"/><stop offset=".18" stop-color="#1287be"/><stop offset=".52" stop-color="#493490"/><stop offset="1" stop-color="#281c55"/></linearGradient>
+<radialGradient id="light"><stop stop-color="#e180bb" stop-opacity=".85"/><stop offset="1" stop-color="#ff85eb" stop-opacity="0"/></radialGradient>
+<linearGradient id="cloud" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#ba68e9" stop-opacity="0"/><stop offset=".5" stop-color="#cc7aff" stop-opacity=".26"/><stop offset="1" stop-color="#6c8cff" stop-opacity="0"/></linearGradient>
+</defs>
+<rect width="1280" height="720" fill="url(#o)"/>
+<circle cx="869" cy="206" r="446" fill="url(#light)"/>
+<g id="aurora">
+<path d="M0 66Q453 372 731 170T1308 126L1264 408Q1068 76 717 286T-15 294Z" fill="url(#cloud)"/>
+<path d="M-50 325Q252 473 625 240T1352 252L1386 410Q1020 120 641 340T-46 532Z" fill="url(#cloud)"/>
+<path d="M29 264Q369 412 649 245T1299 201Q952 71 653 253T29 264Z" fill="#844fbe" opacity=".34"/>
+</g>
+<g id="horizon"><path d="M-30 393Q650 459 1151 748L-30 753Z" fill="url(#horizon)" stroke="#59a9d8" stroke-width="28" opacity=".28"/>
+<path d="M-30 402Q650 470 1151 753L-30 753Z" fill="url(#horizon)" stroke="#9efffe" stroke-width="5"/>
+<path d="M0 432L147 459L201 481L267 487L439 543L388 556L339 549L452 590L444 617L520 628L574 672L636 696L577 716H203L127 595L0 553Z" fill="#2860a2"/>
+<path d="M0 412Q486 474 815 629Q424 484 0 421ZM0 460Q210 488 335 548Q172 506 0 490ZM325 606Q533 639 691 714Q452 633 328 632ZM582 606L669 628L776 661L834 693L741 661Z" fill="#80efff" opacity=".6"/>
+</g>
+<g id="debris" fill="#b9bbff">
+<circle cx="93" cy="244" r="3"/><circle cx="525" cy="134" r="4"/><circle cx="574" cy="176" r="2"/><circle cx="393" cy="320" r="2"/><circle cx="1176" cy="225" r="3"/>
+<path d="M90 164l2 9 10 3-10 3-2 9-2-9-10-3 10-3ZM482 295l3 13 13 3-13 3-3 13-3-13-13-3 13-3ZM1141 360l2 9 10 3-10 3-2 9-2-9-10-3 10-3Z"/>
+</g>
+</svg>

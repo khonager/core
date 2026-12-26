@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="248" height="263" viewBox="0 0 248 263">
+<g stroke="#210d27" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+<path fill="#ffad00" d="M3 161H245L213 236L168 209L136 260L88 208L54 247Z"/>
+<path fill="#f78208" stroke="none" d="M7 164L54 243L79 164L136 257L184 164L212 234L240 164Z"/>
+<path fill="#ffdc20" stroke="none" d="M81 160L136 257L147 160H81M164 160L212 234L213 160Z"/>
+<rect fill="white" x="3" y="146" width="242" height="19" rx="9"/>
+<g fill="#292142" stroke="none"><rect x="11" y="148" width="16" height="7"/><rect x="27" y="155" width="16" height="7"/><rect x="43" y="148" width="16" height="7"/><rect x="59" y="155" width="16" height="7"/><rect x="75" y="148" width="16" height="7"/><rect x="91" y="155" width="16" height="7"/><rect x="107" y="148" width="16" height="7"/><rect x="123" y="155" width="16" height="7"/><rect x="139" y="148" width="16" height="7"/><rect x="155" y="155" width="16" height="7"/><rect x="171" y="148" width="16" height="7"/><rect x="187" y="155" width="16" height="7"/><rect x="203" y="148" width="16" height="7"/><rect x="219" y="155" width="16" height="7"/></g>
+<path d="M46 35Q124 -1 204 35V91Q124 53 46 91Z" fill="#fff5ff"/>
+<g fill="#d41ba8" stroke="none"><path d="M48 34v22l15 -4v-22Z"/><path d="M63.3 51.36474508437579v22l15 -3.1v-22Z"/><path d="M78.6 25.183221215612903v22l15 -2.2v-22Z"/><path d="M93.9 43.864745084375784v22l15 -1.2999999999999998v-22Z"/><path d="M109.2 19.734152255572695v22l15 -0.3999999999999999v-22Z"/><path d="M124.5 41v22l15 0.5v-22Z"/><path d="M139.8 19.734152255572695v22l15 1.4000000000000004v-22Z"/><path d="M155.10000000000002 43.864745084375784v22l15 2.3v-22Z"/><path d="M170.4 25.183221215612903v22l15 3.2v-22Z"/><path d="M185.70000000000002 51.364745084375784v22l15 4.1v-22Z"/></g>
+<rect x="28" y="42" width="14" height="94" fill="#ffdd35"/><rect x="22" y="127" width="26" height="19" rx="5" fill="#ffb700"/>
+<path d="M35 12l8 13 14 2-10 11 3 14-15-7-15 7 3-14-10-11 15-2Z" fill="#ffef20"/><rect x="206" y="42" width="14" height="94" fill="#ffdd35"/><rect x="200" y="127" width="26" height="19" rx="5" fill="#ffb700"/>
+<path d="M213 12l8 13 14 2-10 11 3 14-15-7-15 7 3-14-10-11 15-2Z" fill="#ffef20"/>
+<path d="M124 3l12 18 21 3-16 16 4 21-21-9-21 9 4-21-16-16 21-3Z" fill="#ffdf29"/>
+<path fill="#fffbdf" d="M119 188l6-14 5 14 10 5-10 3-5 15-6-15-11-3Z" stroke="none"/>
+</g></svg>

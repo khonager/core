@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1280 720">
+<defs>
+<linearGradient id="ink" x2="0" y2="1"><stop stop-color="#381e40"/><stop offset=".5" stop-color="#b2324a"/><stop offset="1" stop-color="#f36849"/></linearGradient>
+<pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M1 0V40M0 1H40" fill="none" stroke="#f99e72" stroke-width="2" opacity=".27"/></pattern>
+<pattern id="teeth" width="80" height="58" patternUnits="userSpaceOnUse"><path d="M-5-3L26 45L43 1L58 34L82-2Z" fill="#ffecbe" stroke="#431d34" stroke-width="5"/><path d="M0 0H80L65 14H12Z" fill="#ee946c"/></pattern>
+<pattern id="roller" width="62" height="62" patternUnits="userSpaceOnUse"><circle cx="31" cy="31" r="29" fill="#853630" stroke="#2b142f" stroke-width="4"/><circle cx="31" cy="31" r="14" fill="#da6841" stroke="#2b142f" stroke-width="4"/><path d="M31 22V40M22 31H40" stroke="#301d2b" stroke-width="6"/></pattern>
+</defs>
+<rect width="1280" height="720" fill="url(#ink)"/><rect width="1280" height="720" fill="url(#grid)"/>
+<path d="M-4 457L115 540L67 405L304 560L271 424L393 569L505 531L628 614L832 518L1074 508L1260 383L1216 514L1291 430V730H-5Z" fill="#ff9764" opacity=".21"/>
+<path d="M76 84H1204L1275 111V-5H0V117Z" fill="#25172f"/>
+<rect x="0" width="62" height="720" fill="url(#roller)"/><rect x="1218" width="62" height="720" fill="url(#roller)"/>
+<g fill="#e85045" stroke="#311332" stroke-width="6"><path d="M60 102Q132 122 210 86L504 106L801 79L1055 108L1218 83V67H60Z"/><path d="M0 95L51 168L21 156L47 262L8 235L54 341L29 339L46 457L17 431L48 545L11 518L42 643L0 690Z"/><path d="M1280 107L1228 193L1255 174L1234 295L1261 264L1228 420L1257 398L1236 544L1263 528L1237 639L1285 680Z"/></g>
+<rect x="54" y="115" width="1171" height="49" fill="url(#teeth)"/>
+<g transform="translate(0 804) scale(1 -1)"><rect x="0" y="115" width="1280" height="49" fill="url(#teeth)"/></g>
+<path d="M0 680L365 691L570 682L884 692L1280 678V720H0Z" fill="#461a36" stroke="#28102c" stroke-width="6"/>
+<path d="M60 96Q130 59 210 99L350 104H1003L1144 82L1220 96V120H60Z" fill="#8d3549" stroke="#361932" stroke-width="6"/>
+</svg>
