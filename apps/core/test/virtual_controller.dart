@@ -1,4 +1,5 @@
 import 'dart:ffi';
+import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Keep a separate SDL reference so the virtual hardware remains present
@@ -12,10 +13,16 @@ Future<void> withVirtualController(
   try {
     sdl = DynamicLibrary.open('libSDL2-2.0.so.0');
   } on ArgumentError {
+    if (Platform.environment['CORE_TEST_TEMP_PROFILE'] == '1') {
+      fail('Linux controller CI requires SDL2 with virtual joystick support.');
+    }
     markTestSkipped('SDL2 is optional');
     return;
   }
   if (!sdl.providesSymbol('SDL_JoystickAttachVirtual')) {
+    if (Platform.environment['CORE_TEST_TEMP_PROFILE'] == '1') {
+      fail('Linux controller CI requires SDL2 with virtual joystick support.');
+    }
     markTestSkipped('SDL2 version predates virtual joysticks');
     return;
   }
@@ -58,11 +65,6 @@ Future<void> withVirtualController(
   try {
     final id = attach(1, 6, 15, 0);
     expect(id, greaterThanOrEqualTo(0));
-    if (id != 0) {
-      detach(id);
-      markTestSkipped('Physical controller already present');
-      return;
-    }
     final joystick = open(id);
     expect(joystick, isNot(nullptr));
     try {

@@ -61,6 +61,13 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
   int index = 0;
   bool active = true;
   final primary = FocusNode(debugLabel: 'Game action');
+  late final choices = List.generate(
+    games.length,
+    (i) => FocusNode(debugLabel: 'Game $i'),
+  );
+  final inputClock = Stopwatch()..start();
+  final lastInput = <LogicalKeyboardKey, (bool, int)>{};
+  FocusHighlightStrategy? oldHighlight;
   LinuxGame get game => games[index];
 
   @override
@@ -82,18 +89,30 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
       unawaited(loadIcon(item));
       unawaited(item.refresh(force: false));
     }
+    final manager = FocusManager.instance;
+    manager.addEarlyKeyEventHandler(keyboard);
     gamepad = LinuxGamepad(onKey: pad)..start();
     core = widget.updater ?? CoreUpdater(cache: games.first.cache);
     core.addListener(redraw);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(core.start());
+      if (!mounted) return;
+      // Wait for the outgoing view's focus listeners to detach.
+      oldHighlight = manager.highlightStrategy;
+      manager.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
+      unawaited(core.start());
     });
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     active = state == AppLifecycleState.resumed;
-    if (active && game.external) game.refresh();
+    if (!active) {
+      gamepad.dispose();
+    } else if (!playing) {
+      gamepad.start();
+      if (game.external) game.refresh();
+      if (FocusManager.instance.primaryFocus is FocusScopeNode) focusAction();
+    }
   }
 
   void redraw() {
@@ -106,7 +125,14 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     gamepad.dispose();
     core.removeListener(redraw);
     core.dispose();
+    FocusManager.instance.removeEarlyKeyEventHandler(keyboard);
+    if (oldHighlight case final previous?) {
+      FocusManager.instance.highlightStrategy = previous;
+    }
     primary.dispose();
+    for (final choice in choices) {
+      choice.dispose();
+    }
     for (final item in games) {
       item.removeListener(redraw);
       item.dispose();
@@ -117,21 +143,90 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
   void focusAction() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && ModalRoute.of(context)?.isCurrent == true) {
-        primary.requestFocus();
+        if (primary.context != null && primary.canRequestFocus) {
+          reveal(primary);
+        } else {
+          reveal(choices[index]);
+        }
       }
     });
   }
 
-  void pad(LogicalKeyboardKey key) {
+  bool get playing => games.any((g) => g.action == GameAction.running);
+
+  void reveal(FocusNode node) {
+    node.requestFocus();
+    final target = node.context;
+    if (target != null && target.mounted) {
+      Scrollable.ensureVisible(target, alignment: .5);
+    }
+  }
+
+  // Steam Input can emit keyboard events alongside SDL. Keep text editing
+  // and modified shortcuts on Flutter's normal keyboard path.
+  KeyEventResult keyboard(KeyEvent event) {
+    if (!mounted || !active || playing) return KeyEventResult.ignored;
+    final hardware = HardwareKeyboard.instance;
+    if (hardware.isControlPressed ||
+        hardware.isAltPressed ||
+        hardware.isMetaPressed) {
+      return KeyEventResult.ignored;
+    }
+    final key = switch (event.logicalKey) {
+      LogicalKeyboardKey.gameButtonA ||
+      LogicalKeyboardKey.numpadEnter => LogicalKeyboardKey.enter,
+      LogicalKeyboardKey.gameButtonB => LogicalKeyboardKey.escape,
+      LogicalKeyboardKey.gameButtonLeft1 => LogicalKeyboardKey.shiftLeft,
+      LogicalKeyboardKey.gameButtonRight1 => LogicalKeyboardKey.tab,
+      LogicalKeyboardKey.tab when hardware.isShiftPressed =>
+        LogicalKeyboardKey.shiftLeft,
+      LogicalKeyboardKey.tab ||
+      LogicalKeyboardKey.enter ||
+      LogicalKeyboardKey.escape ||
+      LogicalKeyboardKey.arrowUp ||
+      LogicalKeyboardKey.arrowDown ||
+      LogicalKeyboardKey.arrowLeft ||
+      LogicalKeyboardKey.arrowRight => event.logicalKey,
+      _ => null,
+    };
+    if (key == null ||
+        FocusManager.instance.primaryFocus?.context
+                ?.findAncestorWidgetOfExactType<EditableText>() !=
+            null) {
+      return KeyEventResult.ignored;
+    }
+    if (event is KeyDownEvent ||
+        (event is KeyRepeatEvent &&
+            key != LogicalKeyboardKey.enter &&
+            key != LogicalKeyboardKey.escape)) {
+      pad(key, keyboardInput: true);
+    }
+    return KeyEventResult.handled;
+  }
+
+  void pad(LogicalKeyboardKey key, {bool keyboardInput = false}) {
     if (!mounted ||
         !active ||
         games.any((g) => g.action == GameAction.running)) {
       return;
     }
+    final now = inputClock.elapsedMilliseconds;
+    final previous = lastInput[key];
+    if (previous != null &&
+        previous.$1 != keyboardInput &&
+        now - previous.$2 < 90) {
+      return;
+    }
+    lastInput[key] = (keyboardInput, now);
     final node = FocusManager.instance.primaryFocus;
     if (key == LogicalKeyboardKey.escape) {
       if (Navigator.canPop(context)) {
         Navigator.maybePop(context);
+      } else if (game.action == GameAction.downloading ||
+          game.action == GameAction.installing) {
+        game.cancel();
+      } else if (primary.hasPrimaryFocus) {
+        reveal(choices[index]);
       } else {
         focusAction();
         redraw();
@@ -139,8 +234,25 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
       return;
     }
     if (node == null || node.context == null || node is FocusScopeNode) {
-      FocusScope.of(context).nextFocus();
+      if (ModalRoute.of(context)?.isCurrent == true) {
+        focusAction();
+        redraw();
+      } else {
+        node?.nextFocus();
+      }
       return;
+    }
+    if (ModalRoute.of(context)?.isCurrent == true) {
+      final choice = choices.indexOf(node);
+      if (choice >= 0 && key == LogicalKeyboardKey.arrowRight) {
+        setState(() => index = choice);
+        focusAction();
+        return;
+      }
+      if (node == primary && key == LogicalKeyboardKey.arrowLeft) {
+        reveal(choices[index]);
+        return;
+      }
     }
     final direction = {
       LogicalKeyboardKey.arrowLeft: TraversalDirection.left,
@@ -327,7 +439,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     gamepad.dispose();
     await game.play();
     if (!mounted) return;
-    gamepad.start();
+    if (active) gamepad.start();
     focusAction();
     try {
       await const MethodChannel(
@@ -446,6 +558,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
         ? CoreColors.green
         : CoreColors.neutral;
     return FilledButton(
+      focusNode: choices[i],
       onPressed: () {
         setState(() => index = i);
         focusAction();

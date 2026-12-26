@@ -114,7 +114,9 @@ source ancestry and archive inventory before staging. No server-supplied
 catalog is interpreted as a launch command.
 
 Use the D-pad or left stick to move focus, A to select, B to back out, and LB/RB
-to cycle controls. Touch, arrow keys, Enter, Escape and Tab also work. If the
+to cycle controls. From the main action, move left to browse games and
+right or A to return to the selected game’s controls. B closes dialogs
+or cancels a game transfer. Touch, arrow keys, Enter, Escape and Tab also work. If the
 controller isn't detected, map Steam Input to arrow keys, Enter, Escape, Tab and
 Shift+Tab. Those bindings also apply to games started from the same shortcut.
 **Apps & builds** opens the existing project catalog.

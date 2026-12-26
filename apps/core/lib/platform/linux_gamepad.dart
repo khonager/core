@@ -14,8 +14,10 @@ class LinuxGamepad {
   final _clock = Stopwatch();
   Timer? _timer;
   _Sdl? _sdl;
-  Pointer<Void> _pad = nullptr;
-  GamepadKeys _keys = GamepadKeys();
+  // Device indexes change on hotplug. Instance IDs last until detach.
+  final _pads = <int, (Pointer<Void>, GamepadKeys)>{};
+  int _scanAt = 0;
+  int _count = -1;
   bool _ownsJoystickQueue = false;
 
   void start() {
@@ -29,6 +31,7 @@ class LinuxGamepad {
       // Missing library or symbols, e.g. a minimal desktop runtime.
       return;
     }
+    _count = -1;
     _clock.start();
     // A held direction must not request focus during the first build.
     _timer = Timer(Duration.zero, _poll);
@@ -43,43 +46,58 @@ class LinuxGamepad {
       // Only discard this process's joystick and controller event ranges.
       sdl.flush(0x600, 0x65f);
     }
-    if (_pad != nullptr && sdl.attached(_pad) == 0) {
-      sdl.close(_pad);
-      _pad = nullptr;
-      _keys = GamepadKeys();
-    }
-    if (_pad == nullptr) {
-      final count = sdl.count();
+    final now = _clock.elapsedMilliseconds;
+    final count = sdl.count();
+    _pads.removeWhere((id, pad) {
+      if (sdl.attached(pad.$1) != 0) return false;
+      sdl.close(pad.$1);
+      _count = -1;
+      return true;
+    });
+    if (count != _count || now >= _scanAt) {
+      _count = count;
+      _scanAt = now + 500;
       for (var i = 0; i < count; i++) {
-        if (sdl.recognized(i) == 0) continue;
-        _pad = sdl.open(i);
-        if (_pad != nullptr) break;
+        final id = sdl.instance(i);
+        if (id < 0 || _pads.containsKey(id) || sdl.recognized(i) == 0) continue;
+        final handle = sdl.open(i);
+        if (handle != nullptr) _pads[id] = (handle, GamepadKeys());
       }
     }
-    _timer = Timer(Duration(milliseconds: _pad == nullptr ? 500 : 20), _poll);
-    if (_pad == nullptr) return;
-
-    var mask = 0;
-    for (final index in const [0, 1, 9, 10, 11, 12, 13, 14]) {
-      if (sdl.button(_pad, index) != 0) mask |= 1 << index;
+    _timer = Timer(Duration(milliseconds: _pads.isEmpty ? 250 : 16), _poll);
+    LogicalKeyboardKey? event;
+    for (final (handle, keys) in _pads.values) {
+      var mask = 0;
+      for (final index in const [0, 1, 9, 10, 11, 12, 13, 14]) {
+        if (sdl.button(handle, index) != 0) mask |= 1 << index;
+      }
+      final key = keys.sample(
+        mask,
+        sdl.axis(handle, 0),
+        sdl.axis(handle, 1),
+        now,
+      );
+      // Sample every device, but dispatch only once for mirrored inputs.
+      if (event == null ||
+          key == LogicalKeyboardKey.escape ||
+          (key == LogicalKeyboardKey.enter &&
+              event != LogicalKeyboardKey.escape)) {
+        event = key;
+      }
     }
-    final key = _keys.sample(
-      mask,
-      sdl.axis(_pad, 0),
-      sdl.axis(_pad, 1),
-      _clock.elapsedMilliseconds,
-    );
-    if (key != null) onKey(key);
+    // The callback can synchronously dispose us to launch a game.
+    if (event != null) onKey(event);
   }
 
   void dispose() {
     _timer?.cancel();
     _clock.stop();
-    if (_pad != nullptr) _sdl!.close(_pad);
-    _pad = nullptr;
+    for (final pad in _pads.values) {
+      _sdl!.close(pad.$1);
+    }
+    _pads.clear();
     _sdl?.quit(_controller);
     _sdl = null;
-    _keys = GamepadKeys();
   }
 }
 
@@ -154,6 +172,9 @@ class _Sdl {
       count = lib.lookupFunction<Int32 Function(), int Function()>(
         'SDL_NumJoysticks',
       ),
+      instance = lib.lookupFunction<Int32 Function(Int32), int Function(int)>(
+        'SDL_JoystickGetDeviceInstanceID',
+      ),
       recognized = lib.lookupFunction<Int32 Function(Int32), int Function(int)>(
         'SDL_IsGameController',
       ),
@@ -191,7 +212,7 @@ class _Sdl {
             int Function(Pointer<Void>, int)
           >('SDL_GameControllerGetAxis');
 
-  final int Function(int) init, wasInit, recognized;
+  final int Function(int) init, wasInit, recognized, instance;
   final void Function(int) quit;
   final int Function() count;
   final Pointer<Void> Function(int) open;

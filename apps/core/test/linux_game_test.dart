@@ -395,31 +395,54 @@ void main() {
 
       try {
         await tester.pumpAndSettle();
-        await withVirtualController(tester, (button, _) async {
-          Future<void> tap(int index) async {
-            button(index, 1);
-            await tester.pump(const Duration(milliseconds: 25));
-            button(index, 0);
-            await tester.pump(const Duration(milliseconds: 25));
-          }
+        await withVirtualController(tester, (idle, _) async {
+          await withVirtualController(tester, (button, axis) async {
+            Future<void> tap(int index) async {
+              button(index, 1);
+              await tester.pump(const Duration(milliseconds: 25));
+              button(index, 0);
+              await tester.pump(const Duration(milliseconds: 25));
+            }
 
-          expectFocus('Play');
-          await tap(0); // A
-          expect(store.plays, 1);
-          expect(find.text('Play'), findsNothing);
-          expect(find.text('Update'), findsNothing);
-          await tap(0); // Core must ignore input while the game owns the pad.
-          expect(store.plays, 1);
-          exited.complete(0);
-          await tester.pumpAndSettle();
-          expectFocus('Play');
-          await tap(14); // D-pad right
-          await tester.pumpAndSettle();
-          expectFocus('Update');
-          await tap(1); // B
-          await tester.pumpAndSettle();
-          expectFocus('Play');
-          expect(store.plays, 1);
+            expectFocus('Play');
+            axis(0, -26000);
+            await tester.pump(const Duration(milliseconds: 25));
+            axis(0, 0);
+            await tester.pumpAndSettle();
+            expectFocus('Test game');
+            await tap(14);
+            await tester.pumpAndSettle();
+            expectFocus('Play');
+            await tap(14);
+            await tap(14);
+            await tester.pumpAndSettle();
+            expectFocus('Remove');
+            await tap(0);
+            await tester.pumpAndSettle();
+            expect(find.text('Remove Test game?'), findsOneWidget);
+            await tap(1);
+            await tester.pumpAndSettle();
+            expect(find.text('Remove Test game?'), findsNothing);
+            expectFocus('Play');
+            idle(0, 1);
+            await tap(0); // mirrored A
+            expect(store.plays, 1);
+            expect(find.text('Play'), findsNothing);
+            expect(find.text('Update'), findsNothing);
+            await tap(0); // Core must ignore input while the game owns the pad.
+            expect(store.plays, 1);
+            idle(0, 0);
+            exited.complete(0);
+            await tester.pumpAndSettle();
+            expectFocus('Play');
+            await tap(14); // D-pad right
+            await tester.pumpAndSettle();
+            expectFocus('Update');
+            await tap(1); // B
+            await tester.pumpAndSettle();
+            expectFocus('Play');
+            expect(store.plays, 1);
+          });
         });
       } finally {
         await tester.pumpWidget(const SizedBox.shrink());
