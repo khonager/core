@@ -42,15 +42,17 @@ jobs:
       - name: Verify Android identity and signing certificate
         run: |
           set -euo pipefail
-          sdk=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d |
-            grep -E '/[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          sdk="$ANDROID_HOME/build-tools/36.1.0"
+          if [[ ! -x "$sdk/apksigner" ]]; then sdk="$ANDROID_HOME/build-tools/35.0.0"; fi
+          echo "Checking against $sdk"
           info=$("$sdk/aapt2" dump badging "$APK")
           [[ "$info" == "package: name='dev.musicrumble' versionCode='2' versionName='0.2'"* ]]
           grep -Ex "(minSdkVersion|sdkVersion):'26'" <<< "$info"
           grep -Fx "targetSdkVersion:'36'" <<< "$info"
-          verified=$("$sdk/apksigner" verify --print-certs "$APK")
-          fingerprints=$(sed -nE 's/^Signer #[0-9]+ certificate SHA-256 digest: //p' <<< "$verified")
-          test "$fingerprints" = 5a06bab2673d3b262ee5d9e3eaf7d8c37ed083f03fc0cad18559e4d9b3c11b9e
+          "$sdk/apksigner" verify --print-certs-pem "$APK" > verified.pem
+          test "$(grep -c '^-----BEGIN CERTIFICATE-----' verified.pem)" = 1
+          openssl x509 -in verified.pem -outform DER -out signer.der
+          echo '5a06bab2673d3b262ee5d9e3eaf7d8c37ed083f03fc0cad18559e4d9b3c11b9e  signer.der' | sha256sum --strict --check -
       - name: Create a fresh tag at the distribution head and publish the preview
         env:
           GH_TOKEN: ${{ github.token }}
