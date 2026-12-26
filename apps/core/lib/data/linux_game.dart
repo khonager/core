@@ -32,8 +32,9 @@ class LinuxGame extends ChangeNotifier {
        dev = library.prefersDevelopment(project);
   final Project project;
   late final Project _source = project.linuxReleaseProject;
-  static String label(String version) =>
-      version.replaceFirst('+p2.', ' · P2 fix ');
+  static String label(String version) => version
+      .replaceFirst('+p2.', ' · P2 fix ')
+      .replaceFirst('+fx.', ' · FX preview ');
   final Library library;
   final LinuxStore store;
   final Directory offline, cache;
@@ -56,7 +57,7 @@ class LinuxGame extends ChangeNotifier {
     if (offer == null) return false;
     if (installed == null) return true;
     if (installed!['digest'] == offer!.digest) return false;
-    // Only the verified base package may advance within the same game version.
+    // Only a verified predecessor may advance within the same game version.
     final pin = project.linuxX64?['publicRevision'];
     final base = project.linuxX64?['nativeTar'];
     if (dev &&
@@ -64,10 +65,12 @@ class LinuxGame extends ChangeNotifier {
         pin is Map &&
         base is Map &&
         offer!.digest == pin['digest'] &&
-        installed!['digest'] == base['digest'] &&
-        base['tag'] == 'native-v${installed!['version']}' &&
-        offer!.version == "${installed!['version']}+p2.1") {
-      return true;
+        offer!.version == pin['version'].replaceFirst('-', '+')) {
+      final prior = installed!['version'];
+      final expected = base['tag'] == 'native-v$prior'
+          ? base['digest']
+          : pin['previousRevisions']?[prior];
+      if (expected is String && installed!['digest'] == expected) return true;
     }
     return differentChannel ||
         (compareAvailableVersion(installed!['version'], offer!.version) ?? 0) >

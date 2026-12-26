@@ -130,7 +130,7 @@ class LinuxBuild {
         if (dev != project.distributionDev ||
             label is! String ||
             !(dev
-                    ? RegExp(r'^\d+\.\d+\.\d+-p2\.1$')
+                    ? RegExp(r'^\d+\.\d+\.\d+-fx\.1$')
                     : RegExp(r'^\d+\.\d+\.\d+$'))
                 .hasMatch(label) ||
             tag != '${project.id}-$label' ||

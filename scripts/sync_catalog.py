@@ -37,7 +37,12 @@ for project in projects:
                 assert 'distribution' not in linux and linux['private']
                 base = linux['nativeTar']
                 assert 'branch' not in base and hosted['digest'] != base['digest']
-                assert hosted['version'] == base['tag'].removeprefix('native-v') + '-p2.1'
+                version = base['tag'].removeprefix('native-v')
+                assert hosted['version'] == version + '-fx.1'
+                for prior, digest in hosted['previousRevisions'].items():
+                    assert prior == version + '+p2.1'
+                    assert re.fullmatch(r'sha256:[a-f0-9]{64}', digest)
+                    assert digest not in {hosted['digest'], base['digest']}
             else:
                 hosted = linux['distribution']
                 assert project['repository'] == 'khonager/core' and not linux['private']

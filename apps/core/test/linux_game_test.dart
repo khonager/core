@@ -160,13 +160,17 @@ void main() {
         ..offer = select(true);
       addTearDown(game.dispose);
       expect(game.needsAccess, isFalse);
-      expect(LinuxGame.label(game.offer!.version), '0.4.1 · P2 fix 1');
+      expect(LinuxGame.label(game.offer!.version), '0.4.1 · FX preview 1');
       game.installed = {
         'dev': true,
         'version': '0.4.1',
         'digest': original.linuxX64!['nativeTar']['digest'],
       };
       expect(game.canInstall, isTrue);
+      game.installed!['version'] = '0.4.1+p2.1';
+      expect(game.canInstall,isFalse);
+      game.installed!['digest'] = 'sha256:d06959ee0bb66dbaf80ceb4384eafc42533d3aabd4c27a518a4cd1593900b81a';
+      expect(game.canInstall,isTrue);
       game.installed!['digest'] = 'unknown';
       expect(game.canInstall, isFalse);
       game.installed!['digest'] = pin['digest'];

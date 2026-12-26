@@ -625,9 +625,9 @@ void main() {
           device: device,
           releaseResponse: (url) async =>
               url.path ==
-                  '/repos/khonager/core/releases/tags/shadow-strike-arena-0.4.1-p2.1'
+                  '/repos/khonager/core/releases/tags/shadow-strike-arena-0.4.1-fx.1'
               ? http.Response(
-                  '{"tag_name":"shadow-strike-arena-0.4.1-p2.1","target_commitish":"02e54fe2d022b8ff26ed3c1a5adb0fd2c3d7d420","prerelease":true,"draft":false,"html_url":"https://github.com/khonager/core/releases/tag/shadow-strike-arena-0.4.1-p2.1","assets":[{"name":"ShadowStrikeArena-0.4.1-p2.1-Linux-x86_64.tar.gz","id":946397311,"size":37159060,"digest":"sha256:d06959ee0bb66dbaf80ceb4384eafc42533d3aabd4c27a518a4cd1593900b81a","state":"uploaded"}]}',
+                  '{"tag_name":"shadow-strike-arena-0.4.1-fx.1","target_commitish":"47afa5f59749107c76f1efbde0b2e5dfc25b9115","prerelease":true,"draft":false,"html_url":"https://github.com/khonager/core/releases/tag/shadow-strike-arena-0.4.1-fx.1","assets":[{"name":"ShadowStrikeArena-0.4.1-fx.1-Linux-x86_64.tar.gz","id":946462813,"size":36321091,"digest":"sha256:66545d4bed6609ff0319f5cd1c21fda2d92a0d78fadb33d26c71c0ef80330b58","state":"uploaded"}]}',
                   200,
                 )
               : http.Response(jsonEncode([desktop, metadata]), 200),
@@ -721,7 +721,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.textContaining('Installed  0.4.1'), findsOneWidget);
         expect(
-          find.textContaining('Update to 0.4.1 · P2 fix 1'),
+          find.textContaining('Update to 0.4.1 · FX preview 1'),
           findsOneWidget,
         );
         expect(find.text('Update'), findsOneWidget);

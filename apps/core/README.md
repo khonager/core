@@ -123,6 +123,11 @@ For Steam Deck or Steam Controller trackpads, edit the Core shortcut’s Steam I
 layout. Set the right pad to **As Mouse**, its click to **Left Mouse Click**, and
 the left pad to **Scroll Wheel**. Keep the D-pad and face buttons as gamepad inputs.
 
+If a game needs a different layout, optionally add its existing
+`~/.local/share/khonager-core/games/<game-id>/current/launch` to Steam as a
+separate shortcut (use your XDG data directory if customized). For ShadowStrikeArena
+the game ID is `shadow-strike-arena`. Core keeps updating the same installation.
+
 **Apps & builds** opens the existing project catalog.
 
 Core checks releases on launch and **Refresh**. Each game's selected **Stable**
