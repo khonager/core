@@ -494,7 +494,7 @@ int? compareAvailableVersion(String installed, String available) {
     final comparison = BigInt.parse(
       next.group(i)!,
     ).compareTo(BigInt.parse(old.group(i)!));
-    if (comparison != 0) return comparison;
+    if (comparison != 0) return comparison.sign;
   }
   final oldPre = old.group(4), nextPre = next.group(4);
   if (oldPre == null) return nextPre == null ? 0 : -1;
@@ -509,7 +509,7 @@ int? compareAvailableVersion(String installed, String available) {
         : b != null
         ? -1
         : nextParts[i].compareTo(oldParts[i]);
-    if (comparison != 0) return comparison;
+    if (comparison != 0) return comparison.sign;
   }
   return nextParts.length.compareTo(oldParts.length);
 }

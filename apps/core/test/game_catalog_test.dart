@@ -86,6 +86,23 @@ class Local extends LinuxStore {
 }
 
 void main() {
+  test(
+    'A client can skip releases on Linux and Windows and still reject downgrade',
+    () {
+      final jump = jsonEncode(newer()).replaceAll('0.32', '0.39');
+      final first = GameFeed.parse(seed);
+      final later = GameFeed.parse(jump, previous: first);
+      expect(later.entries['elemental']!.version, '0.39.0');
+      expect(later.windows.single.version, '0.39.0');
+      expect(
+        () => GameFeed.parse(seed, previous: later),
+        throwsFormatException,
+      );
+      expect(compareAvailableVersion('1.2.3', '1.2.99'), 1);
+      expect(compareAvailableVersion('1.2.99', '1.2.3'), -1);
+    },
+  );
+
   late SharedPreferences prefs;
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
