@@ -64,6 +64,7 @@ void main() {
       (Item.tipstroke, 'tipstroke'),
       (Item.unai, 'unai'),
       (Item.majika, 'majika'),
+      (Item.typesync, 'typesync'),
       (Item.trans, 'trans'),
       (Item.glowferry, 'glowferry'),
       (Item.elemental, 'elemental'),

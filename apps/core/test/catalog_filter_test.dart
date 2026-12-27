@@ -28,6 +28,7 @@ class _Host extends TestDevice {
 }
 
 class _Offline extends LinuxStore {
+  _Offline() : super(dataHome: Directory.systemTemp.path);
   int plays = 0;
   @override
   Future<Map<String, dynamic>?> localEntry(String id) async => id == 'odd-shift'

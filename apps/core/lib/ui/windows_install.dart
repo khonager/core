@@ -101,6 +101,7 @@ class _WindowsInstallState extends State<WindowsInstall> {
                 {
                       'tipstroke',
                       'unai',
+                      'typesync',
                       'majika',
                       'trans',
                     }.contains(widget.project.id)

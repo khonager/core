@@ -23,6 +23,7 @@ const _titles = {
   Item.gram: 'Gram',
   Item.unai: 'UNAI',
   Item.majika: 'Majika',
+  Item.typesync: 'TypeSync',
   Item.trans: 'Trans',
   Item.glowferry: 'Glowferry',
   Item.tipstroke: 'TipStroke',
@@ -382,6 +383,8 @@ class WindowsGames extends ChangeNotifier {
       ? 'gram'
       : item == Item.trans
       ? 'trans'
+      : item == Item.typesync
+      ? 'typesync'
       : item == Item.majika
       ? 'majika'
       : item == Item.unai

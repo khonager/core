@@ -5,6 +5,12 @@ import '../platform/linux_archive.dart';
 
 // Local policy, never decoded from a feed. No arbitrary launcher or URL.
 enum WindowsPolicy {
+  typesync(
+    'typesync',
+    'khonager/TypeSync',
+    'typesync.exe',
+    'TypeSync-VERSION-Windows-x86_64.zip',
+  ),
   trans('trans', 'khonager/Trans', 'trans.exe', 'trans-windows-x64-dev.zip'),
   majika(
     'majika',
@@ -47,6 +53,7 @@ class WindowsApp {
     this.serial,
   );
   String get tag => switch (policy) {
+    WindowsPolicy.typesync => 'v$version-windows.52188744458.1',
     WindowsPolicy.trans =>
       'dev-windows-${version.split('-dev.').last.replaceFirst('-windows.', '-desktop-').replaceFirst('.', '-')}',
     WindowsPolicy.majika => 'v$version',
@@ -105,6 +112,9 @@ class WindowsApp {
               r'^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})-dev\.([1-9]\d{0,11})$',
             ),
     );
+    if (p == WindowsPolicy.typesync) {
+      _check(v == '1.1.22-dev.646');
+    }
     final a = WindowsApp._(
       p,
       v,

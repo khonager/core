@@ -87,5 +87,5 @@ jobs:
           gh api --silent -X POST "$repo/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "Core for Windows x64 ($tag)" \
-            --notes 'Extract the entire ZIP and run core.exe. Unsigned Windows x64 preview. Install, update and launch local apps in Library. Select Stable for Odd Shift and Development for ShadowStrikeArena, Element of Survival, Glowferry, Majika, Trans, UNAI and TipStroke. Use Devices for paired requests. Windows games use full verified ZIPs. If the C++ runtime is missing, install the [Microsoft x64 Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe).' \
+            --notes 'Extract the entire ZIP and run core.exe. Unsigned Windows x64 preview. Install, update and launch local apps in Library. Select Stable for Odd Shift and Development for ShadowStrikeArena, Element of Survival, Glowferry, Majika, Trans, TypeSync, UNAI and TipStroke. Use Devices for paired requests. Windows games use full verified ZIPs. If the C++ runtime is missing, install the [Microsoft x64 Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe).' \
             Core-Windows-x64.zip Core-Windows-x64.zip.sha256
