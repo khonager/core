@@ -1,0 +1,24 @@
+{
+  "name": "Element of Survival",
+  "version": "0.30.0",
+  "channel": "Development",
+  "platform": "Linux x86_64",
+  "asset": "Elemental-Crossing-v0.30-Linux.tar.gz",
+  "size": 323965995,
+  "digest": "sha256:f71f2c346e10047c3368eecda73aaf40932162c8647e4222bb1f179b47447ee7",
+  "windows": {
+    "platform": "Windows x86_64",
+    "asset": "Elemental-Crossing-v0.30-Windows.zip",
+    "size": 294313171,
+    "digest": "sha256:1c025b64289736843d73e2dab8ee10292058e6107d08a80fbaa0a73554aa8b6e",
+    "verification": "Official runner with identical Linux-tested resource pack; Windows execution unverified."
+  },
+  "deltaDigest": "sha256:1cf76fe9c63597f9d6f66973233ce990c572d7d14142292cb9fee6fe48ceeb8b",
+  "delta": {
+    "manifest": "Elemental-Crossing-v0.30.delta.json",
+    "size": 3732,
+    "digest": "sha256:1cf76fe9c63597f9d6f66973233ce990c572d7d14142292cb9fee6fe48ceeb8b",
+    "verification": "Exact 0.29 to 0.30 PCK reconstruction; optional Core delta with full fallback."
+  },
+  "verification": "121 exact packaged headless Linux checks (83 local, 38 LAN/discovery). Actual Water pour and Fire heat, two flasks, portable cold relief, berry retained, bounded persistent and guest-authoritative state. Actual frame limit setting 90, 120 adaptive clamped to 90, benchmark cap restore and config restart. Prior gameplay, construction, world save and hidden stories tests passed. LAN v11 requires matching builds. Actual physical GPU, FPS and Windows runtime unverified."
+}
