@@ -119,4 +119,98 @@ void main() {
       expect(item.offer, isNull);
     },
   );
+  test(
+    'web previews use exact tag and immutable manifest, including annotated tags',
+    () async {
+      const tag = 'elemental-0.6.0-dev.1';
+      const path = 'distribution/elemental-0.6.0.json';
+      const repo = '/repos/khonager/core';
+      final sha = 'd' * 40;
+      const annotation = 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee';
+      final row = release('0.6.0', '0.6')
+        ..['target_commitish'] = 'distribution/elemental-0.6.0';
+      for (final mode in [
+        'direct',
+        'annotated',
+        'wrong ref',
+        'nested',
+        'wrong tag',
+        'wrong hash',
+        'wrong size',
+        'wrong version',
+        'missing',
+        'wrong branch',
+        'wrong commit',
+      ]) {
+        final client = GitHub(
+          client: MockClient((request) async {
+            expect(request.headers['Authorization'], isNull);
+            final commit = {'type': 'commit', 'sha': sha};
+            final pointer = {'type': 'tag', 'sha': annotation};
+            Object response;
+            switch (request.url.path) {
+              case '$repo/releases':
+                response = [
+                  {
+                    ...row,
+                    if (mode == 'wrong branch') 'target_commitish': 'main',
+                    if (mode == 'wrong commit') 'target_commitish': 'a' * 40,
+                  },
+                ];
+              case '$repo/git/ref/tags/$tag':
+                response = {
+                  'ref': mode == 'wrong ref'
+                      ? 'refs/heads/main'
+                      : 'refs/tags/$tag',
+                  'object': ['annotated', 'nested', 'wrong tag'].contains(mode)
+                      ? pointer
+                      : commit,
+                };
+              case '$repo/git/tags/$annotation':
+                response = {
+                  'sha': annotation,
+                  'tag': mode == 'wrong tag' ? 'other' : tag,
+                  'object': mode == 'nested' ? pointer : commit,
+                };
+              case '$repo/contents/$path':
+                expect(request.url.queryParameters, {'ref': sha});
+                if (mode == 'missing') return http.Response('', 404);
+                final bytes = utf8.encode(
+                  jsonEncode({
+                    'version': mode == 'wrong version' ? '0.5.0' : '0.6.0',
+                    'name': game.name,
+                    'channel': 'Development',
+                    'platform': 'Linux x86_64',
+                    'asset': 'Elemental-Crossing-v0.6-Linux.tar.gz',
+                    'size': mode == 'wrong size' ? 1 : seed['size'],
+                    'digest': mode == 'wrong hash'
+                        ? 'sha256:${'b' * 64}'
+                        : seed['digest'],
+                  }),
+                );
+                response = {
+                  'type': 'file',
+                  'encoding': 'base64',
+                  'size': bytes.length,
+                  'content': base64Encode(bytes),
+                  'path': path,
+                };
+              default:
+                fail('Unexpected request ${request.url}');
+            }
+            return http.Response(jsonEncode(response), 200);
+          }),
+        );
+        final rows = await client.releases(game);
+        final build = LinuxBuild.latest(game, rows, true, Directory('absent'));
+        expect(
+          build?.sha,
+          ['direct', 'annotated'].contains(mode) ? sha : null,
+          reason: mode,
+        );
+        expect(row['target_commitish'], 'distribution/elemental-0.6.0');
+        client.client.close();
+      }
+    },
+  );
 }

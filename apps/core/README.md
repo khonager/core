@@ -35,6 +35,41 @@ flutter build windows --release
 
 Distribute the whole `build/windows/x64/runner/Release` folder. The catalog field `windowsAsset` pins a GitHub release tag and ZIP filename for each verified Windows build.
 
+### Install on x86_64 NixOS
+
+From the repository root, run `python3 scripts/linux/manager.py install core`.
+This requires Python 3, Git with access to the relevant repositories, and Nix
+with flakes enabled. Launch **Core** from the app menu. In a project, choose
+**NixOS → Install for my user** or **Update**. For Core itself use **Update Core**
+and reopen it after an update. These actions run only on request. The Android
+release selector is independent of the Linux build.
+
+Core builds from GitHub in a temporary directory, using the default branch
+except for Riverfold (`unstable`) and TipStroke (Pantheon stable by default,
+or unstable when following an installed development package). The library
+shows installation activity while you browse. Each successful install adds
+a desktop launcher and refreshes the QuickShell app-launcher cache when
+available. Git uses its own credentials for private
+projects. Only install from repositories you trust, as build scripts run with
+your user permissions.
+
+- Core, Trans, Trace, Majika, dreamcord, AdWise, ROID and UNAI use a pinned
+  Linux Flutter environment. Trans can use a user-provided
+  `$XDG_DATA_HOME/khonager-core/trans/.env` for its app configuration.
+- Core detects existing TypeSync and TipStroke Nix packages on PATH and
+  can open them or manage a separate copy. TipStroke uses an Android
+  emulator and requires KVM access. Core-managed copies have separate menu
+  entries and may share app data with existing installations.
+- Gram and Riverfold use Godot. Motomeru requires Android. Websites continue
+  to open in the browser.
+
+Files live in `$XDG_DATA_HOME/khonager-core` (normally
+`~/.local/share/khonager-core`). Each app has a `current` symlink and retains
+one previous build. A failed build leaves the current one in place. Desktop
+entries live in `$XDG_DATA_HOME/applications/khonager-core-*.desktop`.
+System packages, Home Manager and your source checkouts are left alone.
+For installer tests run `python3 -B -m unittest discover -s scripts/linux`.
+
 ### Linux desktop
 
 On a Linux laptop with a graphical session, run from the repository root:
@@ -93,20 +128,19 @@ download uses the same [release](https://github.com/khonager/core/releases/tag/o
 Earlier personal packages and the original 1.3.0 archive in `~/Downloads`
 still work offline. Core checks those bytes against independent local hashes.
 
-**Element of Survival → Development** is an early Linux co-op preview. Save the original
-`Elemental-Crossing-v0.3-Linux.tar.gz` in `~/Downloads` and choose **Check again**
-to install it offline. Core verifies the pinned bytes and launches the native
-executable with its adjacent pack. Keep the archive intact. Press Start on each
-controller to join.
+Choose **Element of Survival → Development → Install** or **Update**.
+No sign-in or manual transfer is needed. Press Start on each controller to join.
+An original v0.3 archive in Downloads still works offline.
 
-Element of Survival (EOS) also checks public Core prereleases without sign-in. Publish each
-new version as `elemental-X.Y.Z-dev.1` with a full public distribution commit
-as the target and one matching `Elemental-Crossing-vX.Y.Z-Linux.tar.gz`.
-Omit the final zero patch in the filename and folder for X.Y.0, so
-`elemental-0.3.0-dev.1` uses `Elemental-Crossing-v0.3-Linux`. Preserve the
-executable, pack and credit filenames. Later versions use the release asset's
-size and SHA-256. Core keeps its own history separate and offers updates for
-approval. No EOS build is offered on Stable.
+For EOS prereleases, tag the public distribution commit as
+`elemental-X.Y.Z-dev.1`. The release may target that SHA or the matching
+`distribution/elemental-X.Y.Z` branch. Core resolves the exact tag and reads
+`distribution/elemental-X.Y.Z.json` at the resulting commit. Follow the
+[0.5.0 manifest](https://github.com/khonager/core/blob/94ad917cd3332637dfb45688c932f2b9ab0e972e/distribution/elemental-0.5.0.json)
+for the name, channel, platform, version, asset, byte size and SHA-256.
+Upload one matching `Elemental-Crossing-vX.Y.Z-Linux.tar.gz`, omitting a zero
+patch in the filename and folder, e.g. `Elemental-Crossing-v0.5-Linux.tar.gz`.
+Preserve the executable, pack and credit filenames. No EOS build is offered on Stable.
 
 Other games distributed from Core use a versioned `distribution/<project-id>-<version>`
 branch and matching `<project-id>-<version>` tag. Pin the release commit,
@@ -224,6 +258,7 @@ You can disconnect there to remove it. Public logs work without a token.
 
 The Linux target shows the catalog, releases, and build activity. APK downloads
 open in a browser. Installing APKs and receiving app notifications require Android.
+NixOS controls appear when launched via the installed Core launcher.
 `./core build linux` writes a bundle under `apps/core/build/linux/x64/release/bundle/`.
 
 ```sh

@@ -229,6 +229,93 @@ class GitHub {
     );
   }
 
+  static final _gitId = RegExp(r'^[0-9a-f]{40}$');
+
+  // A web release names the branch used to create its tag. Never resolve the
+  // moving branch itself. Read the manifest from the exact tagged commit.
+  Future<Release?> _elementalPreview(Project p, Release release) async {
+    final version = p.previewVersion(release);
+    if (version == null || version.length > 32) return null;
+    final row = release.json;
+    final target = row['target_commitish'];
+    final distribution = 'distribution/elemental-$version';
+    final direct = target is String && _gitId.hasMatch(target);
+    // Legacy previews published with immutable SHA targets predate manifests.
+    if (direct && (compareAvailableVersion('0.5.0', version) ?? 0) < 0) {
+      return release;
+    }
+    if (!direct && target != distribution) return null;
+    final name = p.linuxPath(p.linuxX64!['asset'], version);
+    final assets = row['assets'];
+    if (assets is! List) return null;
+    final asset = assets
+        .whereType<Map>()
+        .where((a) => a['name'] == name)
+        .singleOrNull;
+    if (asset == null || asset['state'] != 'uploaded') return null;
+
+    final repo = '/repos/${p.repository}';
+    final tag = release.tag;
+    final ref = await get('$repo/git/ref/tags/$tag', revalidate: true);
+    if (ref is! Map || ref['ref'] != 'refs/tags/$tag') return null;
+    Object? object = ref['object'];
+    if (object is Map && object['type'] == 'tag') {
+      final id = object['sha'];
+      if (id is! String || !_gitId.hasMatch(id)) return null;
+      final annotation = await get('$repo/git/tags/$id');
+      if (annotation is! Map ||
+          annotation['sha'] != id ||
+          annotation['tag'] != tag) {
+        return null;
+      }
+      object = annotation['object'];
+    }
+    if (object is! Map || object['type'] != 'commit') return null;
+    final sha = object['sha'];
+    if (sha is! String ||
+        !_gitId.hasMatch(sha) ||
+        sha == '0' * 40 ||
+        (direct && target != sha)) {
+      return null;
+    }
+    if (version == '0.5.0' &&
+        (sha != '94ad917cd3332637dfb45688c932f2b9ab0e972e' ||
+            asset['id'] != 952208902 ||
+            asset['size'] != 300097359 ||
+            asset['digest'] !=
+                'sha256:65985b57153cfd7ac5efa67f9e16b8fc0751718dd2fee63088928a7caf585107')) {
+      return null;
+    }
+
+    final path = '$distribution.json';
+    final file = await get('$repo/contents/$path', query: {'ref': sha});
+    if (file is! Map ||
+        file['type'] != 'file' ||
+        file['path'] != path ||
+        file['encoding'] != 'base64') {
+      return null;
+    }
+    final encoded = file['content'];
+    if (encoded is! String || encoded.length > 32768) return null;
+    final bytes = base64Decode(encoded.replaceAll('\n', ''));
+    if (file['size'] != bytes.length) return null;
+    final manifest = jsonDecode(utf8.decode(bytes));
+    if (manifest is! Map ||
+        manifest['version'] != version ||
+        manifest['name'] != p.name ||
+        manifest['channel'] != 'Development' ||
+        manifest['platform'] != 'Linux x86_64' ||
+        manifest['asset'] != name ||
+        manifest['size'] is! int ||
+        manifest['size'] != asset['size'] ||
+        manifest['digest'] != asset['digest']) {
+      return null;
+    }
+    // Leave the cached API row intact. LinuxBuild validates the asset URLs,
+    // identity, channel, limits and digest as for an immutable release.
+    return Release({...row, 'target_commitish': sha});
+  }
+
   Future<List<Release>> releases(Project p, {bool revalidate = false}) async {
     if (p.distributionTag case final tag?) {
       final entry = await get(
@@ -255,7 +342,20 @@ class GitHub {
     }
     releases.sort((a, b) => b.date.compareTo(a.date));
     // A busy dev channel can still push the stable release out of the feed.
-    if (p.developmentFeed) return releases;
+    if (p.developmentFeed) {
+      final verified = <Release>[];
+      for (final release in releases) {
+        try {
+          final preview = await _elementalPreview(p, release);
+          if (preview != null) verified.add(preview);
+        } on FormatException {
+          // Ignore a malformed manifest without hiding other valid builds.
+        } on GitHubException catch (e) {
+          if (e.statusCode != 404 && e.statusCode != 422) rethrow;
+        }
+      }
+      return verified;
+    }
     if (releases.isNotEmpty && !releases.any((r) => !r.dev)) {
       try {
         releases.addAll(

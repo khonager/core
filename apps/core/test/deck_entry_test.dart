@@ -37,31 +37,67 @@ void main() {
         preferences: await SharedPreferences.getInstance(),
         github: GitHub(
           client: MockClient((r) async {
-            if (r.url.path != '/repos/khonager/core/releases') {
-              return http.Response('', 404);
-            }
             expect(r.headers['Authorization'], isNull);
-            const tag = 'elemental-0.4.0-dev.1';
-            const name = 'Elemental-Crossing-v0.4-Linux.tar.gz';
+            const tag = 'elemental-0.5.0-dev.1';
+            const name = 'Elemental-Crossing-v0.5-Linux.tar.gz';
             const web = 'https://github.com/khonager/core/releases';
+            const sha = '94ad917cd3332637dfb45688c932f2b9ab0e972e';
+            const digest =
+                'sha256:65985b57153cfd7ac5efa67f9e16b8fc0751718dd2fee63088928a7caf585107';
+            const repo = '/repos/khonager/core';
+            const path = 'distribution/elemental-0.5.0.json';
+            if (r.url.path == '$repo/git/ref/tags/$tag') {
+              return http.Response(
+                jsonEncode({
+                  'ref': 'refs/tags/$tag',
+                  'object': {'type': 'commit', 'sha': sha},
+                }),
+                200,
+              );
+            }
+            if (r.url.path == '$repo/contents/$path') {
+              expect(r.url.queryParameters, {'ref': sha});
+              final data = utf8.encode(
+                jsonEncode({
+                  'name': 'Element of Survival',
+                  'version': '0.5.0',
+                  'channel': 'Development',
+                  'platform': 'Linux x86_64',
+                  'asset': name,
+                  'size': 300097359,
+                  'digest': digest,
+                }),
+              );
+              return http.Response(
+                jsonEncode({
+                  'type': 'file',
+                  'path': path,
+                  'encoding': 'base64',
+                  'content': base64Encode(data),
+                  'size': data.length,
+                }),
+                200,
+              );
+            }
+            if (r.url.path != '$repo/releases') return http.Response('', 404);
             return http.Response(
               jsonEncode([
                 {
                   'tag_name': tag,
-                  'target_commitish': 'a' * 40,
+                  'target_commitish': 'distribution/elemental-0.5.0',
                   'html_url': '$web/tag/$tag',
                   'prerelease': true,
                   'draft': false,
                   'published_at': '2026-12-27T11:00:00Z',
                   'assets': [
                     {
-                      'id': 123,
+                      'id': 952208902,
                       'name': name,
-                      'digest': 'sha256:${'c' * 64}',
-                      'size': 1024,
+                      'digest': digest,
+                      'size': 300097359,
                       'state': 'uploaded',
                       'url':
-                          'https://api.github.com/repos/khonager/core/releases/assets/123',
+                          'https://api.github.com/repos/khonager/core/releases/assets/952208902',
                       'browser_download_url': '$web/download/$tag/$name',
                     },
                   ],
@@ -152,7 +188,7 @@ void main() {
           expect(FocusManager.instance.primaryFocus?.debugLabel, 'Game 3');
           await tap(0);
           expect(find.text('Element of Survival'), findsNWidgets(2));
-          expect(find.textContaining('Available 0.4.0'), findsOneWidget);
+          expect(find.textContaining('Available 0.5.0'), findsOneWidget);
           expect(find.text('Install'), findsOneWidget);
           expect(find.text('Private games'), findsNothing);
           await tap(1);
