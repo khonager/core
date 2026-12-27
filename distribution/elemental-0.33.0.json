@@ -1,0 +1,48 @@
+{
+  "name": "Element of Survival",
+  "version": "0.33.0",
+  "channel": "Development",
+  "platform": "Linux x86_64",
+  "asset": "Elemental-Crossing-v0.33-Linux.tar.gz",
+  "size": 326815187,
+  "digest": "sha256:994e597ff96cee250b49dfd9e019633ae134d0d32c30569c60949e1a1638ae40",
+  "windows": {
+    "platform": "Windows x86_64",
+    "asset": "Elemental-Crossing-v0.33-Windows.zip",
+    "size": 297163795,
+    "digest": "sha256:00b6e5dbfc2b52659756688a54d629b7f2ecb3ed7a38b46f4d84043621ba0056",
+    "verification": "Official runner with identical Linux-tested resource pack; Windows execution unverified."
+  },
+  "deltaDigest": "sha256:f52996e9e552f60ccc856a4062a969aaa3967a65fe2894a79645d74fcf2a63d9",
+  "delta": {
+    "manifest": "Elemental-Crossing-v0.33.delta.json",
+    "size": 4404,
+    "digest": "sha256:f52996e9e552f60ccc856a4062a969aaa3967a65fe2894a79645d74fcf2a63d9",
+    "verification": "Exact 0.32 to 0.33 reconstruction (39,082,981 byte patch); compatible Core metadata replacement and size policy required; otherwise full archive."
+  },
+  "deltaAlternatives": [
+    {
+      "platform": "linux",
+      "baseVersion": "0.31.0",
+      "baseDigest": "sha256:9a28cbf85e13496fdd7205c891cf1d47bdac5b2fdd6c08bcd0310b54f6529d5d",
+      "targetVersion": "0.33.0",
+      "targetDigest": "sha256:994e597ff96cee250b49dfd9e019633ae134d0d32c30569c60949e1a1638ae40",
+      "metadataAsset": "Elemental-Crossing-v0.31-to-v0.33.delta.json",
+      "metadataDigest": "sha256:3f0c771151732075d0762294c3ad8eec97d386aabaf06013d43846b6fcbf9ad4",
+      "metadataSize": 5846,
+      "patchSize": 655960
+    },
+    {
+      "platform": "windows",
+      "baseVersion": "0.31.0",
+      "baseDigest": "sha256:a5c99426a5734ab801b7828ea6ec14e60d4543ff27c73312a5b6cc13d95b5e10",
+      "targetVersion": "0.33.0",
+      "targetDigest": "sha256:00b6e5dbfc2b52659756688a54d629b7f2ecb3ed7a38b46f4d84043621ba0056",
+      "metadataAsset": "Elemental-Crossing-v0.31-to-v0.33.delta.json",
+      "metadataDigest": "sha256:3f0c771151732075d0762294c3ad8eec97d386aabaf06013d43846b6fcbf9ad4",
+      "metadataSize": 5846,
+      "patchSize": 655960
+    }
+  ],
+  "verification": "113 exact packaged local checks covered (111 first run and two process-killed tests passed separately on exact pack); 44/44 LAN/discovery. Actual Water Surge charge, spend, physical occlusion, Warden exposure pressure and cancellation, bounded host-authoritative LAN, charge visual and old Water+Fire preserved. LAN v14 requires matching builds; v5 save retained. Alternate direct 0.31 update exactly reconstructs target PCK and archive inventories; optional future Core client support required. Physical GPU, FPS and Windows runtime unverified."
+}
