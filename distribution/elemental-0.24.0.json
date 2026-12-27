@@ -1,0 +1,23 @@
+{
+  "name": "Element of Survival",
+  "version": "0.24.0",
+  "channel": "Development",
+  "platform": "Linux x86_64",
+  "asset": "Elemental-Crossing-v0.24-Linux.tar.gz",
+  "size": 323864320,
+  "digest": "sha256:4096bd1b685d9c054ef49a6098492e2bb2af7b8f1e947a46787e3dfd51a5a1fd",
+  "windows": {
+    "platform": "Windows x86_64",
+    "asset": "Elemental-Crossing-v0.24-Windows.zip",
+    "size": 300575022,
+    "digest": "sha256:0518792bb2797e0ee266271cdb27de1f01547c8308d00707af8ed8c9afd60567",
+    "verification": "Official verified Windows runner, identical Linux-tested resource pack; Windows execution unverified."
+  },
+  "delta": {
+    "manifest": "Elemental-Crossing-v0.24.delta.json",
+    "size": 3732,
+    "digest": "sha256:f56bf422531cd34ea86892a09df1f9182cba9c77a45387de3e22c622ce6541d3",
+    "verification": "Exact 0.23 PCK to 0.24 PCK reconstruction; Core Linux dev.30 supports optional delta with full fallback."
+  },
+  "verification": "91 successful exact packaged headless Linux checks (63 local, 28 LAN/discovery; initial link invocation corrected from guest to client before successful retry). Contextual safe Earth reclaim, real guest interaction, preserved surviving stone identity and guest save. No physical GPU, display FPS, actual visuals or native Windows execution verification. LAN protocol v5."
+}
