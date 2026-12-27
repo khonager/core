@@ -3,6 +3,7 @@ import 'dart:io' hide Link;
 import 'package:material_ui/material_ui.dart';
 import '../platform/catalog_link.dart';
 import '../data/lan_target.dart';
+import '../data/windows_games.dart';
 import '../data/library.dart';
 import '../data/linux_game.dart';
 
@@ -23,6 +24,14 @@ class CatalogSession extends StatefulWidget {
 
 class _CatalogSessionState extends State<CatalogSession>
     with WidgetsBindingObserver {
+  late final WindowsGames? windows = widget.library.device.windows
+      ? WindowsGames(widget.library)
+      : null;
+  System get localSystem => windows != null
+      ? System.windows
+      : widget.library.device.android
+      ? System.android
+      : System.linux;
   final endpoint = TextEditingController();
   Item? selected;
   String title(Item i) =>
@@ -33,7 +42,10 @@ class _CatalogSessionState extends State<CatalogSession>
       sharedProjects[i]!;
   List<Item> get available => [
     for (final i in Item.values)
-      if (widget.library.device.android
+      if (windows != null
+          ? windowsTitles.containsKey(i) &&
+                widget.library.projects.any((p) => p.id == sharedProjects[i])
+          : widget.library.device.android
           ? androidItems.contains(i) &&
                 widget.library.projects.any((p) => p.id == sharedProjects[i])
           : widget.games.any((g) => g.project.id == sharedProjects[i]))
@@ -75,6 +87,7 @@ class _CatalogSessionState extends State<CatalogSession>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     clear();
+    windows?.dispose();
     endpoint.dispose();
     super.dispose();
   }
@@ -90,6 +103,7 @@ class _CatalogSessionState extends State<CatalogSession>
 
   void clear() {
     generation++;
+    windows?.cancel();
     expiry?.cancel();
     exchange?.stop();
     link?.stop();
@@ -256,12 +270,14 @@ class _CatalogSessionState extends State<CatalogSession>
     final l = link = Link(peer!);
     final item = selected!;
     final lib = widget.library;
-    final system = lib.device.android ? System.android : System.linux;
+    final system = localSystem;
     late Target t;
     Future<bool> confirm(String who, Permission a, Item i, String? v) async {
       check(n);
       final warning = system == System.android && a != Permission.launch
           ? 'Finish installation locally in Library.'
+          : system == System.windows
+          ? 'Unsigned preview. Core checks the release and game file hashes. Managed separately in Local AppData.'
           : '';
       return await ask(
             n,
@@ -272,7 +288,9 @@ class _CatalogSessionState extends State<CatalogSession>
     }
 
     setState(() => status = 'Checking local catalog…');
-    if (system == System.android) {
+    if (system == System.windows) {
+      t = await windows!.target(item, confirm);
+    } else if (system == System.android) {
       final p = lib.projects.singleWhere((p) => p.id == sharedProjects[item]);
       await lib.refreshProject(p, force: true, prepareUpdates: false);
       check(n);
@@ -307,7 +325,8 @@ class _CatalogSessionState extends State<CatalogSession>
             menu.every(
               (o) =>
                   o.item == menu.first.item &&
-                  androidItems.contains(o.item) == (sys == System.android),
+                  androidItems.contains(o.item) == (sys == System.android) &&
+                  (sys != System.windows || windowsTitles.containsKey(o.item)),
             ),
       );
       final selected = await ask(
@@ -374,6 +393,17 @@ class _CatalogSessionState extends State<CatalogSession>
                 ),
                 const SizedBox(height: 12),
                 Text(status, style: Theme.of(context).textTheme.titleLarge),
+                if (windows case final transfer?)
+                  ListenableBuilder(
+                    listenable: transfer,
+                    builder: (context, _) => Column(
+                      children: [
+                        if (transfer.status.isNotEmpty) Text(transfer.status),
+                        if (transfer.busy)
+                          button('Cancel transfer', transfer.cancel),
+                      ],
+                    ),
+                  ),
                 if (answer != null) ...[
                   Text(question),
                   for (final o in options)
@@ -386,9 +416,14 @@ class _CatalogSessionState extends State<CatalogSession>
                 else if (busy)
                   const LinearProgressIndicator()
                 else if (keys == null) ...[
-                  const Text(
-                    'Temporary pairing uses no keyring. Compare the code in person on trusted Wi-Fi. Pair again after restarting. Choose actions for one app at a time. No sharing until you select Receive once. Leave this screen or stop to forget the connection. Approved downloads continue in Library.',
-                  ),
+                  if (windows != null)
+                    const Text(
+                      'Verify all five groups in person on trusted Wi-Fi. Each request needs Receive once. Leaving this tab stops the session and cancels pending transfers. Windows previews are unsigned. Core verifies their hashes.',
+                    )
+                  else
+                    const Text(
+                      'Temporary pairing uses no keyring. Compare the code in person on trusted Wi-Fi. Pair again after restarting. Choose actions for one app at a time. No sharing until you select Receive once. Leave this screen or stop to forget the connection. Approved downloads continue in Library.',
+                    ),
                   button('Enable for 10 minutes', () => run(enable)),
                 ] else if (match.isNotEmpty && peer == null) ...[
                   code(match),
@@ -402,14 +437,7 @@ class _CatalogSessionState extends State<CatalogSession>
                     Permission.launch,
                   ])
                     CheckboxListTile(
-                      title: Text(
-                        action(
-                          p,
-                          widget.library.device.android
-                              ? System.android
-                              : System.linux,
-                        ),
-                      ),
+                      title: Text(action(p, localSystem)),
                       value: rights.contains(p),
                       onChanged: (v) => setState(() {
                         if (v == true) {
@@ -440,9 +468,14 @@ class _CatalogSessionState extends State<CatalogSession>
                         ],
                         onChanged: (i) => setState(() => selected = i),
                       ),
-                      const Text(
-                        'Linux uses the selected game channel. Android offers Development downloads for apps without automatic updates. Finish APK installation in Library.',
-                      ),
+                      if (windows != null)
+                        const Text(
+                          'Choose Odd Shift on Stable or ShadowStrikeArena on Development in Library. Only Core-managed Windows copies are detected.',
+                        )
+                      else
+                        const Text(
+                          'Linux uses the selected game channel. Android offers Development downloads for apps without automatic updates. Finish APK installation in Library.',
+                        ),
                     ] else
                       const Text('Controller only • No incoming requests'),
                     const Text(

@@ -23,8 +23,9 @@ import 'paired_devices.dart';
 import 'catalog_session.dart';
 
 Widget coreHome(Library library) {
-  if (!library.device.linux && library.device.android) {
-    return _PhoneHome(library);
+  if (!library.device.linux &&
+      (library.device.android || library.device.windows)) {
+    return _LibraryWithDevices(library);
   }
   if (!library.device.linux || !LinuxStore.supported) {
     return LibraryScreen(library: library);
@@ -41,14 +42,14 @@ Widget coreHome(Library library) {
   );
 }
 
-class _PhoneHome extends StatefulWidget {
-  const _PhoneHome(this.library);
+class _LibraryWithDevices extends StatefulWidget {
+  const _LibraryWithDevices(this.library);
   final Library library;
   @override
-  State<_PhoneHome> createState() => _PhoneHomeState();
+  State<_LibraryWithDevices> createState() => _LibraryWithDevicesState();
 }
 
-class _PhoneHomeState extends State<_PhoneHome> {
+class _LibraryWithDevicesState extends State<_LibraryWithDevices> {
   bool devices = false;
   @override
   Widget build(BuildContext context) {
@@ -59,7 +60,9 @@ class _PhoneHomeState extends State<_PhoneHome> {
         final eos = library.projects
             .where((p) => p.developmentFeed)
             .firstOrNull;
-        if (eos == null) return LibraryScreen(library: library);
+        if (eos == null && !library.device.windows) {
+          return LibraryScreen(library: library);
+        }
         return PopScope(
           canPop: !devices,
           onPopInvokedWithResult: (popped, result) {
@@ -67,11 +70,13 @@ class _PhoneHomeState extends State<_PhoneHome> {
           },
           child: Scaffold(
             body: devices
-                ? PairedDevices(
-                    project: eos,
-                    manageOnly: true,
-                    session: (_) => CatalogSession(library),
-                  )
+                ? library.device.windows
+                      ? CatalogSession(library)
+                      : PairedDevices(
+                          project: eos!,
+                          manageOnly: true,
+                          session: (_) => CatalogSession(library),
+                        )
                 : LibraryScreen(library: library),
             bottomNavigationBar: NavigationBar(
               selectedIndex: devices ? 1 : 0,

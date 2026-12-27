@@ -63,7 +63,7 @@ bool codeOK(String s) =>
     validCode(s.substring(0, 44)) &&
     validCode(s.substring(44));
 
-enum System { android, linux }
+enum System { android, linux, windows }
 
 enum Permission { status, install, update, launch }
 

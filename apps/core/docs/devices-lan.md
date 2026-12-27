@@ -1,6 +1,12 @@
-# Devices on Android and Linux
+# Devices on Android, Linux and Windows
 
-Open Devices → Pair phone, tablet or Deck. Both ends must use this flow. The older EOS-only workflow and its stored pairings remain separate. Windows has no verified target adapter.
+Open Devices → Pair phone, tablet or Deck. Both ends must use this flow. The older EOS-only workflow and its stored pairings remain separate. On Windows, open **Devices** directly. Both ends need a build that understands Windows targets.
+
+### Windows x64
+
+Use the native Core desktop app. Select **Stable** for Odd Shift or **Development** for ShadowStrikeArena in Library before receiving. Only these two Windows games are eligible. As on other platforms, launching, installing or updating requires a local review of each request. Use **Cancel transfer** to interrupt a download or extraction. Leaving Devices stops the session and cancels unfinished work. Pairing never starts with Windows.
+
+These are unsigned portable game previews. The target checks GitHub's release against the bundled asset ID, name, size and SHA-256. It extracts in a new directory, checks the pinned executable and game data, then renames the complete version into `%LOCALAPPDATA%\CoreManagedGames`. It checks the exact local file set and hashes before launch. Core does not import arbitrary installations, replace browser downloads, remove old versions or manage game saves. To play locally, open the matching version folder and run the game executable. No elevation is required.
 
 ### Steam Deck Gaming Mode
 

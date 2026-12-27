@@ -4,6 +4,9 @@ import 'package:core_app/domain/project.dart';
 import 'package:core_app/data/linux_game.dart';
 import 'package:core_app/platform/catalog_link.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
+import 'package:core_app/data/windows_games.dart';
 
 import 'widget_test.dart' show library, AndroidTestDevice;
 import 'package:material_ui/material_ui.dart';
@@ -27,6 +30,41 @@ class Phone extends AndroidTestDevice {
 Future<bool> approve(String id, Permission p, Item item, String? v) async =>
     true;
 void main() {
+  testWidgets(
+    'Windows exposes a closed Devices session, with no legacy listener',
+    (t) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      try {
+        final lib = (await t.runAsync(() => library()))!;
+        addTearDown(lib.dispose);
+        expect(lib.device.windows, isTrue);
+        final games = WindowsGames(lib);
+        addTearDown(games.dispose);
+        await expectLater(
+          games.target(Item.tipstroke, approve),
+          throwsStateError,
+        );
+        await expectLater(games.target(Item.shadow, approve), throwsStateError);
+        await t.pumpWidget(CoreApp(library: lib));
+        await t.pumpAndSettle();
+        await t.tap(find.text('Devices'));
+        await t.pumpAndSettle();
+        expect(find.text('LAN off'), findsOneWidget);
+        expect(find.text('Enable for 10 minutes'), findsOneWidget);
+        expect(find.text('Receive once'), findsNothing);
+        expect(
+          find.textContaining('Windows previews are unsigned'),
+          findsOneWidget,
+        );
+        await t.tap(find.text('Library'));
+        await t.pumpAndSettle();
+        expect(find.text('LAN off'), findsNothing);
+        await t.pumpWidget(const SizedBox.shrink());
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    },
+  );
   testWidgets('Phone enters symmetric session off and can back out', (t) async {
     t.view.physicalSize = const Size(360, 720);
     t.view.devicePixelRatio = 1;
