@@ -1,0 +1,17 @@
+{
+  "name": "Element of Survival",
+  "version": "0.21.0",
+  "channel": "Development",
+  "platform": "Linux x86_64",
+  "asset": "Elemental-Crossing-v0.21-Linux.tar.gz",
+  "size": 323821163,
+  "digest": "sha256:f6bcff31903a397784109d231f26aa0796bcfbbb8b2ec15fb5d3f045a9b68f31",
+  "windows": {
+    "platform": "Windows x86_64",
+    "asset": "Elemental-Crossing-v0.21-Windows.zip",
+    "size": 294169316,
+    "digest": "sha256:ca72172aacc759afc328ff265d03191ae6742b915948a6647f76656fcc9f58e2",
+    "verification": "Official verified Windows runner, identical Linux-tested resource pack; Windows execution unverified."
+  },
+  "verification": "82 passing exact packaged headless Linux checks/processes (60 local/script and 22 LAN/discovery). Seven initial timeout processes under concurrent resource pressure passed sequential retry on unchanged build. Both actual skinned rigs respond to ascent, turn, acceleration and bounded gust; fixed camera horizon and traversal physics, real controller LB+Right shortcut. Experimental local foliage gust material is off by default and original restored on Deck Performance; no hardware GPU compilation, visual capture, display FPS, or native Windows execution verification. LAN protocol v5."
+}
