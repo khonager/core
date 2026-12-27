@@ -1,3 +1,5 @@
+import 'dart:io' show Directory;
+import 'package:core_app/platform/linux_store.dart';
 import 'package:core_app/data/lan_target.dart';
 import 'package:core_app/main.dart';
 import 'package:core_app/domain/project.dart';
@@ -176,6 +178,7 @@ void main() {
     final game = LinuxGame(
       lib,
       lib.projects.singleWhere((p) => p.id == 'elemental'),
+      store: LinuxStore(dataHome: Directory.systemTemp.path),
     );
     addTearDown(game.dispose);
     game.dev = true;
