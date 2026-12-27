@@ -1,0 +1,24 @@
+{
+  "name": "Element of Survival",
+  "version": "0.28.0",
+  "channel": "Development",
+  "platform": "Linux x86_64",
+  "asset": "Elemental-Crossing-v0.28-Linux.tar.gz",
+  "size": 323930786,
+  "digest": "sha256:1487165700988dd14f93ba5798364a2452896c8a4fbd5fe904a37570a0c39e5e",
+  "windows": {
+    "platform": "Windows x86_64",
+    "asset": "Elemental-Crossing-v0.28-Windows.zip",
+    "size": 294279776,
+    "digest": "sha256:0e21d852998754121b2cc17a9320d995a44beeedf71a8438d47ea6af4e78c272",
+    "verification": "Official runner with identical Linux-tested resource pack; Windows execution unverified."
+  },
+  "deltaDigest": "sha256:f55025214056a9fc2a6d4837c1868a6cf8842f8073d9c98ef1a2a679a04b814c",
+  "delta": {
+    "manifest": "Elemental-Crossing-v0.28.delta.json",
+    "size": 3732,
+    "digest": "sha256:f55025214056a9fc2a6d4837c1868a6cf8842f8073d9c98ef1a2a679a04b814c",
+    "verification": "Exact 0.27 PCK to 0.28 PCK reconstruction; optional Core delta with full fallback."
+  },
+  "verification": "109 exact packaged headless Linux checks (75 local, 34 LAN/discovery). Real traversal and interaction at hidden discovery sites, per-player reading, no duplicate discoveries, bounded persistent save data, actual guest input and shared discovery, guest local save intact. Previous gameplay and construction tests pass. LAN v9, both clients update. Physical GPU, device FPS, actual visuals and Windows runtime unverified."
+}
