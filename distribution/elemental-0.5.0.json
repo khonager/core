@@ -1,0 +1,10 @@
+{
+  "name": "Element of Survival",
+  "version": "0.5.0",
+  "channel": "Development",
+  "platform": "Linux x86_64",
+  "asset": "Elemental-Crossing-v0.5-Linux.tar.gz",
+  "size": 300097359,
+  "digest": "sha256:65985b57153cfd7ac5efa67f9e16b8fc0751718dd2fee63088928a7caf585107",
+  "verification": "Packaged Godot headless smoke, elemental, crossing, role-swapped bridge and animation-state tests passed. Actual graphics and Steam Deck performance remain unverified."
+}
