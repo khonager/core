@@ -164,7 +164,7 @@ may change together. A changed runner, a new file set or a patch with no savings
 requires the ordinary full release. Never publish private game data in a public
 patch. A patch may contain literal bytes from the new build.
 
-Run the publisher on the two exact release archives with Python 3.11 or later.
+Run the publisher on the two exact release archives with Python 3.10 or later.
 For example, this command reproduces the ShadowStrikeArena test locally.
 
 ```sh

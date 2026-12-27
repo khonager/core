@@ -24,7 +24,10 @@ def require(ok, why):
 
 def info(path):
     with path.open('rb') as src:
-        digest = hashlib.file_digest(src, 'sha256').hexdigest()
+        hasher = hashlib.sha256()
+        for chunk in iter(lambda: src.read(MIB), b''):
+            hasher.update(chunk)
+        digest = hasher.hexdigest()
     return dict(size=path.stat().st_size, digest='sha256:' + digest)
 
 
