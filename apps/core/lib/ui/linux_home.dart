@@ -19,6 +19,7 @@ import 'github_device_dialog.dart';
 import 'theme.dart';
 import 'library_screen.dart';
 import 'paired_devices.dart';
+import 'catalog_session.dart';
 
 Widget coreHome(Library library) {
   if (!library.device.linux && library.device.android) {
@@ -65,7 +66,11 @@ class _PhoneHomeState extends State<_PhoneHome> {
           },
           child: Scaffold(
             body: devices
-                ? PairedDevices(project: eos, manageOnly: true)
+                ? PairedDevices(
+                    project: eos,
+                    manageOnly: true,
+                    session: (_) => CatalogSession(library),
+                  )
                 : LibraryScreen(library: library),
             bottomNavigationBar: NavigationBar(
               selectedIndex: devices ? 1 : 0,
@@ -425,14 +430,12 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
 
   Future<void> devices() async {
     final eos = games.singleWhere((g) => g.project.developmentFeed);
-    if (eos.locked || eos.checking || !eos.dev) {
-      message('Select EOS Development and wait for local activity to finish.');
-      return;
-    }
     await Navigator.push<void>(
       context,
       MaterialPageRoute(
         builder: (_) => PairedDevices(
+          session: (_) => CatalogSession(widget.library, games: games),
+          legacyAvailable: !eos.locked && !eos.checking && eos.dev,
           receiveOnly: true,
           project: eos.project,
           store: eos.store,

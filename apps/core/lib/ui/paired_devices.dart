@@ -19,11 +19,15 @@ class PairedDevices extends StatefulWidget {
     this.manageOnly = false,
     this.store,
     this.cache,
+    this.session,
+    this.legacyAvailable = true,
   });
   final bool receiveOnly, manageOnly;
   final LinuxStore? store;
   final Directory? cache;
   final Project project;
+  final WidgetBuilder? session;
+  final bool legacyAvailable;
   @override
   State<PairedDevices> createState() => _PairedDevicesState();
 }
@@ -31,6 +35,18 @@ class PairedDevices extends StatefulWidget {
 class _PairedDevicesState extends State<PairedDevices>
     with WidgetsBindingObserver {
   static const vault = FlutterSecureStorage();
+  static const vaultWait = Duration(seconds: 6);
+  bool savedUnavailable = false;
+  String failureMessage(String message) {
+    savedUnavailable = true;
+    identity = null;
+    own = peer = savedGrant = null;
+    inventory = install = update = false;
+    return widget.session == null
+        ? message
+        : '$message Choose temporary pairing on both devices. Saved permissions will not carry over.';
+  }
+
   final code = TextEditingController(),
       host = TextEditingController(),
       port = TextEditingController(),
@@ -98,6 +114,7 @@ class _PairedDevicesState extends State<PairedDevices>
 
   Future<void> setup(bool receive) async {
     if (loading) return;
+    savedUnavailable = false;
     deck = receive;
     savedGrant = null;
     install = false;
@@ -111,11 +128,11 @@ class _PairedDevicesState extends State<PairedDevices>
           : 'core.controller.identity.v1';
       final id = await PeerIdentity.load(
         deck: deck,
-        read: () => vault.read(key: key),
-        save: (v) => vault.write(key: key, value: v),
+        read: () => vault.read(key: key).timeout(vaultWait),
+        save: (v) => vault.write(key: key, value: v).timeout(vaultWait),
       );
       final local = deck ? id.deckCode : await id.controllerCode();
-      final saved = await vault.read(key: grantKey);
+      final saved = await vault.read(key: grantKey).timeout(vaultWait);
       savedGrant = saved;
       if (saved != null) {
         final row = jsonDecode(saved);
@@ -142,9 +159,11 @@ class _PairedDevicesState extends State<PairedDevices>
       tell('Offline • no active connection');
     } catch (_) {
       tell(
-        deck
-            ? 'Cannot open Deck identity. Check the system keyring and OpenSSL.'
-            : 'Cannot open controller identity. Unlock secure storage.',
+        failureMessage(
+          deck
+              ? 'Saved Deck identity unavailable. Sharing is off.'
+              : 'Saved controller identity unavailable. Sharing is off.',
+        ),
       );
     } finally {
       if (mounted) setState(() => loading = false);
@@ -171,18 +190,18 @@ class _PairedDevicesState extends State<PairedDevices>
               'update': update,
             });
       if (forget) {
-        await vault.delete(key: grantKey);
+        await vault.delete(key: grantKey).timeout(vaultWait);
         final key = deck
             ? 'core.deck.identity.v1'
             : 'core.controller.identity.v1';
-        await vault.delete(key: key);
-        if (await vault.read(key: key) != null) {
+        await vault.delete(key: key).timeout(vaultWait);
+        if (await vault.read(key: key).timeout(vaultWait) != null) {
           throw StateError('Identity removal failed');
         }
       } else {
-        await vault.write(key: grantKey, value: value);
+        await vault.write(key: grantKey, value: value).timeout(vaultWait);
       }
-      if (await vault.read(key: grantKey) != value) {
+      if (await vault.read(key: grantKey).timeout(vaultWait) != value) {
         throw StateError('Storage unavailable');
       }
       if (!mounted) return;
@@ -204,13 +223,11 @@ class _PairedDevicesState extends State<PairedDevices>
             : 'Paired • offline',
       );
     } catch (_) {
-      identity = null;
-      own = null;
-      peer = null;
-      install = false;
-      inventory = false;
-      update = false;
-      tell('Storage failed. Pairing changes unconfirmed. Access stopped.');
+      tell(
+        failureMessage(
+          'Storage failed. Pairing changes unconfirmed. Access stopped.',
+        ),
+      );
     } finally {
       if (mounted) setState(() => loading = false);
     }
@@ -244,7 +261,7 @@ class _PairedDevicesState extends State<PairedDevices>
 
     progress('Connecting…');
     try {
-      final stored = await vault.read(key: grantKey);
+      final stored = await vault.read(key: grantKey).timeout(vaultWait);
       if (wire != link) return;
       if (savedGrant == null || stored != savedGrant) {
         progress('Pairing changed. Reopen Paired devices.');
@@ -278,11 +295,13 @@ class _PairedDevicesState extends State<PairedDevices>
           ),
           (old, offer) async =>
               await review(old, offer) &&
-              await vault.read(key: grantKey) == savedGrant &&
+              await vault.read(key: grantKey).timeout(vaultWait) ==
+                  savedGrant &&
               wire == link,
           progress,
           stillPaired: () async =>
-              wire == link && await vault.read(key: grantKey) == savedGrant,
+              wire == link &&
+              await vault.read(key: grantKey).timeout(vaultWait) == savedGrant,
         );
       } else {
         final ip = InternetAddress.tryParse(host.text.trim());
@@ -380,11 +399,31 @@ class _PairedDevicesState extends State<PairedDevices>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (widget.session != null && !loading && !busy) ...[
+                      FilledButton.icon(
+                        autofocus: true,
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(builder: widget.session!),
+                        ),
+                        icon: const Icon(Icons.devices),
+                        label: Text(
+                          savedUnavailable
+                              ? 'Use temporary pairing'
+                              : 'Pair phone, tablet or Deck',
+                        ),
+                      ),
+                      const Text(
+                        'Temporary pairing • No keyring needed. Pair again after restarting.',
+                      ),
+                      const Divider(height: 32),
+                    ],
                     Text(
                       'Element of Survival',
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),
-                    const Text('Development • same trusted local network only'),
+                    const Text(
+                      'Development • saved pairing requires secure storage',
+                    ),
                     const SizedBox(height: 12),
                     Text(
                       message,
@@ -417,7 +456,11 @@ class _PairedDevicesState extends State<PairedDevices>
                         ),
                       ],
                     ] else if (identity == null) ...[
-                      if (!widget.manageOnly && LinuxStore.supported)
+                      if (!widget.legacyAvailable)
+                        const Text(
+                          "Select EOS Development and wait for local activity to finish.",
+                        )
+                      else if (!widget.manageOnly && LinuxStore.supported)
                         FilledButton(
                           onPressed: () => setup(true),
                           child: const Text('Receive on this Deck'),

@@ -1,5 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:core_app/data/lan_target.dart';
+import 'package:core_app/platform/catalog_link.dart'
+    show Permission, Item, Receipt;
 import 'package:core_app/data/github.dart';
 import 'package:core_app/data/library.dart';
 import 'package:core_app/data/linux_game.dart';
@@ -170,7 +173,30 @@ void main() {
       addTearDown(game.dispose);
       await game.refresh();
       expect(game.canInstall, true);
-      await game.install();
+      if (mode == 'multiple') {
+        final target = deckTarget(
+          game,
+          (who, action, item, version) async => true,
+        );
+        final snapshot = await target.inspect(Item.shadow);
+        expect(snapshot.installed, prior);
+        expect(snapshot.upgrade, next);
+        expect(
+          await target.execute(
+            Permission.update,
+            Item.shadow,
+            snapshot,
+            () async => true,
+          ),
+          Receipt.queued,
+        );
+        for (var i = 0; game.locked && i < 500; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+        expect(game.locked, false);
+      } else {
+        await game.install();
+      }
       expect(game.installed?['version'], next, reason: game.problem);
       expect(archives, mode == 'multiple' ? 0 : 1);
       if (mode == 'multiple') {

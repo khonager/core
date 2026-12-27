@@ -428,6 +428,7 @@ class Library extends ChangeNotifier {
     Project p, {
     bool automatic = false,
     bool force = false,
+    bool prepareUpdates = true,
   }) async {
     final s = states[p.id]!;
     if (s.loading) return;
@@ -457,7 +458,7 @@ class Library extends ChangeNotifier {
               DateTime.fromMillisecondsSinceEpoch(previous),
             ) <
             interval) {
-      await _prepareUpdates(p);
+      if (prepareUpdates) await _prepareUpdates(p);
       return;
     }
     await preferences.setInt(attemptKey, DateTime.now().millisecondsSinceEpoch);
@@ -551,7 +552,7 @@ class Library extends ChangeNotifier {
     s.loading = false;
     await _saveBudget();
     changed();
-    if (s.releaseError == null) await _prepareUpdates(p);
+    if (prepareUpdates && s.releaseError == null) await _prepareUpdates(p);
   }
 
   String updateKey(Project p, bool dev) => '${p.id}.${dev ? 'dev' : 'stable'}';

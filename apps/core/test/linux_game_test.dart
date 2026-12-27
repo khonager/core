@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+import 'dart:io' hide Link;
+import 'package:core_app/platform/catalog_link.dart';
+import 'package:core_app/data/lan_target.dart';
 
 import 'package:core_app/data/core_updater.dart';
 import 'package:core_app/data/linux_download.dart';
@@ -259,6 +261,112 @@ void main() {
   );
 
   test(
+    'Devices uses local installer, refuses changed files and launches after approval',
+    () async {
+      offline = corrupt = false;
+      final tmp = await Directory.systemTemp.createTemp('devices-install-');
+      addTearDown(() => tmp.delete(recursive: true));
+      final dir = await Directory('${tmp.path}/Test').create();
+      await File('/usr/bin/true').copy('${dir.path}/game');
+      final lib = await library();
+      addTearDown(lib.dispose);
+      final game = LinuxGame(
+        lib,
+        Project(
+          id: 'riverfold-currents',
+          name: project.name,
+          description: project.description,
+          repository: project.repository,
+          linuxX64: project.linuxX64,
+        ),
+        store: LinuxStore(dataHome: tmp.path),
+        cache: Directory('${tmp.path}/cache'),
+      );
+      addTearDown(game.dispose);
+      Future<void> release(String next) async {
+        version = next;
+        await File('${dir.path}/game.pck').writeAsString('GDPC$version');
+        expect(
+          (await Process.run('tar', [
+            '-czf',
+            'file.tar.gz',
+            'Test',
+          ], workingDirectory: tmp.path)).exitCode,
+          0,
+        );
+        body = await File('${tmp.path}/file.tar.gz').readAsBytes();
+        await game.refresh();
+      }
+
+      final a = await DeviceKeys.ephemeral(), b = await DeviceKeys.ephemeral();
+      final host = Exchange(a, loop: true), guest = Exchange(b, loop: true);
+      final port = Completer<int>();
+      final ip = InternetAddress.loopbackIPv4;
+      final h = host.run(ip, null, port.complete);
+      final g = await guest.run(ip, await port.future, (_) {});
+      final r = await h;
+      expect(r.match, g.match);
+      expect(r.code, b.code);
+      expect(g.code, a.code);
+      Future<Pairing> pair(DeviceKeys k, String code) async {
+        final map = <String, String?>{};
+        final p = Pairing(k, code, (key) async => map[key], (key, v) async {
+          map[key] = v;
+        });
+        await p.enable(Permission.values.toSet(), (x, y, z) async => true);
+        return p;
+      }
+
+      final receiver = await pair(a, r.code), sender = await pair(b, g.code);
+      bool approve = false;
+      final target = deckTarget(game, (who, p, i, v) async => approve);
+      Future<Receipt> request(Permission action) async {
+        final ready = Completer<int>();
+        final waiting = Link(
+          receiver,
+          loopback: true,
+        ).receive(ip, target, ready.complete);
+        final reply = await Link(sender, loopback: true).request(
+          ip,
+          await ready.future,
+          (platform, dev, menu) async {
+            expect(dev, false);
+            expect(platform, System.linux);
+            return menu.singleWhere(
+              (o) => o.item == Item.currents && o.action == action,
+            );
+          },
+        );
+        await waiting;
+        for (var j = 0; game.locked && j < 300; j++) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+        expect(game.locked, false);
+        return reply;
+      }
+
+      await release('1.0.0');
+      expect(await request(Permission.install), Receipt.declined);
+      expect(game.installed, isNull);
+      approve = true;
+      expect(await request(Permission.install), Receipt.queued);
+      expect(game.installed?['version'], '1.0.0', reason: game.problem);
+      await release('2.0.0');
+      corrupt = true;
+      expect(await request(Permission.update), Receipt.queued);
+      expect(game.installed?['version'], '1.0.0');
+      expect(game.problem, isNotNull);
+      corrupt = false;
+      await game.refresh();
+      expect(await request(Permission.update), Receipt.queued);
+      expect(game.installed?['version'], '2.0.0', reason: game.problem);
+      expect(await request(Permission.launch), Receipt.launchRequested);
+      expect(game.problem, isNull);
+      await receiver.disable();
+      await sender.disable();
+    },
+  );
+  test(
     'private release to native play, corrupt update, retry and offline restart',
     () async {
       version = '1.0.0';
@@ -438,6 +546,41 @@ void main() {
     },
   );
 
+  testWidgets('Deck Devices opens symmetric LAN screen off at 1280x800', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final entries =
+        jsonDecode(File('assets/catalog.json').readAsStringSync()) as List;
+    final eos = Project.fromJson(
+      entries.singleWhere((p) => p['id'] == 'elemental'),
+    );
+    final lib = await library();
+    addTearDown(lib.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GameLibrary(
+          library: lib,
+          projects: [eos],
+          store: _Installed(),
+          updater: _Update(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Devices'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pair phone, tablet or Deck'));
+    await tester.pumpAndSettle();
+    expect(find.text('LAN off'), findsOneWidget);
+    expect(find.text('Receive once'), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
   testWidgets('Core theme and catalog update stay keyboard accessible', (
     tester,
   ) async {

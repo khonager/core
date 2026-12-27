@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:async';
+import 'package:core_app/data/paired_catalog.dart';
 import 'dart:io';
 import 'package:core_app/platform/direct_peer.dart';
 import 'package:core_app/main.dart';
@@ -48,6 +50,62 @@ void main() {
       expect(find.byType(PairedDevices), findsNothing);
       expect(phone.downloadedApks, isEmpty);
       await t.pumpWidget(const SizedBox.shrink());
+    },
+  );
+  test(
+    'Saved Deck identity fails closed when locked and reloads in-process TLS keys',
+    () async {
+      await expectLater(
+        PeerIdentity.load(
+          deck: true,
+          read: () async => throw StateError('locked'),
+          save: (_) async => fail('unexpected write'),
+        ),
+        throwsStateError,
+      );
+      String? stored;
+      final original = await PeerIdentity.load(
+        deck: true,
+        read: () async => stored,
+        save: (v) async {
+          stored = v;
+        },
+      );
+      final restored = await PeerIdentity.load(
+        deck: true,
+        read: () async => stored,
+        save: (_) async => fail('must not replace saved key'),
+      );
+      expect(restored.deckCode, original.deckCode);
+      String? other;
+      final controller = await PeerIdentity.load(
+        deck: false,
+        read: () async => other,
+        save: (v) async {
+          other = v;
+        },
+      );
+      final ready = Completer<int>();
+      final ip = InternetAddress.loopbackIPv4;
+      final server = DirectPeer(restored, localTest: true).serve(
+        address: ip,
+        controller: await controller.controllerCode(),
+        catalog: PairedCatalog(
+          project: project,
+          installed: (_) async => null,
+          resolve: (_) async => null,
+          granted: (op) => op == 'inventory',
+        ),
+        ready: ready.complete,
+        confirm: () async => fail('inventory cannot install'),
+        stillPaired: () async => true,
+      );
+      final result = await DirectPeer(
+        controller,
+        localTest: true,
+      ).ask(ip, await ready.future, original.deckCode);
+      expect(result['state'], 'online');
+      expect(await server, result);
     },
   );
   test('direct route only accepts RFC1918 IPv4 literals', () {

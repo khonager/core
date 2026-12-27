@@ -13,6 +13,7 @@ dependencies:
   http: ^1.6.0
   crypto: ^3.0.7
   cryptography: ^2.9.0
+  basic_utils: ^5.8.2
   qr: ^3.0.2
   url_launcher: ^6.3.3
   shared_preferences: ^2.5.6

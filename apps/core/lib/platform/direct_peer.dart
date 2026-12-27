@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:cryptography/cryptography.dart';
 import '../data/paired_catalog.dart';
+import 'local_certificate.dart';
 
 String pin(List<int> der) => base64Url.encode(sha256.convert(der).bytes);
 bool validCode(String s) {
@@ -39,37 +40,21 @@ class PeerIdentity {
           .extractPrivateKeyBytes();
       String? pem;
       if (deck) {
-        // Fixed local OpenSSL invocation. Both outputs stay in process pipes.
-        final p = await Process.run('/usr/bin/openssl', [
-          'req',
-          '-x509',
-          '-nodes',
-          '-newkey',
-          'ec',
-          '-pkeyopt',
-          'ec_paramgen_curve:prime256v1',
-          '-days',
-          '365',
-          '-subj',
-          '/CN=Core local',
-          '-keyout',
-          '/dev/stdout',
-          '-out',
-          '/dev/stdout',
-        ], includeParentEnvironment: false);
-        if (p.exitCode != 0) throw StateError('Identity generation failed');
-        pem = p.stdout as String;
-        if (!pem.contains('BEGIN PRIVATE KEY') ||
-            !pem.contains('BEGIN CERTIFICATE')) {
-          throw StateError('Invalid identity');
-        }
+        // Keep the original key-then-certificate envelope and existing pins.
+        final pair = newLocalCertificate();
+        pem = '${pair.privateKey.trim()}\n${pair.certificate}';
       }
       value = jsonEncode([base64.encode(seed), pem]);
       await save(value);
       if (await read() != value) throw StateError('Secure storage unavailable');
     }
     final fields = jsonDecode(value);
-    return PeerIdentity._(base64.decode(fields[0]), fields[1]);
+    final identity = PeerIdentity._(base64.decode(fields[0]), fields[1]);
+    if (identity._seed.length != 32 || deck != (identity._pem != null)) {
+      throw const FormatException();
+    }
+    if (deck) identity._context();
+    return identity;
   }
 
   String get _cert =>

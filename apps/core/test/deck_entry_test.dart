@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'dart:io';
 import 'package:core_app/data/github.dart';
 import 'package:core_app/data/library.dart';
@@ -243,6 +244,34 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Receive on this Deck'), findsOneWidget);
         expect(find.text('Receive one request'), findsNothing);
+        await tester.tap(find.text('Pair phone, tablet or Deck'));
+        await tester.pumpAndSettle();
+        expect(find.text('LAN off'), findsOneWidget);
+        expect(find.text('Receive once'), findsNothing);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        FlutterSecureStorage.setMockInitialValues({
+          'core.deck.identity.v1': 'unavailable',
+        });
+        await tester.tap(find.text('Receive on this Deck'));
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('Saved Deck identity unavailable'),
+          findsOneWidget,
+        );
+        expect(find.text('Receive one request'), findsNothing);
+        await tester.tap(find.text('Use temporary pairing'));
+        await tester.pumpAndSettle();
+        expect(find.text('LAN off'), findsOneWidget);
+        expect(find.text('Enable for 10 minutes'), findsOneWidget);
+        expect(
+          await const FlutterSecureStorage().read(key: 'core.deck.identity.v1'),
+          'unavailable',
+        );
+        expect(
+          await const FlutterSecureStorage().read(key: 'core.peer.in.v1'),
+          isNull,
+        );
       } finally {
         await tester.pumpWidget(const SizedBox.shrink());
       }
