@@ -1,0 +1,84 @@
+{
+  "project": "shadow-strike-arena",
+  "channel": "development",
+  "version": "0.5.4",
+  "protocol": 5,
+  "proposedTag": "shadow-strike-arena-0.5.4",
+  "published": true,
+  "linuxX64": {
+    "name": "ShadowStrikeArena-0.5.4-Linux-x86_64.tar.gz",
+    "size": 36471028,
+    "sha256": "eb52e066560789acb33ba020d2264fd182a11ef6711a7fabd21a72188871c8fa",
+    "executable": "ShadowStrikeArena-Linux/ShadowStrikeArena.x86_64",
+    "files": [
+      "ShadowStrikeArena-Linux/ShadowStrikeArena.pck"
+    ]
+  },
+  "windowsX64": {
+    "name": "ShadowStrikeArena-0.5.4-Windows-x86_64.zip",
+    "size": 43612838,
+    "sha256": "767615ba6d883b0d6eb2f4067411fd1bcb8eaab47d7be5b05fe738b6cca6e007",
+    "executable": "ShadowStrikeArena-Windows/ShadowStrikeArena.exe",
+    "files": [
+      "ShadowStrikeArena-Windows/ShadowStrikeArena.pck"
+    ]
+  },
+  "delta": {
+    "platform": "linuxX64",
+    "base": {
+      "digest": "sha256:b4f763dca67cb3cb0a833584b97ceab98f0aac031d1aa7c3b5fb5545e4d0c771",
+      "size": 36470184,
+      "version": "0.5.3"
+    },
+    "manifest": {
+      "name": "shadow-strike-arena.delta.json",
+      "size": 5889,
+      "sha256": "2af34fe09756d400b9e171f39d737c656eaed22a6ba36f0984c1320ae8272e46"
+    },
+    "files": [
+      {
+        "name": "shadow-strike-arena-10.coredelta",
+        "size": 5490,
+        "sha256": "6b70230d61c6c7160e04aedfa643b8516a3f84579c2914a35c2b86acdec0cb7b"
+      },
+      {
+        "name": "shadow-strike-arena-11.coredelta",
+        "size": 159884,
+        "sha256": "e40762f388e360c745b253de34b7f5506adea8ce7ca0256e65b1b11f49c66798"
+      },
+      {
+        "name": "shadow-strike-arena-13.coredelta",
+        "size": 5490,
+        "sha256": "6b70230d61c6c7160e04aedfa643b8516a3f84579c2914a35c2b86acdec0cb7b"
+      },
+      {
+        "name": "shadow-strike-arena-4.coredelta",
+        "size": 3247,
+        "sha256": "254eaa466f29aefcf1e891422b0ad240d98e0dfb2a3f6b8e093775a43e36d66f"
+      }
+    ],
+    "bundle": {
+      "name": "ShadowStrikeArena-0.5.3-to-0.5.4-Linux-Delta.zip",
+      "size": 176258,
+      "sha256": "8471e7ee9fa238702add38873b437caa04262ebc475b0ac78e7f7a3e8a4cdce0"
+    }
+  },
+  "sharedPck": {
+    "sha256": "47c2cd15d60927e7cc726bd025252e50d3506cb7142aced36002ab9eb4f22f0c",
+    "bytes": 7494408
+  },
+  "verification": {
+    "archiveFiles": {
+      "Linux": 14,
+      "Windows": 13
+    },
+    "windowsNativeRun": false,
+    "linuxReleaseBoot": true,
+    "restoredLinuxReleaseBoot": true,
+    "mixedLanProtocol": 5,
+    "hostSetsRules": true,
+    "statesVerified": 934,
+    "balanceTrials": 10032,
+    "unavoidableFourHitChainsAtLeast70Percent": 0
+  }
+}
