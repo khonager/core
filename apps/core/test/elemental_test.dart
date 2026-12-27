@@ -133,6 +133,8 @@ void main() {
       for (final mode in [
         'direct',
         'annotated',
+        'release branch',
+        'other release',
         'wrong ref',
         'nested',
         'wrong tag',
@@ -154,6 +156,10 @@ void main() {
                 response = [
                   {
                     ...row,
+                    if (mode == 'release branch')
+                      'target_commitish': 'release/elemental-0.6.0',
+                    if (mode == 'other release')
+                      'target_commitish': 'release/elemental-0.7.0',
                     if (mode == 'wrong branch') 'target_commitish': 'main',
                     if (mode == 'wrong commit') 'target_commitish': 'a' * 40,
                   },
@@ -183,6 +189,7 @@ void main() {
                     'channel': 'Development',
                     'platform': 'Linux x86_64',
                     'asset': 'Elemental-Crossing-v0.6-Linux.tar.gz',
+                    'deltaDigest': 'sha256:${'1' * 64}',
                     'size': mode == 'wrong size' ? 1 : seed['size'],
                     'digest': mode == 'wrong hash'
                         ? 'sha256:${'b' * 64}'
@@ -206,9 +213,16 @@ void main() {
         final build = LinuxBuild.latest(game, rows, true, Directory('absent'));
         expect(
           build?.sha,
-          ['direct', 'annotated'].contains(mode) ? sha : null,
+          ['direct', 'annotated', 'release branch'].contains(mode) ? sha : null,
           reason: mode,
         );
+        if (mode == 'release branch') {
+          expect(build?.preview?.deltaDigest, 'sha256:${'1' * 64}');
+          expect(
+            LinuxBuild.latest(game, rows, false, Directory('absent')),
+            isNull,
+          );
+        }
         expect(row['target_commitish'], 'distribution/elemental-0.6.0');
         client.client.close();
       }

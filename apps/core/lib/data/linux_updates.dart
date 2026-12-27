@@ -187,6 +187,23 @@ Future<({File patch, LinuxDelta delta})?> linuxUpdate(
       m['patch'] is! Map) {
     return null;
   }
+  // The published 0.30 manifest repeats an older base_readme. For this
+  // immutable pair only, check the notes actually shipped in the 0.29 tar.
+  if (pin ==
+      'sha256:1cf76fe9c63597f9d6f66973233ce990c572d7d14142292cb9fee6fe48ceeb8b') {
+    if (installed['digest'] !=
+            'sha256:d3fef9f2cfa8e7e35b038f818141227fe3840851ee65d22b2079a179255eb438' ||
+        build.digest !=
+            'sha256:f71f2c346e10047c3368eecda73aaf40932162c8647e4222bb1f179b47447ee7') {
+      return null;
+    }
+    m['platforms']['linux']['base_readme'] = {
+      'path': 'ELEMENTAL-LAB.md',
+      'size': 37612,
+      'digest':
+          'sha256:bdafeea5780e10934fb348bac49f92cd3c11ab247e303d21383ea63c66b4e389',
+    };
+  }
   final notes = await fetch('$stem-LAB.md', 1048576, spec: m['readme']);
   final patch = await fetch(
     'Elemental-Crossing-v${label(base)}-to-v${label(version)}.coredelta',

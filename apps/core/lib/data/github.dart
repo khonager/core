@@ -262,7 +262,12 @@ class GitHub {
     if (direct && (compareAvailableVersion('0.5.0', version) ?? 0) < 0) {
       return release;
     }
-    if (!direct && target != distribution) return null;
+    // Both publisher branch conventions use the same tag-pinned manifest.
+    if (!direct &&
+        target != distribution &&
+        target != 'release/elemental-$version') {
+      return null;
+    }
     final name = asset['name'];
 
     final repo = '/repos/${p.repository}';
