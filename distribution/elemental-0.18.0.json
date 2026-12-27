@@ -1,0 +1,17 @@
+{
+  "name": "Element of Survival",
+  "version": "0.18.0",
+  "channel": "Development",
+  "platform": "Linux x86_64",
+  "asset": "Elemental-Crossing-v0.18-Linux.tar.gz",
+  "size": 323729378,
+  "digest": "sha256:0ebd01b80e3466d6979f2fb0a7d5829ca5bef3991533ccf15954b4339b0124d9",
+  "windows": {
+    "platform": "Windows x86_64",
+    "asset": "Elemental-Crossing-v0.18-Windows.zip",
+    "size": 294076652,
+    "digest": "sha256:63b6b3ccf33f7f30f2ef2216d319dce340f8fd3ef81c8df56c7034682f4c8d41",
+    "verification": "Official verified Windows runner, identical Linux-tested resource pack; Windows execution unverified."
+  },
+  "verification": "62 successful packaged headless Linux checks/processes; cold route passed from fresh isolated QA data after a shared-save test started with low health. Optional per-player field guide, existing Warden rank rematches with exact danger/safe masks, adaptive scale model, legacy comfort, survival, world saves and actual two-process LAN state verified. No physical GPU, display FPS, motion comfort, or Windows native execution measurement. LAN protocol v3 requires same version."
+}
