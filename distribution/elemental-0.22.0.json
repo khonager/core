@@ -1,0 +1,17 @@
+{
+  "name": "Element of Survival",
+  "version": "0.22.0",
+  "channel": "Development",
+  "platform": "Linux x86_64",
+  "asset": "Elemental-Crossing-v0.22-Linux.tar.gz",
+  "size": 323832786,
+  "digest": "sha256:ef958e1658c6278b9da6f75b039f7138b7ece428ebe3011b6a2837a7f701201d",
+  "windows": {
+    "platform": "Windows x86_64",
+    "asset": "Elemental-Crossing-v0.22-Windows.zip",
+    "size": 294186426,
+    "digest": "sha256:b15adcac26f73e6bee5f93f2af8ff3be24fc145da99dab207d2bb822d1758c8f",
+    "verification": "Official verified Windows runner, identical Linux-tested resource pack; Windows execution unverified."
+  },
+  "verification": "85 successful exact packaged headless Linux processes (61 local and 24 LAN/discovery). Partner focus smooth zoom and actual occlusion rays, real skinned per-camera silhouette proxies, independent simultaneous split controls, release, pan-only comfort setting; actual LAN held-input zoom and host unaffected. Future 4-slot selection logic only, game is still two players. Deterministic Projector hold from any text size and normal settings pagination centered per seat. No physical GPU, display FPS, actual silhouette visual capture or native Windows execution verification. LAN protocol v5."
+}
