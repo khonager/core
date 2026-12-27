@@ -1,0 +1,24 @@
+{
+  "name": "Element of Survival",
+  "version": "0.35.0",
+  "channel": "Development",
+  "platform": "Linux x86_64",
+  "asset": "Elemental-Crossing-v0.35-Linux.tar.gz",
+  "size": 326964351,
+  "digest": "sha256:08e14d18e5605bc20157e34389caf1739d909b6a38490022bb4bb75fd18b8236",
+  "windows": {
+    "platform": "Windows x86_64",
+    "asset": "Elemental-Crossing-v0.35-Windows.zip",
+    "size": 297313666,
+    "digest": "sha256:bc40b34491d0b107bd342d4602614d152f771cd54cf97c241b867ed845aa0baa",
+    "verification": "Official runner with identical Linux-tested resource pack; Windows execution unverified."
+  },
+  "deltaDigest": "sha256:3f8382830186c9eb5fd666648afc3942cb0ddf154b2a91dab0098684dbd910c5",
+  "delta": {
+    "manifest": "Elemental-Crossing-v0.35.delta.json",
+    "size": 4403,
+    "digest": "sha256:3f8382830186c9eb5fd666648afc3942cb0ddf154b2a91dab0098684dbd910c5",
+    "verification": "Exact 0.34 to 0.35 PCK reconstruction (4,003,679 byte patch), full fallback."
+  },
+  "verification": "126/126 exact packaged local checks passed. Initial LAN/discovery suite 44/46; both failed water-surge fixture processes passed on exact unmodified isolated retry, and corrected external fixture passed against the identical pack. Original fixture had equipped an unfired Heavy vessel, causing invalid snapshots and handshake race, not a runtime change. All eight tree trunk models use aligned shared colliders for all 3,585 trees; physical movement, old-save recovery and near-tree shading checked. Hidden nest accessible on two actual routes. LAN v16 requires matching builds; v5 saves retained. Exact source archive and 176 cache/pack records attested. Physical Deck GPU/FPS, Windows runtime and player feel unverified."
+}
