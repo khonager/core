@@ -1,0 +1,24 @@
+{
+  "name": "Element of Survival",
+  "version": "0.34.0",
+  "channel": "Development",
+  "platform": "Linux x86_64",
+  "asset": "Elemental-Crossing-v0.34-Linux.tar.gz",
+  "size": 326875614,
+  "digest": "sha256:343594dc45473f852424a220eb8655854e3c2f8b26089f4c1161c531a3efecd7",
+  "windows": {
+    "platform": "Windows x86_64",
+    "asset": "Elemental-Crossing-v0.34-Windows.zip",
+    "size": 297224591,
+    "digest": "sha256:c00a2a24abbe3ad82915a7c52c0e657de11c523677acdfce5603148d5672ca2b",
+    "verification": "Official runner with identical Linux-tested resource pack; Windows execution unverified."
+  },
+  "deltaDigest": "sha256:17e7b1e48eec2047228bda8c0040db43f6579aec93069260754e325c0af4a546",
+  "delta": {
+    "manifest": "Elemental-Crossing-v0.34.delta.json",
+    "size": 3732,
+    "digest": "sha256:17e7b1e48eec2047228bda8c0040db43f6579aec93069260754e325c0af4a546",
+    "verification": "Exact 0.33 to 0.34 PCK reconstruction (332,389 byte patch); other external files unchanged, updated LAB notes; full fallback."
+  },
+  "verification": "120/120 exact packaged local checks and 46/46 LAN/discovery checks passed. Four-edge and tangent stair walls, flush supported floors, high-aim stair chaining with explicit rejection reasons, exact preview revalidation, continuous stone faces and independently editable structures; actual second-jump mantle and sprint vault with swept collision and real rig clip. LAN v15 requires matching builds; v5 saves retained. Exact source archive and 168 cache records attested; physical Deck GPU/FPS, Windows runtime and player feel unverified."
+}
