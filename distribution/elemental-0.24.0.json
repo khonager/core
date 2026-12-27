@@ -19,5 +19,6 @@
     "digest": "sha256:f56bf422531cd34ea86892a09df1f9182cba9c77a45387de3e22c622ce6541d3",
     "verification": "Exact 0.23 PCK to 0.24 PCK reconstruction; Core Linux dev.30 supports optional delta with full fallback."
   },
-  "verification": "91 successful exact packaged headless Linux checks (63 local, 28 LAN/discovery; initial link invocation corrected from guest to client before successful retry). Contextual safe Earth reclaim, real guest interaction, preserved surviving stone identity and guest save. No physical GPU, display FPS, actual visuals or native Windows execution verification. LAN protocol v5."
+  "verification": "91 successful exact packaged headless Linux checks (63 local, 28 LAN/discovery; initial link invocation corrected from guest to client before successful retry). Contextual safe Earth reclaim, real guest interaction, preserved surviving stone identity and guest save. No physical GPU, display FPS, actual visuals or native Windows execution verification. LAN protocol v5.",
+  "deltaDigest": "sha256:f56bf422531cd34ea86892a09df1f9182cba9c77a45387de3e22c622ce6541d3"
 }
