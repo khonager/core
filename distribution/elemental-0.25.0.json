@@ -1,0 +1,24 @@
+{
+  "name": "Element of Survival",
+  "version": "0.25.0",
+  "channel": "Development",
+  "platform": "Linux x86_64",
+  "asset": "Elemental-Crossing-v0.25-Linux.tar.gz",
+  "size": 323891561,
+  "digest": "sha256:590aa3c824b5ea1dab6354087366c4679ad174fc1e7b19dd529775b0eebcce59",
+  "windows": {
+    "platform": "Windows x86_64",
+    "asset": "Elemental-Crossing-v0.25-Windows.zip",
+    "size": 300599807,
+    "digest": "sha256:3244d9519e412e67d85a9c232d2cf94f691105b6d1f866f68b32bd330dc05354",
+    "verification": "Official verified Windows runner, identical Linux-tested resource pack; Windows execution unverified."
+  },
+  "deltaDigest": "sha256:ab9b0a8d5456f631d8ef061e64c76ccf9c4ec0f63e1103e8c9079b546e59a2d4",
+  "delta": {
+    "manifest": "Elemental-Crossing-v0.25.delta.json",
+    "size": 3732,
+    "digest": "sha256:ab9b0a8d5456f631d8ef061e64c76ccf9c4ec0f63e1103e8c9079b546e59a2d4",
+    "verification": "Exact 0.24 PCK to 0.25 PCK reconstruction; Core Linux dev.30+ supports optional delta with full fallback."
+  },
+  "verification": "97 successful exact packaged headless Linux checks (67 local, 30 LAN/discovery). Real floor/wall/roof/second-level construction, protected support and rain simulation, legacy save retained and v2 restart, actual LAN keyboard shape cycling and host preview commit. LAN protocol v6, 922-byte sampled state. No physical GPU, display FPS, actual visuals or native Windows execution verification."
+}
