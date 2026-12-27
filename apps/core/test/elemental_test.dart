@@ -60,7 +60,7 @@ void main() {
   }
 
   test(
-    'Elemental accepts only public Development builds and preserves the initial pin',
+    'Element of Survival accepts only public Development builds and preserves the initial pin',
     () {
       final valid = release('0.3.0', '0.3');
       LinuxBuild? choose(Map<String, dynamic> row, {bool dev = true}) =>

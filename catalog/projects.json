@@ -365,9 +365,9 @@
   },
   {
     "id": "elemental",
-    "name": "Elemental",
+    "name": "Element of Survival",
     "category": "Games",
-    "description": "Cross the river together using elemental powers. Early local co-op preview for Linux and Steam Deck.",
+    "description": "Cross the river together using elemental powers. Early EOS co-op preview for Linux and Steam Deck.",
     "repository": "khonager/core",
     "linuxX64": {
       "schema": 1,

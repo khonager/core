@@ -285,6 +285,7 @@ class LinuxStore {
       final target = stage.path.split('/').last;
       final link = Link('${root.path}/.next-$target');
       var created = false;
+      File? renamedShortcut;
       try {
         final files = await extractGame(
           archive: archive,
@@ -329,11 +330,27 @@ class LinuxStore {
           await desktop.create(exclusive: true);
           created = true;
           await desktop.writeAsString(desktopText, flush: true);
-        } else if (_kind(desktop.path) != FileSystemEntityType.file ||
-            await desktop.readAsString() != desktopText) {
-          throw StateError('A different desktop shortcut already exists.');
+        } else {
+          if (_kind(desktop.path) != FileSystemEntityType.file) {
+            throw StateError('A different desktop shortcut already exists.');
+          }
+          final existing = await desktop.readAsString();
+          if (existing != desktopText) {
+            // Only migrate an unmodified shortcut owned by the current receipt.
+            if (previous == null ||
+                existing !=
+                    _desktopText(
+                      (await _receipt(previous))['name'] as String,
+                      root,
+                    )) {
+              throw StateError('A different desktop shortcut already exists.');
+            }
+            renamedShortcut = File('${stage.path}/next.desktop');
+            await renamedShortcut.writeAsString(desktopText, flush: true);
+          }
         }
         if (cancelled()) throw StateError('Installation cancelled.');
+        await renamedShortcut?.rename(desktop.path);
         await link.rename('${root.path}/current');
       } catch (_) {
         if (created) await desktop.delete();

@@ -50,11 +50,12 @@ void main() {
     File? file,
     bool Function()? cancelled,
     String executable = binary,
+    String name = 'Demo Game',
   }) async {
     final download = file ?? await archive();
     await store.install(
       id: id,
-      name: 'Demo Game',
+      name: name,
       executable: executable,
       requiredFiles: [pack],
       archive: download,
@@ -67,6 +68,25 @@ void main() {
       cancelled: cancelled ?? () => false,
     );
   }
+
+  test(
+    'renaming a game keeps the launch path and protects edited shortcuts',
+    () async {
+      await install(name: 'Elemental');
+      final old = await desktop.readAsString();
+      await install(name: 'Element of Survival', version: '2.0');
+      final updated = old.replaceFirst(
+        'Name=Elemental',
+        'Name=Element of Survival',
+      );
+      expect(await desktop.readAsString(), updated);
+      expect(await store.launch(id, binary), 0);
+      await desktop.writeAsString('$updated# custom');
+      await expectLater(install(name: 'Another title'), throwsStateError);
+      expect(await desktop.readAsString(), '$updated# custom');
+      expect((await store.installed(id))!['version'], '2.0');
+    },
+  );
 
   test('install, launch, update and uninstall preserve user data', () async {
     expect(await store.installed(id), isNull);

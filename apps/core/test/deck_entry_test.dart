@@ -151,7 +151,7 @@ void main() {
           await tap(12);
           expect(FocusManager.instance.primaryFocus?.debugLabel, 'Game 3');
           await tap(0);
-          expect(find.text('Elemental'), findsNWidgets(2));
+          expect(find.text('Element of Survival'), findsNWidgets(2));
           expect(find.textContaining('Available 0.4.0'), findsOneWidget);
           expect(find.text('Install'), findsOneWidget);
           expect(find.text('Private games'), findsNothing);
