@@ -52,6 +52,7 @@ void main() {
   Future<void> install({
     String version = '1.0',
     String? digest,
+    String? runnerDigest,
     File? file,
     bool Function()? cancelled,
     String executable = binary,
@@ -62,6 +63,7 @@ void main() {
     final download = file ?? await archive();
     await store.install(
       requireEmpty: empty,
+      runnerDigest: runnerDigest,
       expectedDevelopment: expected,
       id: id,
       name: name,
@@ -77,6 +79,22 @@ void main() {
       cancelled: cancelled ?? () => false,
     );
   }
+
+  test('catalog runner mismatch preserves the verified installation', () async {
+    await install();
+    final before = Link('$root/current').targetSync();
+    final old = desktop.readAsBytesSync();
+    await expectLater(
+      install(version: '2.0', runnerDigest: 'sha256:${'a' * 64}'),
+      throwsFormatException,
+    );
+    expect(Link('$root/current').targetSync(), before);
+    expect(desktop.readAsBytesSync(), old);
+    expect((await store.installed(id))!['version'], '1.0');
+    final hash = await sha256.bind(File('/usr/bin/true').openRead()).single;
+    await install(version: '2.0', runnerDigest: 'sha256:$hash');
+    expect((await store.installed(id))!['version'], '2.0');
+  });
 
   const steamProject = Project(
     id: id,

@@ -295,6 +295,7 @@ class LinuxStore {
     required List<String> requiredFiles,
     required File archive,
     LinuxDelta? delta,
+    String? runnerDigest,
     String? expectedBaseDigest,
     required String digest,
     required int size,
@@ -379,6 +380,9 @@ class LinuxStore {
               );
         if (!files.keys.toSet().containsAll(paths)) {
           throw const FormatException('Incomplete game');
+        }
+        if (runnerDigest != null && files[executable] != runnerDigest) {
+          throw const FormatException('Unrecognized game runner.');
         }
         final binary = _file(stage, 'files/$executable');
         await _validateBinary(binary);

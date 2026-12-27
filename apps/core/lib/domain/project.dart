@@ -118,6 +118,7 @@ class Project {
   }
 
   bool get hasNativePreview =>
+      linuxX64?['catalogDevelopment'] == true ||
       developmentFeed ||
       linuxX64?['nativeTar'] is Map ||
       linuxX64?['nativeZip'] is Map;

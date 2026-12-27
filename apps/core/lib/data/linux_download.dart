@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 
 import '../domain/project.dart';
+import '../domain/game_feed.dart';
 import 'github.dart';
 
 /// The shipped catalog, never downloaded release notes, chooses the entry point.
@@ -15,6 +16,7 @@ class LinuxBuild {
     required this.digest,
     required this.size,
     this.preview,
+    this.runnerDigest,
     this.deltaDigest,
     this.assetId,
     this.publicDownload,
@@ -22,6 +24,23 @@ class LinuxBuild {
     this.local,
   });
 
+  factory LinuxBuild.catalog(GameRecord game) {
+    final archive = game.archive;
+    return LinuxBuild(
+      version: game.version,
+      dev: true,
+      size: archive['size'],
+      digest: archive['digest'],
+      assetId: archive['id'],
+      publicDownload: Uri.parse(archive['browser_download_url']),
+      preview: game.release,
+      sha: game.release.json['target_commitish'],
+      // EOS has its own versioned format. Other titles use core-files-1.
+      deltaDigest: game.eos ? null : game.release.deltaDigest,
+      runnerDigest: game.runnerDigest,
+    );
+  }
+  final String? runnerDigest;
   final String version, digest;
   final bool dev;
   final int size;
@@ -341,7 +360,7 @@ class LinuxDownload {
       'api.github.com',
       '/repos/${project.repository}/releases/assets/${build.assetId!}',
     );
-    // Only EOS and Core set a canonical public URL after release validation.
+    // Only validated public releases set a canonical download URL.
     // Keep credentials off the web request and the allowlisted CDN redirect.
     final direct = build.publicDownload;
     if (direct != null &&

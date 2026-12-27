@@ -106,6 +106,12 @@ nix develop
    choose **Install** or **Update**, then **Play**. Quit from the game to return
    to Core. Steam's Stop command may close both. **Exit Core** returns to Steam.
 
+For **Element of Survival** and **ShadowStrikeArena**, choose **Development**
+and **Refresh** in the game library. Choose **Update** when ready. Routine
+game updates arrive through the [public Linux catalog](docs/game-catalog.md)
+independently of **Update Core**. No Desktop Mode switch is needed for these
+updates. Steam shortcuts and private games keep their existing setup.
+
 Choose **Stable** for Odd Shift 1.6.0 and **Development** for the
 [ShadowStrikeArena 0.5.2 desktop preview](https://github.com/khonager/core/releases/tag/shadow-strike-arena-0.5.2).
 LAN matches work with 0.5.1. Linux uses a verified delta from 0.5.1 when
@@ -137,9 +143,10 @@ Choose **Element of Survival → Development → Install** or **Update**.
 No sign-in or manual transfer is needed. Press Start on each controller to join.
 An original v0.3 archive in Downloads still works offline.
 
-For EOS prereleases, tag the public distribution commit as
+Publishers should [update the public catalog](docs/game-catalog.md) after each
+verified game release. For EOS prereleases, tag the public distribution commit as
 `elemental-X.Y.Z-dev.1`. The release may target that SHA or the matching
-`distribution/elemental-X.Y.Z` branch. Core resolves the exact tag and reads
+`distribution/elemental-X.Y.Z` or `release/elemental-X.Y.Z` branch. The publisher reads
 `distribution/elemental-X.Y.Z.json` at the resulting commit. Follow the
 [0.5.0 manifest](https://github.com/khonager/core/blob/94ad917cd3332637dfb45688c932f2b9ab0e972e/distribution/elemental-0.5.0.json)
 for the name, channel, platform, version, asset, byte size and SHA-256.
@@ -182,7 +189,8 @@ Use receipt versions, the target GitHub tag and a new output directory.
 Development is the default. Use `--channel stable` for a stable release.
 After a successful run, test the result before publishing. Attach the generated
 `<project>.delta.json` and `<project>-<index>.coredelta` files to the same
-release as the full archive. Put the printed `deltaDigest` in the corresponding
+release as the full archive. For public Development games use the
+[catalog publisher](docs/game-catalog.md). For embedded releases put the printed `deltaDigest` in the corresponding
 `linuxX64.distribution`, `publicRevision` or `nativeTar` catalog pin, run
 `python3 scripts/sync_catalog.py`, and ship the reviewed catalog. No pin means
 the game keeps downloading full archives. The test above does not change an

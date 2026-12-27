@@ -1,0 +1,29 @@
+# Public Linux game releases
+
+Core on Linux and Steam Deck checks a [small public feed](https://github.com/khonager/core/blob/catalog/development-v1/games.json) when the library opens and on Refresh. The branch is `catalog/development-v1`. Only the file `games.json` is served. This is separate from the Core Development branch, Android distribution, Windows preview, private repositories and Steam's store or shortcut list.
+
+## Publish an update
+
+First publish a public prerelease in khonager/core. Verify the release, assets, permissions to redistribute them and actual Linux gameplay. Use a fresh version tag pointing to the tested commit. Keep previous tags available. Include the complete Linux archive. Optional patches use the formats in the [Linux release guide](../README.md#optional-file-deltas-for-linux-games).
+
+From `apps/core` with the project's Dart dependencies installed, pass the project ID, semantic version and exact local Linux archive to the helper. These examples verify the initial releases.
+
+```sh
+dart tool/publish_games.dart elemental 0.31.0 /path/to/Elemental-Crossing-v0.31-Linux.tar.gz
+dart tool/publish_games.dart shadow-strike-arena 0.5.2 /path/to/ShadowStrikeArena-0.5.2-Linux-x86_64.tar.gz
+```
+
+The helper checks the public release and tag, validates the proposed JSON with the same parser as Core, verifies the archive and checks the Linux engine hash. For EOS it also reads the tag-pinned distribution JSON. The default is a read-only preview. Review the resulting JSON. Append `--publish` to the same command to commit only the data file via an authorized GitHub CLI session. If a concurrent change conflicts, rerun the preview against the new revision. An already published version is a no-op. The publisher uses the GitHub REST API. The Deck needs no API quota for this feed or the game downloads.
+
+Verify that the [served file](https://raw.githubusercontent.com/khonager/core/refs/heads/catalog/development-v1/games.json) contains the expected revision, then use Refresh in Core and test an upgrade from the previous release. GitHub's CDN may cache the previous response for five minutes. No Core tag or binary build is needed. Publication of the game alone does not edit this file.
+
+## Compatibility
+
+* The channel is `development` and the schema is 1. Increase the revision. Preserve all entries and never replace assets for an existing version. A correction needs a higher version.
+* EOS uses `elemental-X.Y.Z-dev.1`, the established Linux folder and a tag-pinned `distribution/elemental-X.Y.Z.json`. ShadowStrikeArena uses `shadow-strike-arena-X.Y.Z` and its existing Linux bundle. Only Linux assets go into this feed.
+* New public games can use a lowercase ID like `game-example`. Pass a fourth argument such as `"Example Game"` for the initial title. Use the tag `game-example-1.0.0`, archive `game-example-1.0.0-Linux-x86_64.tar.gz` and files `game-example-Linux/game-example.x86_64` and `game-example-Linux/game-example.pck`. Use the same unmodified Linux x86_64 Godot runner as ShadowStrikeArena. Test through the installed client before announcing availability.
+* The app fixes the release repository, archive layouts and runner hashes in code. A new engine, new archive format, new download origin or new platform needs a reviewed client change. The game pack itself is executable content. Publish only reviewed games.
+* Trust comes from HTTPS to the fixed GitHub repository and its write controls. The catalog has no independent digital signature. The cache checksum detects corruption. Release pins, the runner allowlist and the existing installer check downloads and staging. No publisher credentials are shipped.
+* One conditional request serves all supported games. The app uses a five-minute freshness interval and an explicit Refresh can revalidate earlier. A failed check keeps the last valid data or bundled fallback. Existing installs remain playable offline. There is no automatic installation.
+
+Run `flutter test test/game_catalog_test.dart` for discovery, offline and rejection tests. On Linux, `flutter test test/game_catalog_live.dart` exercises the public fighter download and full fallback. To reuse a verified baseline, set `CORE_TEST_FIGHT_LINUX_BASE` to the 0.5.1 Linux tarball. This test needs network access and writes only to a temporary game profile.

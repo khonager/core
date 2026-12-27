@@ -155,6 +155,8 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
       unawaited(loadIcon(item));
       unawaited(item.refresh(force: false));
     }
+    widget.library.gameCatalog?.addListener(addTitles);
+    addTitles();
     final manager = FocusManager.instance;
     manager.addEarlyKeyEventHandler(keyboard);
     gamepad = LinuxGamepad(onKey: pad)..start();
@@ -170,6 +172,30 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
       unawaited(core.start());
       unawaited(syncSteam(quiet: true));
     });
+  }
+
+  // Append titles without replacing active transfers, selection or focus.
+  void addTitles() {
+    final catalog = widget.library.gameCatalog;
+    if (catalog == null || !mounted) return;
+    for (final entry in catalog.current.entries.values) {
+      if (entry.title == null ||
+          games.any((g) => g.project.id == entry.id) ||
+          widget.library.projects.any((p) => p.id == entry.id)) {
+        continue;
+      }
+      final item = LinuxGame(
+        widget.library,
+        entry.newProject,
+        offline: widget.offline,
+        store: widget.store,
+        cache: widget.cache,
+      );
+      choices.add(FocusNode(debugLabel: 'Game ${games.length}'));
+      games.add(item);
+      item.addListener(redraw);
+      unawaited(item.refresh(force: false));
+    }
   }
 
   @override
@@ -190,6 +216,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    widget.library.gameCatalog?.removeListener(addTitles);
     WidgetsBinding.instance.removeObserver(this);
     gamepad.dispose();
     core.removeListener(redraw);
@@ -358,7 +385,10 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     if (account == null || steamSaving || !mounted) return;
     setState(() => steamSaving = true);
     try {
-      final status = await steam.sync(account, widget.projects);
+      final status = await steam.sync(
+        account,
+        games.map((g) => g.project).toList(),
+      );
       if (!quiet || status.startsWith('Added ')) message(status);
     } catch (_) {
       message(SteamLibrary.failed);
@@ -1081,7 +1111,9 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
         const SizedBox(height: 20),
         Text(
           g.notice ??
-              (g.needsAccess
+              (g.cachedCatalog
+                  ? 'Showing the last verified catalog. Installed games work offline.'
+                  : g.needsAccess
                   ? 'Connect GitHub to check private releases. Installed games work offline.'
                   : 'Refresh to check for updates. You choose when to install.'),
           style: textTheme.bodyMedium,

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter/services.dart' show rootBundle;
+import 'data/game_catalog.dart';
 import 'data/github.dart';
 import 'data/library.dart';
 import 'platform/device.dart';
@@ -11,10 +13,25 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   installBuildActivityFallback();
   final preferences = await SharedPreferences.getInstance();
+  final device = Device();
+  final github = GitHub();
+  GameCatalog? catalog;
+  if (device.linux) {
+    try {
+      catalog = GameCatalog(
+        preferences,
+        github.client,
+        await rootBundle.loadString('assets/games-v1.json'),
+      );
+    } catch (_) {
+      // The installed project catalog can still open without the optional feed.
+    }
+  }
   final library = Library(
     preferences: preferences,
-    github: GitHub(),
-    device: Device(),
+    github: github,
+    device: device,
+    gameCatalog: catalog,
   );
   runApp(CoreApp(library: library));
   await library.init();

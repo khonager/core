@@ -55,6 +55,11 @@ class LinuxGame extends ChangeNotifier {
   bool get locked => action != null || external;
   bool get isPrivate => _source.linuxX64!['private'] == true;
   bool get needsAccess => isPrivate && !library.github.connected;
+  bool get cachedCatalog =>
+      dev &&
+      library.gameCatalog?.stale == true &&
+      library.gameCatalog?.current.entries[project.id]?.supports(project) ==
+          true;
   bool get differentChannel => installed != null && installed!['dev'] != dev;
   bool get canInstall {
     if (offer == null) return false;
@@ -100,6 +105,13 @@ class LinuxGame extends ChangeNotifier {
           ? Directory('$home/Downloads')
           : null,
     );
+    final game = library.gameCatalog?.current.entries[project.id];
+    if (dev &&
+        game != null &&
+        game.supports(project) &&
+        !(cachedCatalog && offer?.local != null)) {
+      offer = LinuxBuild.catalog(game);
+    }
     _changed();
   }
 
@@ -160,6 +172,13 @@ class LinuxGame extends ChangeNotifier {
       await refreshLocal();
       if (_disposed) return;
       if (needsAccess) return;
+      final catalog = library.gameCatalog;
+      if (catalog != null &&
+          catalog.current.entries[project.id]?.supports(project) == true) {
+        await catalog.refresh(force: force);
+        if (!_disposed && action == null) _choose();
+        return;
+      }
       final source = library.releaseSource(_source);
       if (isPrivate) await library.ensureAuth();
       final account = source.headers['Authorization'];
@@ -239,7 +258,10 @@ class LinuxGame extends ChangeNotifier {
               .toList(),
           archive: file,
           delta: delta,
-          expectedBaseDigest: build.deltaDigest != null
+          runnerDigest: build.runnerDigest,
+          requireEmpty: build.runnerDigest != null && before == null,
+          expectedBaseDigest:
+              build.runnerDigest != null || build.deltaDigest != null
               ? (before?['digest'] as String?)
               : null,
           expectedDevelopment: expected,

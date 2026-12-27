@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../domain/project.dart';
 import '../domain/game_delivery.dart';
 import '../platform/device.dart';
+import 'game_catalog.dart';
 import 'github.dart';
 import 'github_auth.dart';
 import 'github_device_flow.dart';
@@ -18,11 +19,14 @@ class Library extends ChangeNotifier {
     required this.github,
     required this.device,
     GitHubAuth? auth,
+    this.gameCatalog,
   }) : auth =
            auth ??
            (device.linux
                ? GitHubDeviceFlow(client: github.client)
                : GitHubAuth(client: github.client));
+
+  final GameCatalog? gameCatalog;
 
   // Public games start anonymously and share only the HTTP transport.
   late final publicGitHub = GitHub(client: github.client);
@@ -1047,6 +1051,7 @@ class Library extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _timer?.cancel();
+    gameCatalog?.dispose();
     github.dispose();
     super.dispose();
   }
