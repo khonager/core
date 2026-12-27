@@ -19,6 +19,8 @@ for project in projects:
     ids.add(project['id'])
     assert re.fullmatch(r'[\w.-]+/[\w.-]+', project['repository']), 'Invalid repository'
     assert project['name'] and project['description'], 'Name and description are required'
+    if 'devSingleApkName' in project:
+        assert 'singleApkAbis' in project and re.fullmatch(r'[A-Za-z0-9_.-]+[.]apk', project['devSingleApkName'])
     if 'singleApkAbis' in project:
         abis = project['singleApkAbis']
         assert isinstance(abis, list) and abis and set(abis) <= {'arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86', 'riscv64'}, 'Invalid APK architectures'

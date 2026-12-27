@@ -10,6 +10,7 @@ class Project {
     this.windowsAsset,
     this.linuxX64,
     this.gameDelivery,
+    this.devSingleApkName,
     this.singleApkAbis = const [],
     this.packageId,
     this.devPackageId,
@@ -35,7 +36,19 @@ class Project {
 
   bool get hasNativePreview =>
       linuxX64?['nativeTar'] is Map || linuxX64?['nativeZip'] is Map;
+  final String? devSingleApkName;
   final List<String> singleApkAbis;
+
+  // A verified Development filename is not evidence about other builds.
+  List<String> apkAbisFor(Release release) {
+    if (devSingleApkName != null &&
+        (!release.dev ||
+            release.apks.singleOrNull?['name'] != devSingleApkName)) {
+      return const [];
+    }
+    return singleApkAbis;
+  }
+
   String? get windowsDownload => windowsAsset == null
       ? null
       : '$githubUrl/releases/download/$windowsAsset';
@@ -99,6 +112,7 @@ class Project {
       windowsAsset: j['windowsAsset'] as String?,
       linuxX64: j['linuxX64'] as Map<String, dynamic>?,
       gameDelivery: j['gameDelivery'] as Map<String, dynamic>?,
+      devSingleApkName: j['devSingleApkName'] as String?,
       singleApkAbis: (j['singleApkAbis'] as List?)?.cast<String>() ?? const [],
       packageId: j['packageId'] as String?,
       devPackageId: j['devPackageId'] as String?,

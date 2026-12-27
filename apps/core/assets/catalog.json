@@ -18,7 +18,13 @@
     "website": "https://trans.khonager.de",
     "packageId": "de.khonager.trans",
     "icon": "assets/icons/trans.png",
-    "devPackageId": "de.khonager.trans.unstable"
+    "devPackageId": "de.khonager.trans.unstable",
+    "devSingleApkName": "trans-dev.apk",
+    "singleApkAbis": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "x86_64"
+    ]
   },
   {
     "id": "typesync",
@@ -28,7 +34,13 @@
     "repository": "khonager/TypeSync",
     "website": "https://typesync.khonager.de",
     "packageId": "de.khonager.typesync",
-    "icon": "assets/icons/typesync.png"
+    "icon": "assets/icons/typesync.png",
+    "devSingleApkName": "TypeSync-dev-android.apk",
+    "singleApkAbis": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "x86_64"
+    ]
   },
   {
     "id": "trace",
@@ -37,7 +49,13 @@
     "description": "A private, local-first home for Matrix conversations.",
     "repository": "khonager/Trace",
     "packageId": "chat.trace.client",
-    "icon": "assets/icons/trace.png"
+    "icon": "assets/icons/trace.png",
+    "devSingleApkName": "Trace-unstable-android.apk",
+    "singleApkAbis": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "x86_64"
+    ]
   },
   {
     "id": "majika",
@@ -46,7 +64,13 @@
     "description": "Explore your taste. Find your next favorite.",
     "repository": "khonager/Majika",
     "packageId": "de.khonager.majika",
-    "icon": "assets/icons/majika.png"
+    "icon": "assets/icons/majika.png",
+    "devSingleApkName": "Majika-unstable-android.apk",
+    "singleApkAbis": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "x86_64"
+    ]
   },
   {
     "id": "dreamcord",

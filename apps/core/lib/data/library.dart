@@ -562,7 +562,7 @@ class Library extends ChangeNotifier {
         ? release.matchingApks(
             _supportedAbis,
             allowUnknown: project?.gameDelivery?['androidPreview'] == null,
-            singleApkAbis: project?.singleApkAbis ?? const [],
+            singleApkAbis: project?.apkAbisFor(release) ?? const [],
           )
         : release.apks;
   }
@@ -579,7 +579,7 @@ class Library extends ChangeNotifier {
             supportsAndroidVersion(p) &&
             _approvedApk(p, r) &&
             r
-                .matchingApks(_supportedAbis, singleApkAbis: p.singleApkAbis)
+                .matchingApks(_supportedAbis, singleApkAbis: p.apkAbisFor(r))
                 .isNotEmpty,
       );
 
@@ -635,7 +635,6 @@ class Library extends ChangeNotifier {
     changed();
     if (enabled) {
       await refreshProject(p, automatic: true);
-      await _prepareUpdates(p);
     }
   }
 
@@ -644,10 +643,11 @@ class Library extends ChangeNotifier {
       if (_disposed) return;
       if (autoUpdateEnabled(p, false) || autoUpdateEnabled(p, true)) {
         await refreshProject(p, automatic: true);
-        await _prepareUpdates(p);
       }
     }
   }
+
+  final _preparing = <String>{};
 
   Future<void> _prepareUpdates(Project p) async {
     if (!device.android || _disposed) return;
@@ -681,8 +681,14 @@ class Library extends ChangeNotifier {
         changed();
         continue;
       }
+      if (!_preparing.add(key)) continue;
       try {
         final url = await apkDownloadUrl(asset);
+        if (_disposed ||
+            !autoUpdateEnabled(p, dev) ||
+            downloads[key]?['phase'] != 'none') {
+          continue;
+        }
         await device.download(
           key,
           asset['name'] as String,
@@ -699,6 +705,8 @@ class Library extends ChangeNotifier {
             ? e.message ?? 'Could not download this update.'
             : _message(e);
         changed();
+      } finally {
+        _preparing.remove(key);
       }
     }
   }

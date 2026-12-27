@@ -6,6 +6,8 @@ import 'package:core_app/data/github_auth.dart';
 import 'package:core_app/data/library.dart';
 import 'package:core_app/domain/project.dart';
 import 'package:core_app/platform/device.dart';
+import 'package:core_app/ui/details_screen.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -47,6 +49,36 @@ class UpdateDevice extends TestDevice {
   @override
   Future<void> install(String id) async {
     installsStarted.add(id);
+  }
+}
+
+class TraceDevice extends UpdateDevice {
+  String phase = 'none';
+  String version = '0.1.0-dev.47';
+  List<String> abis = ['arm64-v8a'];
+  @override
+  Future<List<String>> supportedAbis() async => abis;
+  @override
+  Future<int?> androidApi() async => 34;
+  @override
+  Future<Map<String, dynamic>> status(String id, String? packageId) async => {
+    'phase': id == 'trace.dev' && downloadsStarted.isNotEmpty ? phase : 'none',
+    if (packageId == 'chat.trace.client') 'version': version,
+  };
+  @override
+  Future<void> download(
+    String id,
+    String name,
+    String url,
+    String? packageId, {
+    String? releaseTag,
+    Map<String, dynamic>? asset,
+  }) async {
+    expect(packageId, 'chat.trace.client');
+    expect(name, 'Trace-unstable-android.apk');
+    expect(url, contains('core_asset=949241927'));
+    phase = 'downloading';
+    downloadsStarted.add((id, releaseTag));
   }
 }
 
@@ -564,6 +596,107 @@ void main() {
         hasLength(7),
       );
       expect(lib.commitsHasMore[lib.commitKey(project, false)], false);
+    },
+  );
+
+  testWidgets(
+    'Trace opted-in startup and refresh share one verified Development update',
+    (tester) async {
+      const url = 'https://github.com/khonager/Trace/releases';
+      final assets = [
+        {
+          'id': 949241927,
+          'name': 'Trace-unstable-android.apk',
+          'size': 116916728,
+          'browser_download_url':
+              '$url/download/dev-latest/Trace-unstable-android.apk',
+        },
+      ];
+      final row = {
+        'tag_name': 'dev-latest',
+        'prerelease': true,
+        'draft': false,
+        'published_at': '2026-12-26T23:42:00Z',
+        'html_url': '$url/tag/dev-latest',
+        'body': 'Version: `0.1.0-dev.55`',
+        'assets': assets,
+      };
+      SharedPreferences.setMockInitialValues({
+        'autoUpdate.trace.dev': true,
+        'release.development.trace': true,
+        'cache.v1.trace': jsonEncode({
+          'releases': [row],
+          'checked': '2026-12-26T23:42:00Z',
+        }),
+        'refresh.attempt.v1.trace': DateTime.now().millisecondsSinceEpoch,
+      });
+      final device = TraceDevice();
+      final lib = Library(
+        preferences: await SharedPreferences.getInstance(),
+        device: device,
+        github: GitHub(
+          client: MockClient(
+            (request) async => request.url.path.endsWith('/releases/latest')
+                ? http.Response('{}', 404)
+                : http.Response(
+                    jsonEncode(
+                      request.url.path.endsWith('/releases')
+                          ? [row]
+                          : {'workflow_runs': []},
+                    ),
+                    200,
+                  ),
+          ),
+        ),
+      );
+      addTearDown(lib.dispose);
+      await tester.runAsync(() async {
+        await lib.init();
+        await Future<void>.delayed(Duration.zero);
+      });
+      await tester.pumpAndSettle();
+      final p = lib.projects.singleWhere((p) => p.id == 'trace');
+      expect(lib.prefersDevelopment(p), isTrue);
+      expect(device.downloadsStarted, [('trace.dev', 'dev-latest')]);
+      await lib.refreshProject(p, force: true);
+      expect(device.downloadsStarted, hasLength(1));
+      expect(device.installsStarted, isEmpty);
+      device.phase = 'ready';
+      await lib.pollDevice();
+      await lib.pollDevice();
+      expect(device.installsStarted, ['trace.dev']);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: DetailsScreen(project: p, library: lib),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Latest 0.1.0-dev.55'), findsOneWidget);
+      expect(find.textContaining('No matching release'), findsNothing);
+      expect(find.text('Device compatibility unknown'), findsNothing);
+      expect(find.text('Latest development release'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      device.phase = 'none';
+      device.version = '0.1.0-dev.56';
+      await lib.pollDevice();
+      await lib.refreshProject(p, force: true);
+      expect(device.downloadsStarted, hasLength(1));
+      device.version = '0.1.0-dev.47';
+      await lib.pollDevice();
+      assets.single['name'] = 'unverified.apk';
+      await lib.refreshProject(p, force: true);
+      expect(lib.states[p.id]!.releaseError, isNull);
+      expect(lib.compatibleReleases(p, true), isEmpty);
+      expect(
+        lib.downloadApks(lib.states[p.id]!.releases.first, project: p),
+        hasLength(1),
+      );
+      assets.single['name'] = 'Trace-unstable-android.apk';
+      device.abis[0] = 'x86';
+      await lib.refreshProject(p, force: true);
+      expect(lib.compatibleReleases(p, true), isEmpty);
+      expect(device.downloadsStarted, hasLength(1));
+      expect(device.installsStarted, hasLength(1));
     },
   );
 
