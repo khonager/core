@@ -1,0 +1,17 @@
+{
+  "name": "Element of Survival",
+  "version": "0.19.0",
+  "channel": "Development",
+  "platform": "Linux x86_64",
+  "asset": "Elemental-Crossing-v0.19-Linux.tar.gz",
+  "size": 323754698,
+  "digest": "sha256:336e7bd6269c64f76c4e43b51d8fefc52bc00ed304e95a13c6410258c0a8f94a",
+  "windows": {
+    "platform": "Windows x86_64",
+    "asset": "Elemental-Crossing-v0.19-Windows.zip",
+    "size": 294103186,
+    "digest": "sha256:d4e549518994cb4ecf6997184ee77189eb243856eeeeb3f65ec518fb2b709af8",
+    "verification": "Official verified Windows runner, identical Linux-tested resource pack; Windows execution unverified."
+  },
+  "verification": "71 successful exact packaged headless Linux checks/processes (54 local/script and 17 separate LAN processes). Cooperative Fire warm/dry, real occlusion, field camp preview/cancel/blocked placement, one branch and reusable kit, actual warmth, pack and save restoration, remote preview and state, existing traversal, waterwheel, Warden ranks, HUD and cold-route regressions. No physical GPU, display FPS, motion comfort, or Windows native execution measurement. LAN protocol v4 requires matching versions."
+}
