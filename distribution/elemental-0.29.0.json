@@ -1,0 +1,24 @@
+{
+  "name": "Element of Survival",
+  "version": "0.29.0",
+  "channel": "Development",
+  "platform": "Linux x86_64",
+  "asset": "Elemental-Crossing-v0.29-Linux.tar.gz",
+  "size": 323947114,
+  "digest": "sha256:d3fef9f2cfa8e7e35b038f818141227fe3840851ee65d22b2079a179255eb438",
+  "windows": {
+    "platform": "Windows x86_64",
+    "asset": "Elemental-Crossing-v0.29-Windows.zip",
+    "size": 294295219,
+    "digest": "sha256:ffe54f63310a4a6768504e8bc845af3e31b632b665c935f975540489bced1f9b",
+    "verification": "Official runner with identical Linux-tested resource pack; Windows execution unverified."
+  },
+  "deltaDigest": "sha256:85576e07e125eec5a01cd147e1a30a237bde177d74f51c1bf90904edeb8e281a",
+  "delta": {
+    "manifest": "Elemental-Crossing-v0.29.delta.json",
+    "size": 3732,
+    "digest": "sha256:85576e07e125eec5a01cd147e1a30a237bde177d74f51c1bf90904edeb8e281a",
+    "verification": "Exact 0.28 to 0.29 PCK reconstruction; optional Core delta with full fallback."
+  },
+  "verification": "115 exact packaged headless Linux checks (79 local, 36 LAN/discovery). Actual basic player walks up ten physical steps to 3m upper landing; exact stair ghost and commit, cardinal orientation, safe reclaim, world v4 migration preserves v3 discoveries, restart, real guest keyboard cycling. 922-byte sampled state. Previous gameplay and hidden find checks passed. LAN v10 requires matching clients. Actual physical GPU, FPS and Windows runtime unverified."
+}
