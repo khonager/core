@@ -257,6 +257,8 @@ void main() {
             await Future<void>.delayed(const Duration(milliseconds: 50));
           }
           expect(await games.installed(item), source == null ? null : '1.5.0');
+          expect(sender.pending?.offer.item, item);
+          sender.dismissPending();
         }
         expect(await request(op), Receipt.queued);
         while (games.busy) {
@@ -264,6 +266,21 @@ void main() {
         }
         final v = item == Item.odd ? '1.6.0' : '0.5.2';
         expect(await games.installed(item), v, reason: games.status);
+        expect(sender.pending?.offer.item, item);
+        final statusPort = Completer<int>();
+        final statusServer = Link(
+          receiver,
+          loopback: true,
+        ).receive(ip, target, statusPort.complete);
+        expect(
+          await Link(
+            sender,
+            loopback: true,
+          ).checkPending(ip, await statusPort.future),
+          v,
+        );
+        await statusServer;
+        expect(sender.pending, isNull);
         final title = windowsTitles[item]!;
         final dir = '$path/$title-$v/$title-Windows';
         if (Platform.isWindows) {
