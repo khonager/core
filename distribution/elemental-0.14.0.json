@@ -1,0 +1,10 @@
+{
+  "name": "Element of Survival",
+  "version": "0.14.0",
+  "channel": "Development",
+  "platform": "Linux x86_64",
+  "asset": "Elemental-Crossing-v0.14-Linux.tar.gz",
+  "size": 302116844,
+  "digest": "sha256:0945f1bcbc5bad84dd2f2d99aa07dde5337dddd6e1cf11593c3828a78b10fa22",
+  "verification": "30 exact packaged headless checks passed, including actual river surfing 17.68m /110 frames, fire rise 3.79m without Air, five solid Earth steps, complementary-role shared camp route, animated wind/glide/surf and stream collision activation 42m ahead at 20m/s. Accelerated fall teardown warning cleared by normal-time rerun. Actual Deck graphics, animation feel, FPS unverified."
+}
