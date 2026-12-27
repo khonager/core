@@ -1,0 +1,24 @@
+{
+  "name": "Element of Survival",
+  "version": "0.27.0",
+  "channel": "Development",
+  "platform": "Linux x86_64",
+  "asset": "Elemental-Crossing-v0.27-Linux.tar.gz",
+  "size": 323907863,
+  "digest": "sha256:275dc04e285181de4411db026479eb982a54986c22ede9e0edb6dad4d9a07d5b",
+  "windows": {
+    "platform": "Windows x86_64",
+    "asset": "Elemental-Crossing-v0.27-Windows.zip",
+    "size": 294257850,
+    "digest": "sha256:71acdff7eb404e2948c72e0bb57ddd02409c44a4fe86f75f18eb11744d12044c",
+    "verification": "Official runner and identical Linux-tested resource pack; Windows execution unverified."
+  },
+  "deltaDigest": "sha256:0e93537d3730cc506b230674bc7e50379cfa89c4fcab95064783053116dfdb79",
+  "delta": {
+    "manifest": "Elemental-Crossing-v0.27.delta.json",
+    "size": 3732,
+    "digest": "sha256:0e93537d3730cc506b230674bc7e50379cfa89c4fcab95064783053116dfdb79",
+    "verification": "Exact 0.26 PCK to 0.27 PCK reconstruction; optional Core delta with full fallback."
+  },
+  "verification": "105 exact packaged headless Linux checks (73 local, 32 LAN/discovery). Walk-through doorframe, physical posts and lintel, real capsule passage, roof support, v3 save restart and retained v2 migration, real guest keyboard cycling and preview with 922-byte sampled state. Previous foundations and v1 migrations passed; LAN v8, both clients update. Physical GPU, device FPS, actual visuals, Windows runtime unverified."
+}
