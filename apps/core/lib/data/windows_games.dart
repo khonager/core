@@ -21,6 +21,202 @@ const _titles = {
   Item.currents: 'Riverfold',
   Item.tipstroke: 'TipStroke',
 };
+const _tipLatest = '0.1.3-dev.220572505';
+const _tipNewFiles = {
+  "data/app.so":
+      "18cc60c77a0492a0501da47852cd5ffe6e085977b833d4cfa2a6404faf37b790",
+  "data/icudtl.dat":
+      "325a86063d26334c2eabe1743cea073b612540fbf3d8fc2ef0b5708e3763a8c7",
+  "data/flutter_assets/AssetManifest.bin":
+      "d377ea53049688e97f2c9a3555fb22cacc260fe9a41eb5ddbc0c84f1d46d4951",
+  "data/flutter_assets/FontManifest.json":
+      "fa3f0815dbb306460e0e30ad7ef1c6e3fcdc7325d8b6cbb6c25e3003979acb4a",
+  "data/flutter_assets/NativeAssetsManifest.json":
+      "9548a31e4a048135c1d94f919328bfb62ae2c7bb3cab96557c7941daa97776cb",
+  "data/flutter_assets/NOTICES.Z":
+      "a0078644de1884da98eb706dfadb6576da4e1ffcf7b86a002bc52a5f5fa89b36",
+  "data/flutter_assets/assets/privacy.txt":
+      "0caa987e81e31d0c7a161e728876de96fa45e2353443252dec8e03c31c0e0b3f",
+  "data/flutter_assets/assets/brushes/android_presets.json":
+      "d0b75baacfa5d7dd16373fc3b458788f080775ead00f84c33221d09bc81b5c7a",
+  "data/flutter_assets/assets/brushes/Experimental.tipbrushpack":
+      "b6e7324c34b4b0ecdc2e1c6d64ee461505b7d689908c7c95d24eb97c5b5a1dea",
+  "data/flutter_assets/assets/brushes/new_tip_templates.json":
+      "157f34b47f1765f1950487cd429c7c317ba34d5dc5317b4543a546b967bb691d",
+  "data/flutter_assets/assets/fonts/BebasNeue-OFL.txt":
+      "cf4d21be658aa65e34932bacdd53495774a79619befe9ba91e4e8f239b0e0098",
+  "data/flutter_assets/assets/fonts/BebasNeue.ttf":
+      "08e4623805102d819f58601e46e345648846075e363b2ceb23313c2d1c83ec73",
+  "data/flutter_assets/assets/fonts/Caveat-OFL.txt":
+      "b586491304b9bde2b1f6cc96f8110ad9d4e559595121ff58e31c976c4143f3bc",
+  "data/flutter_assets/assets/fonts/Caveat.ttf":
+      "0bdb6b660482d31531b3945849fba5916b3ef8695da7024a9e6b9ee3c4157988",
+  "data/flutter_assets/assets/fonts/Fraunces-OFL.txt":
+      "aac513234f5855d252ec32518088849df76383175527794630e37e74fb53a72c",
+  "data/flutter_assets/assets/fonts/Fraunces.ttf":
+      "177ff6c0f14e5550a3c624247cd1189611d4eb65d000b14944c63d967958abbb",
+  "data/flutter_assets/assets/fonts/LayerNumerals-OFL.txt":
+      "aed8e1eeb0733ac9eb2ba271d4c99d6b059224771fe069ffce35a80b493e2638",
+  "data/flutter_assets/assets/fonts/LayerNumerals.otf":
+      "1e52f2e74de0c1cbfc77db8d0040b7bceb2c6b66b88f889428e016dc3f46a737",
+  "data/flutter_assets/assets/fonts/Nunito-OFL.txt":
+      "87e0b5393262ed4b7c1baa0c14f4ced89da7dc8144058bab34b7d28b53a2f0eb",
+  "data/flutter_assets/assets/fonts/Nunito.ttf":
+      "bb55a5ca5c2042335b3991af27c4d0705d0ef41cac6164ac737fd8f2a1e85207",
+  "data/flutter_assets/assets/fonts/SpaceMono-OFL.txt":
+      "1858a9ce1f3eedbacc71623841e1e6ab4703a225b2f13e6c846a319104e59588",
+  "data/flutter_assets/assets/fonts/SpaceMono.ttf":
+      "95837e182baeeada83368f7748db28357f0a1b75c6b84ff7065b5edf933c8e18",
+  "data/flutter_assets/assets/icons/catalog.json":
+      "0643ce6ae9240fd25180a63b47419417dc6c83c7ac97ec7bb5f130c6fe371f0e",
+  "data/flutter_assets/assets/icons/light-pen.png":
+      "e1d7da9ba0f3b3da8bcdd094f9b4c3ff78234ef229743028fe20037f9429fa66",
+  "data/flutter_assets/assets/icons/twin-pages.png":
+      "7cde88e4da75163415b8b83e711314e9d7cd11dc395199fce48837e1da2794f1",
+  "data/flutter_assets/assets/samples/beacon.svg":
+      "1bc55302669812daeacd13fae4db14a59e03cac47fc8e0bd62330b2fdee134f4",
+  "data/flutter_assets/assets/samples/chart.tipstroke":
+      "3ec1be6238f632b824ae436c4286cb8408eb622af2882bc1443dec4fc09b9069",
+  "data/flutter_assets/assets/samples/garden.tipstroke":
+      "d9a02b007cacb64948e0673e2585bf5dc3a86970d2475ae495572b780a4971a7",
+  "data/flutter_assets/assets/samples/lake.tipstroke":
+      "ea23687ade4a1fc41293ab461e2f84c74e76e47f58ca3c0411c95e92919c346f",
+  "data/flutter_assets/assets/samples/moon.tipstroke":
+      "cde247206f7eff192eb5ad95fd0600991f47193fa8a1abcfa98debae0e790bd8",
+  "data/flutter_assets/assets/samples/orbit.tipstroke":
+      "11bb5305fd9fcc72bb66b48dae44e3a94b92467973f4f2d8017a5bee15259edc",
+  "data/flutter_assets/assets/samples/tide.tipstroke":
+      "e7b7f9177c53adeb6309942714069c3992f560aaac83571fdae4d1527fbdc1da",
+  "data/flutter_assets/assets/samples/wisp.tipstroke":
+      "81983b7ec7c314c6b11886e5001962ac700e079e5c5bcd003169fbe0ebacc12e",
+  "data/flutter_assets/assets/samples/covers/beacon.png":
+      "24f6dc6ec0017f31c1e890a310a23ae87ff9f96acd6e4e657a7b63c08715974e",
+  "data/flutter_assets/assets/samples/covers/chart.png":
+      "0a4380385ee8be9adaf48555d4397186d96e5eff7204b0d19b725af800f5b0c0",
+  "data/flutter_assets/assets/samples/covers/garden.png":
+      "5af9c173ab3e5e17017b6905ee52e9b23f7ea028a492e1c8e2f7553e94612134",
+  "data/flutter_assets/assets/samples/covers/lake.png":
+      "ef55ad02932ffe332d331f95ed891bbca2e5d40a1d2755bebabe2ee1a50ff718",
+  "data/flutter_assets/assets/samples/covers/moon.png":
+      "cf0b932ff06dab8d6b39d1602ec8c56dbb60091e8becb52ebdbe47809e38f20b",
+  "data/flutter_assets/assets/samples/covers/orbit.png":
+      "71842c109586c18630fcbc8e1afa6553ce5c276270a7f4db3ee0532ff2b7b19e",
+  "data/flutter_assets/assets/samples/covers/tide.png":
+      "bbc38210cc72524672f53ac5eb1388f9d1f211f79f677165a7e764921e57e29d",
+  "data/flutter_assets/assets/samples/covers/wisp.png":
+      "85e17acc8b62a8b4ffca39c62a237c3532418dc381223da48af4f242feb58948",
+  "data/flutter_assets/fonts/MaterialIcons-Regular.otf":
+      "3c4f4a7c2441e34228a1bdacba8ffcc5ec04066fc2cf20c7cef714f556e4fb73",
+  "data/flutter_assets/packages/record_web/assets/js/record.fixwebmduration.js":
+      "c345ad5d2fffb357ada647b9b690693452a2001bc5912f1e9066876ce016399b",
+  "data/flutter_assets/packages/record_web/assets/js/record.worklet.js":
+      "ba7e0f4c841480ee78c0b54e7eadd44455b916fefdb07410ee46159d82dcc08e",
+  "data/flutter_assets/shaders/ink_sparkle.frag":
+      "21975d71de6c4a6ef89eee193565b8d5583136ba5810565dbea3b4556fd70274",
+  "data/flutter_assets/shaders/soft_lab.frag":
+      "df6941e360c39e7fb985b892178c83c4afc74d28284ea96283de61d0aab817ff",
+  "data/flutter_assets/shaders/stretch_effect.frag":
+      "bc7599dbbbaab310efe41520574138d21fb18a88c8fe4495ed79315309336f6f",
+  "licenses/ffmpeg_kit_flutter_new_min/NOTICE.txt":
+      "560945552d53e82744540d883792c660cd0210d83d7f6550b2c084abd2bc76ca",
+  "licenses/ffmpeg_kit_flutter_new_min/FFmpeg/COPYING.LGPLv2.1":
+      "246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30",
+  "licenses/ffmpeg_kit_flutter_new_min/FFmpeg/LICENSE.md":
+      "e6dc72d5665a1ebd6dcc841de59278dad4ca77ecc47b03f1064a55c3e9ea8bb8",
+  "licenses/ffmpeg_kit_flutter_new_min/ffmpeg-kit/FFTOOLS-CHANGES.txt":
+      "c9f1b106786e02767bc411e63d6a8372da887a35b04d9f2776ee5e56947ec592",
+  "licenses/ffmpeg_kit_flutter_new_min/ffmpeg-kit/LICENSE":
+      "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768",
+  "licenses/ffmpeg_kit_flutter_new_min/third-party/mingw-w64-ucrt-x86_64-bzip2/LICENSE":
+      "c6dbbf828498be844a89eaa3b84adbab3199e342eb5cb2ed2f0d4ba7ec0f38a3",
+  "licenses/ffmpeg_kit_flutter_new_min/third-party/mingw-w64-ucrt-x86_64-libgcc/COPYING.RUNTIME":
+      "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74",
+  "licenses/ffmpeg_kit_flutter_new_min/third-party/mingw-w64-ucrt-x86_64-libgcc/COPYING3":
+      "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+  "licenses/ffmpeg_kit_flutter_new_min/third-party/mingw-w64-ucrt-x86_64-libiconv/COPYING":
+      "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+  "licenses/ffmpeg_kit_flutter_new_min/third-party/mingw-w64-ucrt-x86_64-libiconv/COPYING.LIB":
+      "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+  "licenses/ffmpeg_kit_flutter_new_min/third-party/mingw-w64-ucrt-x86_64-libiconv/README":
+      "ff0400ffb0c3dace1a64012f4125f292a3fef58c5b8486c7f9ba0c01a0637f3c",
+  "licenses/ffmpeg_kit_flutter_new_min/third-party/mingw-w64-ucrt-x86_64-libiconv/libcharset/COPYING.LIB":
+      "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+  "licenses/ffmpeg_kit_flutter_new_min/third-party/mingw-w64-ucrt-x86_64-libstdc++/COPYING.RUNTIME":
+      "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74",
+  "licenses/ffmpeg_kit_flutter_new_min/third-party/mingw-w64-ucrt-x86_64-libstdc++/COPYING3":
+      "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+  "licenses/ffmpeg_kit_flutter_new_min/third-party/mingw-w64-ucrt-x86_64-libva/COPYING":
+      "c86a782ee845b52472dae9b9d79fb915d333628ac0efe49cdce63644814931de",
+  "licenses/ffmpeg_kit_flutter_new_min/third-party/mingw-w64-ucrt-x86_64-libwinpthread/COPYING":
+      "63263614cdd29f2f93cba85e992f041b31f9fc7b4033692f31269489a8a1b177",
+  "licenses/ffmpeg_kit_flutter_new_min/third-party/mingw-w64-ucrt-x86_64-xz/COPYING":
+      "616a3ad264ce29b8f1cb97e53037b139d406899ca8d1f799651e17bfa09830b8",
+  "licenses/ffmpeg_kit_flutter_new_min/third-party/mingw-w64-ucrt-x86_64-xz/COPYING.0BSD":
+      "0b01625d853911cd0e2e088dcfb743261034a091bb379246cb25a14cc4c74bf1",
+  "licenses/ffmpeg_kit_flutter_new_min/third-party/mingw-w64-ucrt-x86_64-xz/COPYING.GPLv2":
+      "edaef632cbb643e4e7a221717a6c441a4c1a7c918e6e4d56debc3d8739b233f6",
+  "licenses/ffmpeg_kit_flutter_new_min/third-party/mingw-w64-ucrt-x86_64-xz/COPYING.GPLv3":
+      "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+  "licenses/ffmpeg_kit_flutter_new_min/third-party/mingw-w64-ucrt-x86_64-xz/COPYING.LGPLv2.1":
+      "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+  "licenses/ffmpeg_kit_flutter_new_min/third-party/mingw-w64-ucrt-x86_64-zlib/LICENSE":
+      "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2",
+  "avcodec-63.dll":
+      "21ea0629ca1009d588f47fd5a8a0df7ff69d337044f5cf3c479340ad22840549",
+  "avdevice-63.dll":
+      "98167f1a55ce1765a8beff48437ddd38ed872d7eefc2a905d08410bcbd969fd4",
+  "avfilter-12.dll":
+      "315bf771ceabe981bfea0bf3a349fad85ec4d15b70bff744e9fbbad77c4c79dc",
+  "avformat-63.dll":
+      "6fb072b6c51a2d530d8351fc45493d63d5c801e552eba477a4f3176b062d311a",
+  "avutil-61.dll":
+      "aa8977cd4236fadb7bb8762cf48d5dbf517ae465799f7270523df2c2675f211b",
+  "dartjni.dll":
+      "4fd44e556e812acec370c4c7c037d2107ca34d91dbe192b0b17fc104ae878f11",
+  "ffmpeg_kit_flutter_new_min_plugin.dll":
+      "3d41ae108c4fc8bfa6bc1485037b8373af6197cd94e62c2c941f907cb94a9be7",
+  "flutter_windows.dll":
+      "81d227453d4e34da29e399c62d615091ffc712e54fb2ec20010c1c95487e90b6",
+  "libbz2-1.dll":
+      "1790bf6473c9d48db14c1f0ee8124142327556d281299ea2a72ee361118ee01a",
+  "libffmpegkit.dll":
+      "3d81013c23c4b9a331d74dac8c3d0b824a67836d689a7cf5e269e2883bf3afb8",
+  "libgcc_s_seh-1.dll":
+      "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+  "libiconv-2.dll":
+      "9824e9f78e76ad513e5ba0d697c60de2fb24a21c20922bc2f918c86998a08cab",
+  "liblzma-5.dll":
+      "90c5bf14d5d4effd1539807758553e0cf6cb843ef496f067dba05a216fc9980d",
+  "libstdc++-6.dll":
+      "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+  "libva_win32.dll":
+      "2721e9c28099699b6d723d3d56671ca46db21a5bdb9e2c41df516da17d6539b7",
+  "libva.dll":
+      "20591e45edfcbf7f4b5735f9096b19be9796b0f61d1ab041f39d2732357593ae",
+  "libwinpthread-1.dll":
+      "cba6809f1130894dc33f7b18e5952adb056fa0360dd9b304422917fc345319ab",
+  "libz-1.dll":
+      "934103c50623302548a1cf66fbc22f0029e4eb4556343252a505e2fc005e835f",
+  "record_windows_plugin.dll":
+      "7a69376de8604d5db8040ccc0f5ec945fd183aed8b1002d59fe32c6e468ec976",
+  "share_plus_plugin.dll":
+      "530318336b6ac255450739957aee3136670710b30b0ea82077d61648699c3f8c",
+  "swresample-7.dll":
+      "0aafc828bd551e941207c1f4c036ffb40d9eb02202ce5faaaebd77e94b2821da",
+  "swscale-10.dll":
+      "56ba459b0f807d5caf69bec345048e3deb1732aaac00f1c72c1d30e2979ca501",
+  "TipStroke-build.json":
+      "7ecf1fc637d6055a7e69f7ded8ef4d60d727693d26c5fc8c8239c7484bccc71c",
+  "tipstroke.exe":
+      "47b843e1c6eee170890b9e75af7afc04265844aed32624fd2e678b76f2afc3a3",
+  "url_launcher_windows_plugin.dll":
+      "de38693ab5dff1c74b87b43c03fa2fc4af6b788f5a6e70cafdade7b56d7f6e30",
+};
+Map<String, String> _tipInventory(String version) => switch (version) {
+  _tipLatest => _tipNewFiles,
+  '0.1.2-preview.1' => _tipFiles,
+  _ => throw StateError('Unknown TipStroke release'),
+};
 const _tipFiles = {
   "data/app.so":
       "ae059ea40b540afed9e9c6d2deb3765e9f76bec8e4ffb9c80a81e4557b2490e6",
@@ -70,6 +266,10 @@ const _builds = {
   },
 
   Item.tipstroke: {
+    _tipLatest: (
+      'db371cf1fa03aac62f202d32a5d8965ec2743446d21891a709bec7b9911b0378',
+      '',
+    ),
     '0.1.2-preview.1': (
       '862f8367e8d7803fe54fe3df825b53acbf7cbe89b3290899b1865149d2d19d53',
       '',
@@ -187,14 +387,14 @@ class WindowsGames extends ChangeNotifier {
     if (item == Item.tipstroke) {
       if (p.repository != 'khonager/TipStroke' ||
           p.windowsAsset !=
-              'windows-v0.1.2-preview.1/TipStroke-Windows-x64.zip') {
+              'windows-v0.1.3-dev.220572505/TipStroke-Windows-x64.zip') {
         return null;
       }
       return LinuxBuild(
         version: version,
         dev: dev,
-        size: 15139078,
-        assetId: 876481859,
+        size: 30689809,
+        assetId: 954868876,
         digest: digest,
         publicDownload: Uri.parse(p.windowsDownload!),
       );
@@ -295,9 +495,12 @@ class WindowsGames extends ChangeNotifier {
       ? 'Elemental-Crossing-v${version.endsWith(".0") ? version.substring(0, version.length - 2) : version}-Windows'
       : '${_titles[item]}-Windows';
 
-  Future<File> _tip(Directory dir) async {
+  static Set<String> tipPaths(String version) =>
+      _tipInventory(version).keys.toSet();
+
+  Future<File> _tip(Directory dir, String version) async {
     require(_type(dir.path) == FileSystemEntityType.directory);
-    final files = {..._tipFiles};
+    final files = {..._tipInventory(version)};
     Future<void> check(Directory current, String prefix) async {
       for (final entity in current.listSync(followLinks: false)) {
         final path =
@@ -359,7 +562,7 @@ class WindowsGames extends ChangeNotifier {
   Future<File> _verify(Directory release, Item item, String version) async {
     final title = _titles[item]!;
     if (item == Item.currents) return _verifyCurrents(release);
-    if (item == Item.tipstroke) return _tip(release);
+    if (item == Item.tipstroke) return _tip(release, version);
     final folder = Directory('${release.path}/${_folder(item, version)}');
     require(
       _type(release.path) == FileSystemEntityType.directory &&
@@ -454,7 +657,7 @@ class WindowsGames extends ChangeNotifier {
           archive: archive,
           target: stage,
           files: item == Item.tipstroke
-              ? _tipFiles.keys.toSet()
+              ? tipPaths(build.version)
               : {
                   '${_folder(item, build.version)}/$title.exe',
                   '${_folder(item, build.version)}/$title.pck',

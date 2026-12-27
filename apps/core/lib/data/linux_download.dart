@@ -370,7 +370,7 @@ class LinuxDownload {
             direct.userInfo.isNotEmpty ||
             (!direct.path.startsWith('/khonager/core/releases/download/') &&
                 direct.toString() !=
-                    'https://github.com/khonager/TipStroke/releases/download/windows-v0.1.2-preview.1/TipStroke-Windows-x64.zip'))) {
+                    'https://github.com/khonager/TipStroke/releases/download/windows-v0.1.3-dev.220572505/TipStroke-Windows-x64.zip'))) {
       throw const FormatException('Unexpected public release URL.');
     }
     var response = await _request(direct ?? api, offset, api: direct == null);
