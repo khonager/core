@@ -31,7 +31,7 @@ Use **Install for Windows** in Library for local apps. Odd Shift uses Stable.
 ShadowStrikeArena, Element of Survival and TipStroke use Development.
 Core verifies the ZIP and stages each version under %LOCALAPPDATA%/CoreManagedGames.
 Launch works offline. Switch to Devices to request actions on another computer.
-Private Riverfold downloads still open GitHub. Element of Survival and ShadowStrikeArena can receive full verified Windows ZIP updates through the public game catalog.
+For Riverfold, connect GitHub with read access to the private repository. The verified ZIP stays in Core’s managed storage for offline validation. Core handles extraction, checks each update before switching versions and leaves prior folders and saved games intact. Manually extracted copies are left alone. Element of Survival and ShadowStrikeArena can receive full verified Windows ZIP updates through the public game catalog.
 The Windows preview is unsigned. APK installation and notifications require Android.
 
 To build from the repository root with Flutter 3.47.0, Visual Studio 2022 Desktop development with C++ and Windows Developer Mode enabled, use PowerShell 7.

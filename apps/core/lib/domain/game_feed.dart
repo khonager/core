@@ -116,13 +116,19 @@ class GameRecord {
     for (final a in files.cast<Map<String, dynamic>>()) {
       _fields(a, {'name', 'id', 'digest', 'size'});
       final name = a['name'] as String;
+      final alternative =
+          eos &&
+          name.endsWith('.delta.json') &&
+          patch.hasMatch(name.replaceFirst('.delta.json', '.coredelta'));
       final limit = name == archive
           ? 512 << 20
-          : name == manifest
+          : name == manifest || alternative
           ? 65536
           : eos && name == '$stem-LAB.md'
           ? 1 << 20
-          : eos && name == '$stem-Asset-Credits.txt'
+          : eos &&
+                (name == '$stem-Asset-Credits.txt' ||
+                    name == '$stem-Audio-Credits.txt')
           ? 256 << 10
           : patch.hasMatch(name)
           ? patchLimit

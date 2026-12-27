@@ -18,6 +18,7 @@ const windowsTitles = {Item.odd: 'OddShift', Item.shadow: 'ShadowStrikeArena'};
 const _titles = {
   ...windowsTitles,
   Item.elemental: 'elemental',
+  Item.currents: 'Riverfold',
   Item.tipstroke: 'TipStroke',
 };
 const _tipFiles = {
@@ -61,6 +62,13 @@ const _tipFiles = {
 const _runner =
     '582330ed96d4981bc408e6db5cf2c46033c5e46c43254f229a6ab1ee1711f9eb';
 const _builds = {
+  Item.currents: {
+    '0.1.0': (
+      '9447384badf5fd0e8bb75f4824c83ec622b295a83cc6f7eecdcdc30516c7c4c5',
+      '',
+    ),
+  },
+
   Item.tipstroke: {
     '0.1.2-preview.1': (
       '862f8367e8d7803fe54fe3df825b53acbf7cbe89b3290899b1865149d2d19d53',
@@ -191,6 +199,25 @@ class WindowsGames extends ChangeNotifier {
         publicDownload: Uri.parse(p.windowsDownload!),
       );
     }
+    if (item == Item.currents) {
+      final pin = p.gameDelivery?['windowsX64'];
+      if (p.repository != 'khonager/Riverfold' ||
+          p.linuxX64?['private'] != true ||
+          pin?['tag'] != 'native-v0.1.0' ||
+          pin?['id'] != 945215625 ||
+          pin?['size'] != 38304013 ||
+          pin?['digest'] != digest ||
+          pin?['name'] != 'RiverfoldCurrents-0.1.0-Windows-x86_64.zip') {
+        return null;
+      }
+      return LinuxBuild(
+        version: version,
+        dev: true,
+        digest: digest,
+        size: 38304013,
+        assetId: 945215625,
+      );
+    }
     if (p.repository != 'khonager/core') return null;
     if (item == Item.elemental) {
       return LinuxBuild(
@@ -238,6 +265,7 @@ class WindowsGames extends ChangeNotifier {
     );
     final item = localItem(p)!;
     final build = localOffer(p, library.prefersDevelopment(p))!;
+    require(item != Item.currents || library.github.connected);
     final old = await installed(item);
     require(
       !busy &&
@@ -292,8 +320,45 @@ class WindowsGames extends ChangeNotifier {
     return File('${dir.path}/tipstroke.exe');
   }
 
+  // Retain the exact private release as the offline source of file hashes.
+  // No unauthenticated local receipt can authorize another executable.
+  Future<File> _verifyCurrents(Directory release) async {
+    const folder = 'Riverfold-Windows';
+    final archive = File('${release.path}/package.zip');
+    final directory = Directory('${release.path}/$folder');
+    require(
+      _type(release.path) == FileSystemEntityType.directory &&
+          _type(archive.path) == FileSystemEntityType.file &&
+          _type(directory.path) == FileSystemEntityType.directory,
+    );
+    final scratch = await _base.createTemp('.verify-');
+    try {
+      final hashes = await extractGame(
+        archive: archive,
+        target: scratch,
+        files: {'$folder/Riverfold.exe', '$folder/Riverfold.pck'},
+        size: 38304013,
+        digest: 'sha256:${_builds[Item.currents]!["0.1.0"]!.$1}',
+        cancelled: () => _disposed || _transfer?.cancelled == true,
+      );
+      final exe = File('${directory.path}/Riverfold.exe');
+      for (final file in directory.listSync(followLinks: false)) {
+        require(
+          file is File &&
+              hashes.remove('$folder/${file.uri.pathSegments.last}') ==
+                  'sha256:${await sha256.bind(file.openRead()).single}',
+        );
+      }
+      require(hashes.isEmpty);
+      return exe;
+    } finally {
+      await scratch.delete(recursive: true);
+    }
+  }
+
   Future<File> _verify(Directory release, Item item, String version) async {
     final title = _titles[item]!;
+    if (item == Item.currents) return _verifyCurrents(release);
     if (item == Item.tipstroke) return _tip(release);
     final folder = Directory('${release.path}/${_folder(item, version)}');
     require(
@@ -367,7 +432,10 @@ class WindowsGames extends ChangeNotifier {
     String? previous, {
     bool local = false,
   }) async {
-    final transfer = _transfer = LinuxDownload(library.publicGitHub, _base);
+    final transfer = _transfer = LinuxDownload(
+      item == Item.currents ? library.github : library.publicGitHub,
+      _base,
+    );
     try {
       _show('Downloading ${project.name}…');
       final archive = await transfer.fetch(
@@ -397,6 +465,9 @@ class WindowsGames extends ChangeNotifier {
           digest: build.digest,
           cancelled: () => transfer.cancelled,
         );
+        if (item == Item.currents) {
+          await archive.copy('${stage.path}/package.zip');
+        }
         await _verify(stage, item, build.version);
         require(await installed(item) == previous);
         final finalDir = _release(item, build.version);

@@ -100,6 +100,11 @@ void main() {
   for (final mode in [
     'valid',
     'credits',
+    'alternative',
+    'alternative wrong base',
+    'alternative wrong target',
+    'credits audio',
+    'credits both',
     'credits old digest',
     'credits target digest',
     'credits path',
@@ -125,10 +130,17 @@ void main() {
       const from = 'Elemental-Crossing-v0.22-Linux',
           to = 'Elemental-Crossing-v0.23-Linux';
       const notes = 'ELEMENTAL-LAB.md', pack = 'elemental.pck';
+      final alt = mode.startsWith('alternative');
+      const other = 'Elemental-Crossing-v0.22-to-v0.23.delta.json';
       final changing = mode.startsWith('credits');
       final cancelling = mode.endsWith('cancel');
-      const credits = 'Asset Credits.txt';
-      const asset = 'Elemental-Crossing-v0.23-Asset-Credits.txt';
+      const audio = 'Audio-Credits.txt';
+      const audioAsset = 'Elemental-Crossing-v0.23-Audio-Credits.txt';
+      final both = mode == 'credits both';
+      final credits = mode == 'credits audio' ? audio : 'Asset Credits.txt';
+      final asset = mode == 'credits audio'
+          ? audioAsset
+          : 'Elemental-Crossing-v0.23-Asset-Credits.txt';
       final updated = utf8.encode('Additional CC0 credit');
       final runner = File('/usr/bin/true').readAsBytesSync();
       final files = {
@@ -145,6 +157,7 @@ void main() {
         for (final e in {
           ...files,
           if (changing && folder == to) credits: updated,
+          if (both && folder == to) audio: updated,
           notes: utf8.encode(folder),
           pack: data,
         }.entries) {
@@ -224,16 +237,33 @@ void main() {
           'target_pck': spec(mode == 'unsafe' ? '../escape' : pack, next),
           'platforms': {
             'linux': {
+              if (alt) ...{
+                'base_archive': {
+                  ...spec('$from.tar.gz', base.readAsBytesSync()),
+                  'digest': mode == 'alternative wrong base'
+                      ? hash(next)
+                      : digest,
+                },
+                'target_archive': spec(
+                  '$to.tar.gz',
+                  mode == 'alternative wrong target' ? old : full,
+                ),
+              },
               'base_readme': spec(notes, utf8.encode(from)),
               if (changing)
                 'replacements': [
                   replacement,
+                  if (both)
+                    {
+                      'base': spec(audio, files[audio]!),
+                      'target': {...spec(audio, updated), 'asset': audioAsset},
+                    },
                   if (mode == 'credits duplicate') replacement,
                 ],
               'unchanged': [
                 for (final e in files.entries)
                   if (!changing ||
-                      e.key != credits ||
+                      (e.key != credits && (!both || e.key != audio)) ||
                       mode == 'credits overlapping')
                     spec(e.key, e.value),
                 spec('launch.sh', [1]),
@@ -243,6 +273,7 @@ void main() {
         }),
       );
       final assets = {
+        if (alt) other: manifest,
         meta: manifest,
         if (changing)
           asset: mode == 'credits oversized'
@@ -250,6 +281,7 @@ void main() {
               : mode == 'credits invalid text'
               ? [255]
               : updated,
+        if (both) audioAsset: updated,
         doc: readme,
         if (mode != 'missing') delta: patch,
         '$to.tar.gz': full,
@@ -301,6 +333,20 @@ void main() {
             ..dev = true
             ..installed = await store.installed(p.id)
             ..offer = LinuxBuild.latest(p, [release], true, tmp);
+      if (alt) {
+        game.offer = LinuxBuild(
+          version: '0.23.0',
+          dev: true,
+          digest: hash(full),
+          size: full.length,
+          assetId: index,
+          publicDownload: Uri.parse(
+            '${p.githubUrl}/releases/download/$tag/$to.tar.gz',
+          ),
+          runnerDigest: hash(runner),
+          preview: release,
+        );
+      }
       addTearDown(game.dispose);
       if (cancelling) {
         game.addListener(() {
@@ -309,9 +355,18 @@ void main() {
       }
       expect(game.offer?.digest, hash(full));
       await game.install();
+      if (alt) {
+        expect(requests.first, other);
+        expect(requests, isNot(contains(meta)));
+      }
       expect(
         requests.contains('$to.tar.gz'),
-        mode != 'valid' && mode != 'credits' && !cancelling,
+        mode != 'valid' &&
+            mode != 'alternative' &&
+            mode != 'credits' &&
+            mode != 'credits audio' &&
+            !both &&
+            !cancelling,
       );
       expect(
         game.installed?['version'],
@@ -325,6 +380,9 @@ void main() {
         if (changing) {
           final notesFile = File('$root/files/$to/$credits');
           expect(notesFile.readAsBytesSync(), updated);
+          if (both) {
+            expect(File('$root/files/$to/$audio').readAsBytesSync(), updated);
+          }
           expect(notesFile.statSync().mode & 0x49, 0);
         }
         expect(await store.launch(p.id, '$to/elemental'), 0);

@@ -96,7 +96,13 @@ class _WindowsInstallState extends State<WindowsInstall> {
           ],
           if (offer == null)
             const Text('No verified Windows build in this channel.'),
-          if (upgrade) ...[
+          if (upgrade &&
+              offer.publicDownload == null &&
+              !widget.library.github.connected)
+            const Text(
+              'Connect GitHub with read access to install this private game.',
+            )
+          else if (upgrade) ...[
             Text('Windows x64 · ${offer.version} · Unsigned preview'),
             FilledButton.icon(
               onPressed: working || error != null ? null : () => act(false),

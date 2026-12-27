@@ -72,7 +72,12 @@ void main() {
         if (WindowsGames.offer(p, dev) != null) p.id,
     };
     expect(offers(false), {'odd-shift'});
-    expect(offers(true), {'shadow-strike-arena', 'elemental', 'tipstroke'});
+    expect(offers(true), {
+      'shadow-strike-arena',
+      'elemental',
+      'tipstroke',
+      'riverfold-currents',
+    });
     expect(windowsTitles.keys.toSet(), {Item.odd, Item.shadow});
     final odd = app('odd-shift');
     odd.gameDelivery!['windowsX64']['digest'] = 'sha256:${'0' * 64}';
@@ -90,11 +95,31 @@ void main() {
     expect(profile.listSync(), isEmpty);
   });
 
+  test(
+    'private Windows installation uses the exact authenticated asset, never a public link',
+    () async {
+      final p = app('riverfold-currents');
+      library.github.token = null;
+      await library.rememberChannel(p, true);
+      await expectLater(games.installLocal(p), throwsStateError);
+      expect(requests, isEmpty);
+      library.github.token = 'fixture';
+      await games.installLocal(p);
+      expect(
+        requests.single.url.toString(),
+        'https://api.github.com/repos/khonager/Riverfold/releases/assets/945215625',
+      );
+      expect(requests.single.headers['Authorization'], 'Bearer fixture');
+      expect(await games.installed(Item.currents), isNull);
+      expect(windowsTitles.containsKey(Item.currents), false);
+    },
+  );
+
   test('truncated public ZIP leaves saved data intact', () async {
     final save = await File('${profile.path}/save.txt').writeAsString('test');
     for (final p in library.projects) {
       final item = WindowsGames.localItem(p);
-      if (item == null) continue;
+      if (item == null || item == Item.currents) continue;
       final dev = item != Item.odd;
       await library.rememberChannel(p, dev);
       final offer = WindowsGames.offer(p, dev)!;
