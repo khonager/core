@@ -1,0 +1,24 @@
+{
+  "name": "Element of Survival",
+  "version": "0.36.0",
+  "channel": "Development",
+  "platform": "Linux x86_64",
+  "asset": "Elemental-Crossing-v0.36-Linux.tar.gz",
+  "size": 327009520,
+  "digest": "sha256:d2c145189e9e4c6ee4a647f34fd7238a08fffae0f741816df70fc72d329d8d8d",
+  "windows": {
+    "platform": "Windows x86_64",
+    "asset": "Elemental-Crossing-v0.36-Windows.zip",
+    "size": 297358875,
+    "digest": "sha256:a8f3013de77bb64848daf5deec25e0b3286659253e82dd26bd2d89aa44dcc399",
+    "verification": "Official runner with identical Linux-tested resource pack; Windows execution unverified."
+  },
+  "deltaDigest": "sha256:c6d6cb0489701b6648697b3fd5b45837f24a185ba95361d5cde67551ed09fdaf",
+  "delta": {
+    "manifest": "Elemental-Crossing-v0.36.delta.json",
+    "size": 3784,
+    "digest": "sha256:c6d6cb0489701b6648697b3fd5b45837f24a185ba95361d5cde67551ed09fdaf",
+    "verification": "Exact 0.35 to 0.36 PCK reconstruction (345,938 byte patch); reconstructed native pack passed jump-descent test; full fallback."
+  },
+  "verification": "Candidate qualified 131/131 distinct exact packaged local tests (72 first pass, 59 resumed after resource contention). Full LAN qualification still in progress; DO NOT publish or add to catalog before resolved. Air/Fire descent, dynamic fire shader, boss telegraphs and resource interaction fixes; actual fresh two-player route including blessing and old exhausted-save recovery passed. LAN v17, v5 saves retained. 805 source files and 176 existing imported/conversion pack records attested; physical Deck GPU/FPS, Windows runtime and player feel unverified."
+}
