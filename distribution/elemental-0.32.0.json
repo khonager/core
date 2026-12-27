@@ -1,0 +1,24 @@
+{
+  "name": "Element of Survival",
+  "version": "0.32.0",
+  "channel": "Development",
+  "platform": "Linux x86_64",
+  "asset": "Elemental-Crossing-v0.32-Linux.tar.gz",
+  "size": 326723100,
+  "digest": "sha256:9d85d4bb10a29717a4261e5b7c2533ca189300a4f259d3c215331353d2fa408d",
+  "windows": {
+    "platform": "Windows x86_64",
+    "asset": "Elemental-Crossing-v0.32-Windows.zip",
+    "size": 297072693,
+    "digest": "sha256:eca40e65124e803f8d6a870a7359cf141099a0d4fa8c54dbc6c8f5d817b8d064",
+    "verification": "Official runner with identical Linux-tested resource pack; Windows execution unverified."
+  },
+  "deltaDigest": "sha256:94b405b43cbc9a3e7fda4a98511d0dbedcf0900d43659216b0d59a8edcbcffb3",
+  "delta": {
+    "manifest": "Elemental-Crossing-v0.32.delta.json",
+    "size": 4404,
+    "digest": "sha256:94b405b43cbc9a3e7fda4a98511d0dbedcf0900d43659216b0d59a8edcbcffb3",
+    "verification": "Exact 0.31 to 0.32 PCK reconstruction (39,274,239 byte patch); credits sidecar; compatible verified Core metadata-replacement client required, otherwise full archive fallback."
+  },
+  "verification": "108 exact packaged local checks passed. 38 of 42 initial LAN/discovery checks passed; the portable camp and cooperative current host/guest pairs passed separately on the exact pack after contention-related timeouts (42/42 checks covered). Clay vessel crafting, water capacity/conditioning, overflow/reversible selection, verified crop interaction, frame-time benchmark; v5 save migration, LAN v13 requires matching builds. Physical GPU, FPS and Windows runtime unverified."
+}
