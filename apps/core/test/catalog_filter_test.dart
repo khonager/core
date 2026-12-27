@@ -306,7 +306,7 @@ void main() {
         'odd-shift',
         'trans',
         'trace',
-        'gram',
+        'originguessr',
       });
       final store = _Offline();
       final odd = lib.projects.singleWhere((p) => p.id == 'odd-shift');
@@ -377,7 +377,7 @@ void main() {
       expect(find.text('Play'), findsOneWidget);
       await tap(t, supported);
       expect(find.text('Unconfirmed'), findsOneWidget);
-      expect(find.textContaining('Gram ·'), findsOneWidget);
+      expect(find.textContaining('OriginGuessr ·'), findsOneWidget);
       await tap(t, supported);
       expect(find.text('Unconfirmed'), findsNothing);
       await tap(t, 'Play');
