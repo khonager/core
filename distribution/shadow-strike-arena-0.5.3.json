@@ -1,0 +1,61 @@
+{
+  "project": "shadow-strike-arena",
+  "channel": "development",
+  "version": "0.5.3",
+  "protocol": 5,
+  "proposedTag": "shadow-strike-arena-0.5.3",
+  "published": true,
+  "linuxX64": {
+    "name": "ShadowStrikeArena-0.5.3-Linux-x86_64.tar.gz",
+    "size": 36470184,
+    "sha256": "b4f763dca67cb3cb0a833584b97ceab98f0aac031d1aa7c3b5fb5545e4d0c771",
+    "executable": "ShadowStrikeArena-Linux/ShadowStrikeArena.x86_64",
+    "files": [
+      "ShadowStrikeArena-Linux/ShadowStrikeArena.pck"
+    ]
+  },
+  "windowsX64": {
+    "name": "ShadowStrikeArena-0.5.3-Windows-x86_64.zip",
+    "size": 43611806,
+    "sha256": "40f7a6dd237df10f12495687e3e490405d8f0b3ddb66f82af9ec7f37cbe3a98c",
+    "executable": "ShadowStrikeArena-Windows/ShadowStrikeArena.exe",
+    "files": [
+      "ShadowStrikeArena-Windows/ShadowStrikeArena.pck"
+    ]
+  },
+  "delta": {
+    "platform": "linuxX64",
+    "base": {
+      "digest": "sha256:73f91227fa9942642be787e3ec32137ce5874bc4d563d88e5d202d56aaa5f416",
+      "size": 36463677,
+      "version": "0.5.2"
+    },
+    "manifest": {
+      "name": "shadow-strike-arena.delta.json",
+      "size": 5749,
+      "sha256": "b20322ff15b55793cd5e2845eaccddde6be58bf12ee113647b44179a842457a7"
+    },
+    "files": [
+      {
+        "name": "shadow-strike-arena-10.coredelta",
+        "size": 5296,
+        "sha256": "2ec03bf50d91cc48ae646a96c462cf70005ab4db8068604443f4f6fe4a89bfa8"
+      },
+      {
+        "name": "shadow-strike-arena-11.coredelta",
+        "size": 135181,
+        "sha256": "eee2301c00bcec7819c3911765c441b1428715cc71d0cd86630bebce300c0bb9"
+      },
+      {
+        "name": "shadow-strike-arena-13.coredelta",
+        "size": 5296,
+        "sha256": "2ec03bf50d91cc48ae646a96c462cf70005ab4db8068604443f4f6fe4a89bfa8"
+      }
+    ]
+  },
+  "sharedPck": {
+    "sha256": "d33ed0ee301a51f2d7a3313ae4f1b9a54a4df3a030bcbec7c2a18104cb7c1c60",
+    "bytes": 7493768
+  },
+  "verification": "Exact Linux full and patched game launches passed; all 14 files restored; 102 Bow checks, 727 Whip checks, 75 CPU matches, 720 combo trials, 18,000 LAN snapshots and mixed 0.5.2/0.5.3 match/rematch under packet loss. Native Windows and physical Deck unverified; protocol 5, existing saves compatible."
+}
