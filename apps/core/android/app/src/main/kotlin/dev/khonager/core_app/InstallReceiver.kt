@@ -98,6 +98,17 @@ internal class Sessions(context: Context) {
         Unit
     }
 
+    // Called only after the installed signed APK matched this exact download.
+    // Invalidate the session before releasing it so late callbacks are inert.
+    fun retire(id: String) = synchronized(Sessions::class.java) {
+        val sid = prefs.getInt("$id.session", -1)
+        if (active(id, sid)) {
+            finish(id, null)
+            runCatching { installer.abandonSession(sid) }
+        }
+        Unit
+    }
+
     fun resume(activity: Activity) {
         foreground = WeakReference(activity)
         val id = prefs.getString("active.install", null) ?: return

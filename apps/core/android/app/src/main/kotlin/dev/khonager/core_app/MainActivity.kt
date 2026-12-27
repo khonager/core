@@ -96,6 +96,27 @@ class MainActivity : FlutterActivity() {
                             }
                             result.success(null)
                         }
+                        "retireInstalled" -> {
+                            // A new job or a package replacement may have overtaken
+                            // the off-main-thread installed APK digest check.
+                            val job = call.argument<String>("job")
+                            val expected = call.argument<String>("identity")
+                            val digest = call.argument<String>("digest")
+                            val info = if (pkg.isNullOrBlank()) null else runCatching {
+                                packageManager.getPackageInfo(pkg, 0)
+                            }.getOrNull()
+                            val matches = info != null && info.packageName == pkg &&
+                                pkg == prefs.getString("$id.package", null) &&
+                                job != null && job == prefs.getString("$id.job", null) &&
+                                digest != null && digest == prefs.getString("$id.digest", null) &&
+                                identity(info) == expected &&
+                                versionCode(info) == prefs.getLong("$id.expectedVersion", versionCode(info))
+                            if (matches) {
+                                sessions.retire(id)
+                                cancel(id)
+                            }
+                            result.success(matches)
+                        }
                         "cancel" -> {
                             if (prefs.contains("$id.session")) sessions.fail(id, "Cancellation requested. Check Android for the final status.")
                             else cancel(id)
@@ -216,6 +237,7 @@ class MainActivity : FlutterActivity() {
             .remove("$id.api").remove("$id.size").remove("$id.digest").remove("$id.etag")
             .remove("$id.download").remove("$id.package")
             .remove("$id.installing").remove("$id.installedAt").remove("$id.releaseTag")
+            .remove("$id.session").remove("$id.step").remove("$id.started").remove("$id.expectedVersion")
         if (prefs.getString("active.install", null) == id) editor.remove("active.install")
         editor.apply()
     }
@@ -249,10 +271,8 @@ class MainActivity : FlutterActivity() {
             data["identity"] = identity(info)
         } catch (_: PackageManager.NameNotFoundException) { }
         sessions.recover(id)
-        if (prefs.getBoolean("$id.confirmed", false)) {
-            cancel(id)
-            return data
-        }
+        // A callback can be missing, late or superseded. The library reconciles
+        // the exact installed APK before exposing a transfer or retrying it.
         if (prefs.getBoolean("$id.installing", false) && !prefs.contains("$id.session")) {
             // A pre-session build cannot supply a verified PackageInstaller callback.
             prefs.edit().remove("$id.installing").remove("$id.installedAt")
@@ -262,6 +282,10 @@ class MainActivity : FlutterActivity() {
         data["installError"] = prefs.getString("$id.installError", null)
         data["installStep"] = prefs.getString("$id.step", null)
         prefs.getString("$id.job", null)?.let { job ->
+            if (pkg != null && pkg == prefs.getString("$id.package", null)) {
+                data["transferId"] = job
+                data["targetDigest"] = prefs.getString("$id.digest", null)
+            }
             val state = prefs.getString("$id.state", null)
             val file = apkFile(id)
             val total = prefs.getLong("$id.size", 0)

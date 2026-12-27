@@ -74,6 +74,22 @@ class Device {
         'identity': identity,
       });
 
+  Future<bool> retireInstalled(
+    String id,
+    String packageId,
+    String job,
+    String identity,
+    String digest,
+  ) async =>
+      await channel.invokeMethod<bool>('retireInstalled', {
+        'id': id,
+        'package': packageId,
+        'job': job,
+        'identity': identity,
+        'digest': digest,
+      }) ==
+      true;
+
   Future<void> download(
     String id,
     String name,

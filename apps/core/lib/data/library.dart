@@ -67,6 +67,8 @@ class Library extends ChangeNotifier {
   String? error, deviceError;
   bool refreshing = false, _disposed = false, _polling = false;
   Timer? _timer;
+  // A commit can finish after Android reports cancellation or loses a callback.
+  final _settling = <String, (String, int)>{};
   void changed() {
     if (!_disposed) notifyListeners();
   }
@@ -156,9 +158,14 @@ class Library extends ChangeNotifier {
       // Only opted-in apps need release checks when Core opens.
       unawaited(_checkEnabledUpdates());
       _timer = Timer.periodic(const Duration(seconds: 2), (_) {
-        if (downloads.values.any(
-          (d) => d['phase'] == 'downloading' || d['phase'] == 'installing',
-        )) {
+        final settling = _settling.values.any((v) => v.$2 > 0);
+        if (settling) {
+          _settling.updateAll((_, v) => (v.$1, v.$2 - 1));
+        }
+        if (settling ||
+            downloads.values.any(
+              (d) => d['phase'] == 'downloading' || d['phase'] == 'installing',
+            )) {
           pollDevice();
         }
       });
@@ -177,6 +184,7 @@ class Library extends ChangeNotifier {
     refreshing = true;
     refreshNotice = null;
     changed();
+    await pollDevice();
     for (final project in projects) {
       if (github.rateLimited) {
         final state = states[project.id]!;
@@ -900,15 +908,66 @@ class Library extends ChangeNotifier {
     }
   }
 
+  // The base APK digest binds package, version code, signing block and bytes.
+  // Neither a rolling tag nor a versionName alone identifies an installed APK.
+  Future<Map<String, dynamic>> _transferStatus(String key, String? pkg) async {
+    final data = await device.status(key, pkg);
+    final job = data['transferId'],
+        identity = data['identity'],
+        target = data['targetDigest'];
+    if (pkg == null ||
+        job is! String ||
+        identity is! String ||
+        target is! String ||
+        !RegExp(r'^sha256:[0-9a-fA-F]{64}$').hasMatch(target)) {
+      return data;
+    }
+    String? actual;
+    try {
+      actual = await (_digests[identity] ??= device.installedDigest(
+        pkg,
+        identity,
+      ));
+    } catch (_) {
+      // Keep the original transfer available when Android cannot read base.apk.
+    }
+    if (actual == null) _digests.remove(identity);
+    if (_disposed || actual != target.toLowerCase()) return data;
+    if (!await device.retireInstalled(key, pkg, job, identity, target)) {
+      // A replacement or a newer job won the race. Never install a stale result.
+      final latest = await device.status(key, pkg);
+      if (latest['transferId'] != job || latest['identity'] != identity) {
+        _pollAgain = true;
+      }
+      return latest;
+    }
+    autoUpdateErrors.remove(key);
+    await preferences.remove('autoUpdate.pending.$key');
+    return {'phase': 'none', 'identity': identity, 'version': data['version']};
+  }
+
+  bool _pollAgain = false;
   Future<void> pollDevice() async {
-    if (_polling || !device.android || _disposed) return;
+    if (!device.android || _disposed) return;
+    if (_polling) {
+      _pollAgain = true;
+      return;
+    }
     _polling = true;
     try {
       for (final p in projects) {
         for (final dev in [false, true]) {
           final key = '${p.id}.${dev ? 'dev' : 'stable'}';
           final pkg = dev ? p.devPackageId ?? p.packageId : p.packageId;
-          final data = await device.status(key, pkg);
+          final data = await _transferStatus(key, pkg);
+          final job = data['transferId'];
+          if (job is String && data['installError'] != null) {
+            if (_settling[key]?.$1 != job) {
+              _settling[key] = (job, 15);
+            }
+          } else {
+            _settling.remove(key);
+          }
           downloads[key] = data;
           if (data['job'] case final String job) {
             unawaited(_renewDownload(key, job, data['api'] as String));
@@ -926,7 +985,8 @@ class Library extends ChangeNotifier {
           }
         }
       }
-      if (downloads.values.any((d) => d['phase'] == 'installing')) {
+      if (_pollAgain ||
+          downloads.values.any((d) => d['phase'] == 'installing')) {
         changed();
         return;
       }
@@ -962,6 +1022,10 @@ class Library extends ChangeNotifier {
         (identity, _) => !_identities.containsValue(identity),
       );
       _polling = false;
+      if (_pollAgain) {
+        _pollAgain = false;
+        unawaited(pollDevice());
+      }
     }
   }
 
