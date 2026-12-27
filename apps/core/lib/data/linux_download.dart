@@ -175,10 +175,7 @@ class LinuxBuild {
         final label = hosted['version'];
         if (dev != project.distributionDev ||
             label is! String ||
-            !(dev
-                    ? RegExp(r'^\d+\.\d+\.\d+-fx\.1$')
-                    : RegExp(r'^\d+\.\d+\.\d+$'))
-                .hasMatch(label) ||
+            !RegExp(r'^\d+\.\d+\.\d+$').hasMatch(label) ||
             tag != '${project.id}-$label' ||
             tag != hosted['tag'] ||
             release.json['prerelease'] != dev ||

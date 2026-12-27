@@ -14,6 +14,8 @@ import 'package:core_app/ui/details_screen.dart';
 import 'package:core_app/ui/linux_home.dart';
 import 'package:core_app/ui/library_screen.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -619,19 +621,57 @@ void main() {
           ),
         ],
       };
+      const publicTag = 'shadow-strike-arena-0.5.0';
+      const publicWeb = 'https://github.com/khonager/core/releases';
+      const publicWin = 'ShadowStrikeArena-0.5.0-Windows-x86_64.zip';
+      final preview = {
+        'tag_name': publicTag,
+        'name': 'ShadowStrikeArena 0.5.0',
+        'draft': false,
+        'prerelease': true,
+        'published_at': '2026-12-27T21:08:00Z',
+        'target_commitish': 'f46b53f62aef10b286400bf1f6e30db5eff569fc',
+        'html_url': '$publicWeb/tag/$publicTag',
+        'assets': [
+          {
+            ...{
+              "version": "0.5.0",
+              "tag": "shadow-strike-arena-0.5.0",
+              "name": "ShadowStrikeArena-0.5.0-Linux-x86_64.tar.gz",
+              "size": 36430481,
+              "digest":
+                  "sha256:a8279f93a328e4c738a01f745ed70be8c414e3688171760f9f7a4d4b7dda64aa",
+              "id": 954206279,
+              "sha": "f46b53f62aef10b286400bf1f6e30db5eff569fc",
+              "deltaDigest":
+                  "sha256:7b5ce591a6d24143ff3150e108f6b2b8be9dc11370456b8eea121ad713a6bb76",
+            },
+            'state': 'uploaded',
+          },
+          {
+            ...{
+              "tag": "shadow-strike-arena-0.5.0",
+              "name": "ShadowStrikeArena-0.5.0-Windows-x86_64.zip",
+              "size": 43574983,
+              "digest":
+                  "sha256:25fcbe83617de65208e51be768e6505b48795c975a323cc2457973605e43794e",
+              "id": 954206289,
+              "sha": "f46b53f62aef10b286400bf1f6e30db5eff569fc",
+            },
+            'state': 'uploaded',
+            'url':
+                'https://api.github.com/repos/khonager/core/releases/assets/954206289',
+            'browser_download_url': '$publicWeb/download/$publicTag/$publicWin',
+          },
+        ],
+      };
+      Future<http.Response> respond(Uri url) async =>
+          url.path == '/repos/khonager/core/releases/tags/$publicTag'
+          ? http.Response(jsonEncode(preview), 200)
+          : http.Response(jsonEncode([desktop, metadata]), 200);
       final device = TestDevice();
       final lib = (await tester.runAsync(
-        () => library(
-          device: device,
-          releaseResponse: (url) async =>
-              url.path ==
-                  '/repos/khonager/core/releases/tags/shadow-strike-arena-0.4.1-fx.1'
-              ? http.Response(
-                  '{"tag_name":"shadow-strike-arena-0.4.1-fx.1","target_commitish":"47afa5f59749107c76f1efbde0b2e5dfc25b9115","prerelease":true,"draft":false,"html_url":"https://github.com/khonager/core/releases/tag/shadow-strike-arena-0.4.1-fx.1","assets":[{"name":"ShadowStrikeArena-0.4.1-fx.1-Linux-x86_64.tar.gz","id":946462813,"size":36321091,"digest":"sha256:66545d4bed6609ff0319f5cd1c21fda2d92a0d78fadb33d26c71c0ef80330b58","state":"uploaded"}]}',
-                  200,
-                )
-              : http.Response(jsonEncode([desktop, metadata]), 200),
-        ),
+        () => library(device: device, releaseResponse: respond),
       ))!;
       addTearDown(lib.dispose);
       final project = lib.projects.singleWhere(
@@ -663,25 +703,45 @@ void main() {
       expect(lookup(true), isNull);
       desktop['target_commitish'] = desktopSha;
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: ThemeData(platform: TargetPlatform.windows),
-          home: DetailsScreen(project: project, library: lib),
-        ),
-      );
-      await tester.pumpAndSettle();
-      final download = find.text('Download for Windows x64');
-      expect(download, findsNothing);
-      await tester.tap(find.text('Development'));
-      await tester.pumpAndSettle();
-      expect(download, findsOneWidget);
-      await tester.tap(download);
-      await tester.pumpAndSettle();
-      expect(device.openedUrls, ['$web/download/$desktopTag/$win']);
-      expect(
-        lib.versionSummary(project, true, platform: TargetPlatform.windows),
-        'Latest 0.4.1',
-      );
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      try {
+        final winLib = (await tester.runAsync(
+          () => library(device: device, releaseResponse: respond),
+        ))!;
+        addTearDown(winLib.dispose);
+        final winProject = winLib.projects.singleWhere(
+          (p) => p.id == project.id,
+        );
+        expect(winProject.repository, 'khonager/core');
+        expect(winLib.github.connected, isFalse);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(platform: TargetPlatform.windows),
+            home: DetailsScreen(project: winProject, library: winLib),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final download = find.text('Download for Windows x64');
+        expect(download, findsNothing);
+        await tester.tap(find.text('Development'));
+        await tester.pumpAndSettle();
+        expect(download, findsOneWidget);
+        await tester.tap(download);
+        await tester.pumpAndSettle();
+        expect(device.openedUrls, [
+          '$publicWeb/download/$publicTag/$publicWin',
+        ]);
+        expect(
+          winLib.versionSummary(
+            winProject,
+            true,
+            platform: TargetPlatform.windows,
+          ),
+          'Latest 0.5.0',
+        );
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
       expect(
         lib.versionSummary(project, true, platform: TargetPlatform.macOS),
         'Latest 0.4.0',
@@ -720,10 +780,9 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.textContaining('Installed  0.4.1'), findsOneWidget);
-        expect(
-          find.textContaining('Update to 0.4.1 · FX preview 1'),
-          findsOneWidget,
-        );
+        await tester.tap(find.text('Development'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Update to 0.5.0'), findsOneWidget);
         expect(find.text('Update'), findsOneWidget);
         expect(find.text('Play'), findsOneWidget);
         tester.view.resetPhysicalSize();

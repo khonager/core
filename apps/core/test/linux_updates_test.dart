@@ -35,7 +35,7 @@ void main() {
       final String folder = spec['executable'].split('/').first;
       final String runner = spec['executable'];
       final String pack = spec['files'][0];
-      const prior = '0.4.1+p2.1', next = '0.4.1+fx.1';
+      const prior = '0.4.1+fx.1', next = '0.5.0';
       final String tag = pin['tag'];
       final side = Directory('${tmp.path}/patches');
       Future<File> archive(String version) async {
@@ -86,7 +86,6 @@ void main() {
       if (mode == 'runner') first['path'] = runner;
       if (mode != 'multiple') meta.writeAsStringSync(jsonEncode(manifest));
       final hash = digest(base.readAsBytesSync());
-      pin['previousRevisions'][prior] = hash;
       pin['digest'] = digest(full.readAsBytesSync());
       pin['size'] = full.lengthSync();
       pin['deltaDigest'] = mode == 'wrong pin'

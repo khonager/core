@@ -55,11 +55,8 @@ for project in projects:
                 base = linux['nativeTar']
                 assert 'branch' not in base and hosted['digest'] != base['digest']
                 version = base['tag'].removeprefix('native-v')
-                assert hosted['version'] == version + '-fx.1'
-                for prior, digest in hosted['previousRevisions'].items():
-                    assert prior == version + '+p2.1'
-                    assert re.fullmatch(r'sha256:[a-f0-9]{64}', digest)
-                    assert digest not in {hosted['digest'], base['digest']}
+                assert re.fullmatch(r'\d+\.\d+\.\d+', hosted['version'])
+                assert tuple(map(int, hosted['version'].split('.'))) > tuple(map(int, version.split('.')))
             else:
                 hosted = linux['distribution']
                 assert project['repository'] == 'khonager/core' and not linux['private']
@@ -139,6 +136,11 @@ for project in projects:
                 assert type(spec['id']) is int and spec['id'] > 0
             metadata = project.get('linuxX64', {})
             stable_tag = metadata.get('distribution', metadata.get('bundled', {})).get('tag')
+            if platform == 'windowsX64' and 'publicRevision' in metadata:
+                revision = metadata['publicRevision']
+                stable_tag = revision['tag']
+                assert spec['tag'] == stable_tag and spec['sha'] == revision['sha'] and 'id' in spec
+                assert spec['name'] == revision['name'].replace('-Linux-x86_64.tar.gz', '-Windows-x86_64.zip')
             if 'distribution' in metadata:
                 assert spec['tag'] == stable_tag and 'id' in spec
             assert (platform == 'androidPreview' and project['repository'] == 'khonager/core') or (stable_tag and spec['tag'] == stable_tag) or re.fullmatch(r'(?:native-)?v\d+\.\d+\.\d+(?:-[a-zA-Z0-9]+(?:[.-][a-zA-Z0-9]+)*)?', spec['tag'])

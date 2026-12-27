@@ -101,12 +101,13 @@ nix develop
    to Core. Steam's Stop command may close both. **Exit Core** returns to Steam.
 
 Choose **Stable** for Odd Shift 1.6.0 and **Development** for the
-private ShadowStrikeArena preview. Linux and Windows use
-[0.4.1](https://github.com/khonager/ShadowStrikeArena/releases/tag/native-v0.4.1).
-Android and macOS stay on 0.4.0. Linux also accepts the separately verified
-0.4.0 personal ZIP offline. Windows and macOS open the matching ZIP in a
-signed-in browser. Windows is unsigned and macOS is ad-hoc signed without
-notarization. On Android, connect GitHub in Core and choose **Development**
+[ShadowStrikeArena 0.5.0 desktop preview](https://github.com/khonager/core/releases/tag/shadow-strike-arena-0.5.0).
+Linux and Windows downloads need no sign-in. Both LAN players need 0.5.0
+for protocol 5. On Linux, Core can update FX preview 1 with a small patch
+and uses the full package when the installed files differ. Windows opens
+the unsigned ZIP in your browser. Android and macOS remain on the private
+0.4.0 release. The macOS ZIP requires a signed-in browser and is ad-hoc
+signed without notarization. On Android, connect GitHub in Core and choose **Development**
 then **Install** on ARM64 or x86_64. This test APK has a temporary signing
 key that differs from 0.2 and 0.3. Keep an existing copy to protect its
 local progress. Core hides automatic updates and uninstall for this preview. There is no iOS install

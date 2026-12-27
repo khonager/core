@@ -81,6 +81,11 @@ class Library extends ChangeNotifier {
       projects = data
           .cast<Map<String, dynamic>>()
           .map(Project.fromJson)
+          .map(
+            (p) => defaultTargetPlatform == TargetPlatform.windows
+                ? p.windowsReleaseProject
+                : p,
+          )
           .toList();
       for (final p in projects) {
         final state = states[p.id] = ProjectState();

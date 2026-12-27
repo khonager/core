@@ -34,6 +34,28 @@ class Project {
     );
   }
 
+  // Only route Windows to the public release when both desktop pins agree.
+  Project get windowsReleaseProject {
+    final revision = linuxX64?['publicRevision'];
+    final windows = gameDelivery?['windowsX64'];
+    if (revision is! Map ||
+        windows is! Map ||
+        windows['tag'] != revision['tag'] ||
+        windows['sha'] != revision['sha']) {
+      return this;
+    }
+    return Project(
+      id: id,
+      name: name,
+      description: description,
+      category: category,
+      icon: icon,
+      repository: 'khonager/core',
+      linuxX64: linuxReleaseProject.linuxX64,
+      gameDelivery: {'windowsX64': windows},
+    );
+  }
+
   bool get developmentFeed =>
       repository == 'khonager/core' &&
       id == 'elemental' &&
