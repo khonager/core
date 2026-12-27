@@ -1,0 +1,10 @@
+{
+  "name": "Element of Survival",
+  "version": "0.15.0",
+  "channel": "Development",
+  "platform": "Linux x86_64",
+  "asset": "Elemental-Crossing-v0.15-Linux.tar.gz",
+  "size": 308386229,
+  "digest": "sha256:ed510c1a5bf1062262fbe7fdfe1514fd2c4b65e98558a93469334a6b9d438f94",
+  "verification": "37 exact packaged checks, including actual two-process world saves, interrupted guardian recovery, solo objectives, gear rig/toggle, previous traversal. Actual graphical/Deck validation pending."
+}
