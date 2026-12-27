@@ -121,7 +121,16 @@ class EosDelta extends LinuxDelta {
   String get projectId => 'elemental';
   @override
   bool get development => true;
-  EosDelta(this.manifest, this.readme, this.baseVersion, this.targetVersion);
+  EosDelta(
+    this.manifest,
+    this.readme,
+    this.baseVersion,
+    this.targetVersion, {
+    this.credits,
+  });
+  final File? credits;
+  static const creditsName = 'Asset Credits.txt';
+  static const creditsLimit = 256 * 1024;
   final Map manifest;
   final File readme;
   @override
@@ -153,7 +162,9 @@ class EosDelta extends LinuxDelta {
     );
     final linux = manifest['platforms']['linux'] as Map;
     final unchanged = linux['unchanged'] as List;
-    final all = {...kept, 'launch.sh'};
+    final same = {...kept};
+    if (credits != null) same.remove(creditsName);
+    final all = {...same, 'launch.sh'};
     _requireDelta(
       unchanged.length == all.length &&
           all.containsAll(unchanged.map((x) => x['path'])) &&
@@ -192,8 +203,36 @@ class EosDelta extends LinuxDelta {
     }
 
     // launch.sh is never extracted by Core, including on a full install.
-    for (final name in kept) {
+    for (final name in same) {
       await copy(name, unchanged.singleWhere((m) => m['path'] == name));
+    }
+    if (credits case final file?) {
+      final row = (linux['replacements'] as List).single as Map;
+      final before = row['base'] as Map;
+      final after = row['target'] as Map;
+      final original = await checked(creditsName, before);
+      _requireDelta(
+        'sha256:${await sha256.bind(original.openRead()).single}' ==
+            before['digest'],
+      );
+      final replacement = await checked(creditsName, after, local: file);
+      _requireDelta(after['size'] <= creditsLimit);
+      final data = await replacement
+          .openRead(0, after['size'])
+          .fold<BytesBuilder>(BytesBuilder(), (out, chunk) => out..add(chunk));
+      final bytes = data.takeBytes();
+      final digest = 'sha256:${sha256.convert(bytes)}';
+      _requireDelta(
+        bytes.length == after['size'] &&
+            digest == after['digest'] &&
+            !utf8.decode(bytes).contains('\x00'),
+      );
+      // Create a fresh data file. Never inherit mode bits from the cache.
+      final out = File('${dir.path}/$creditsName');
+      await out.create(exclusive: true);
+      await out.writeAsBytes(bytes);
+      _requireDelta(((await out.stat()).mode & 0x49) == 0);
+      result['$next/$creditsName'] = digest;
     }
     final oldNotes = await checked(notes, linux['base_readme']);
     _requireDelta(

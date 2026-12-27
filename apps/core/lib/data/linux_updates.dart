@@ -204,11 +204,36 @@ Future<({File patch, LinuxDelta delta})?> linuxUpdate(
           'sha256:bdafeea5780e10934fb348bac49f92cd3c11ab247e303d21383ea63c66b4e389',
     };
   }
+  final linux = m['platforms']['linux'] as Map;
+  File? credits;
+  if (linux.containsKey('replacements')) {
+    final rows = linux['replacements'];
+    if (rows is! List || rows.length != 1) return null;
+    final row = rows.single as Map;
+    final before = row['base'] as Map;
+    final after = row['target'] as Map;
+    if (before['path'] != EosDelta.creditsName ||
+        after['path'] != EosDelta.creditsName ||
+        before['size'] is! int ||
+        before['size'] <= 0 ||
+        before['size'] > EosDelta.creditsLimit ||
+        before['digest'] == after['digest']) {
+      return null;
+    }
+    credits = await fetch(
+      '$stem-Asset-Credits.txt',
+      EosDelta.creditsLimit,
+      spec: after,
+    );
+  }
   final notes = await fetch('$stem-LAB.md', 1048576, spec: m['readme']);
   final patch = await fetch(
     'Elemental-Crossing-v${label(base)}-to-v${label(version)}.coredelta',
     (build.size ~/ 2).clamp(1, 32 * 1048576),
     spec: m['patch'],
   );
-  return (patch: patch, delta: EosDelta(m, notes, base, version));
+  return (
+    patch: patch,
+    delta: EosDelta(m, notes, base, version, credits: credits),
+  );
 }

@@ -99,6 +99,17 @@ void main() {
   if (!LinuxStore.supported) return;
   for (final mode in [
     'valid',
+    'credits',
+    'credits old digest',
+    'credits target digest',
+    'credits path',
+    'credits runner',
+    'credits duplicate',
+    'credits overlapping',
+    'credits oversized',
+    'credits invalid text',
+    'credits asset',
+    'credits cancel',
     'corrupt',
     'missing',
     'unsafe',
@@ -114,6 +125,11 @@ void main() {
       const from = 'Elemental-Crossing-v0.22-Linux',
           to = 'Elemental-Crossing-v0.23-Linux';
       const notes = 'ELEMENTAL-LAB.md', pack = 'elemental.pck';
+      final changing = mode.startsWith('credits');
+      final cancelling = mode.endsWith('cancel');
+      const credits = 'Asset Credits.txt';
+      const asset = 'Elemental-Crossing-v0.23-Asset-Credits.txt';
+      final updated = utf8.encode('Additional CC0 credit');
       final runner = File('/usr/bin/true').readAsBytesSync();
       final files = {
         for (final name in EosDelta.kept)
@@ -128,6 +144,7 @@ void main() {
         final dir = Directory('${tmp.path}/$folder')..createSync();
         for (final e in {
           ...files,
+          if (changing && folder == to) credits: updated,
           notes: utf8.encode(folder),
           pack: data,
         }.entries) {
@@ -171,6 +188,27 @@ void main() {
           delta = 'Elemental-Crossing-v0.22-to-v0.23.coredelta',
           doc = 'Elemental-Crossing-v0.23-LAB.md',
           meta = 'Elemental-Crossing-v0.23.delta.json';
+      final replacement = {
+        'base': spec(
+          credits,
+          mode == 'credits old digest' ? old : files[credits]!,
+        ),
+        'target': {
+          ...spec(
+            mode == 'credits path'
+                ? '../escape'
+                : mode == 'credits runner'
+                ? 'elemental'
+                : credits,
+            mode == 'credits target digest'
+                ? next
+                : mode == 'credits invalid text'
+                ? [255]
+                : updated,
+          ),
+          'asset': mode == 'credits asset' ? 'other.txt' : asset,
+        },
+      };
       final manifest = utf8.encode(
         jsonEncode({
           'schema': 'core-delta-1',
@@ -187,8 +225,17 @@ void main() {
           'platforms': {
             'linux': {
               'base_readme': spec(notes, utf8.encode(from)),
+              if (changing)
+                'replacements': [
+                  replacement,
+                  if (mode == 'credits duplicate') replacement,
+                ],
               'unchanged': [
-                for (final e in files.entries) spec(e.key, e.value),
+                for (final e in files.entries)
+                  if (!changing ||
+                      e.key != credits ||
+                      mode == 'credits overlapping')
+                    spec(e.key, e.value),
                 spec('launch.sh', [1]),
               ],
             },
@@ -197,6 +244,12 @@ void main() {
       );
       final assets = {
         meta: manifest,
+        if (changing)
+          asset: mode == 'credits oversized'
+              ? List<int>.filled(262145, 1)
+              : mode == 'credits invalid text'
+              ? [255]
+              : updated,
         doc: readme,
         if (mode != 'missing') delta: patch,
         '$to.tar.gz': full,
@@ -249,7 +302,7 @@ void main() {
             ..installed = await store.installed(p.id)
             ..offer = LinuxBuild.latest(p, [release], true, tmp);
       addTearDown(game.dispose);
-      if (mode == 'cancel') {
+      if (cancelling) {
         game.addListener(() {
           if (game.action == GameAction.installing) game.cancel();
         });
@@ -258,17 +311,22 @@ void main() {
       await game.install();
       expect(
         requests.contains('$to.tar.gz'),
-        mode != 'valid' && mode != 'cancel',
+        mode != 'valid' && mode != 'credits' && !cancelling,
       );
       expect(
         game.installed?['version'],
-        mode == 'cancel' ? '0.22.0' : '0.23.0',
+        cancelling ? '0.22.0' : '0.23.0',
         reason: game.problem,
       );
-      expect(Link(root).targetSync() == before, mode == 'cancel');
+      expect(Link(root).targetSync() == before, cancelling);
       expect(File('$root/files/escape').existsSync(), isFalse);
-      if (mode != 'cancel') {
+      if (!cancelling) {
         expect(File('$root/files/$to/$pack').readAsBytesSync(), next);
+        if (changing) {
+          final notesFile = File('$root/files/$to/$credits');
+          expect(notesFile.readAsBytesSync(), updated);
+          expect(notesFile.statSync().mode & 0x49, 0);
+        }
         expect(await store.launch(p.id, '$to/elemental'), 0);
       }
     });
