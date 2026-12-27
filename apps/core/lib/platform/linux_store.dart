@@ -269,6 +269,8 @@ class LinuxStore {
     required bool dev,
     required String? sha,
     required bool Function() cancelled,
+    bool requireEmpty = false,
+    ({String version, String digest})? expectedDevelopment,
   }) async {
     final root = _root(id);
     final paths = {executable, ...requiredFiles};
@@ -280,6 +282,20 @@ class LinuxStore {
     final desktopText = _desktopText(name, root);
     await _exclusive(root, () async {
       final previous = _active(root);
+      if (requireEmpty && previous != null) {
+        throw StateError('Already installed');
+      }
+      if (expectedDevelopment != null) {
+        final before = previous == null ? null : await _verified(previous);
+        if (before == null ||
+            before['dev'] != true ||
+            before['version'] != expectedDevelopment.version ||
+            before['digest'] != expectedDevelopment.digest ||
+            !dev ||
+            cancelled()) {
+          throw StateError('Installed version changed since review.');
+        }
+      }
       final desktop = _desktop(id);
       final stage = await root.createTemp('release-');
       final target = stage.path.split('/').last;

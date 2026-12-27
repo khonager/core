@@ -51,9 +51,13 @@ void main() {
     bool Function()? cancelled,
     String executable = binary,
     String name = 'Demo Game',
+    bool empty = false,
+    ({String version, String digest})? expected,
   }) async {
     final download = file ?? await archive();
     await store.install(
+      requireEmpty: empty,
+      expectedDevelopment: expected,
       id: id,
       name: name,
       executable: executable,
@@ -69,6 +73,29 @@ void main() {
     );
   }
 
+  test('pilot seed never replaces an existing version', () async {
+    await install(version: '2.0');
+    final before = await Link('$root/current').target();
+    await expectLater(install(empty: true), throwsStateError);
+    expect(await Link('$root/current').target(), before);
+  });
+  test('stale approval cannot replace another local build', () async {
+    await install(version: '2.0');
+    final current = await store.installed(id);
+    final before = await Link('$root/current').target();
+    await expectLater(
+      install(version: '2.0', expected: (version: '2.0', digest: 'changed')),
+      throwsStateError,
+    );
+    await expectLater(
+      install(
+        version: '2.0',
+        expected: (version: '1.0', digest: current!['digest'] as String),
+      ),
+      throwsStateError,
+    );
+    expect(await Link('$root/current').target(), before);
+  });
   test(
     'renaming a game keeps the launch path and protects edited shortcuts',
     () async {

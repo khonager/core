@@ -18,8 +18,12 @@ import 'details_screen.dart';
 import 'github_device_dialog.dart';
 import 'theme.dart';
 import 'library_screen.dart';
+import 'paired_devices.dart';
 
 Widget coreHome(Library library) {
+  if (!library.device.linux && library.device.android) {
+    return _PhoneHome(library);
+  }
   if (!library.device.linux || !LinuxStore.supported) {
     return LibraryScreen(library: library);
   }
@@ -33,6 +37,55 @@ Widget coreHome(Library library) {
       return GameLibrary(library: library, projects: games);
     },
   );
+}
+
+class _PhoneHome extends StatefulWidget {
+  const _PhoneHome(this.library);
+  final Library library;
+  @override
+  State<_PhoneHome> createState() => _PhoneHomeState();
+}
+
+class _PhoneHomeState extends State<_PhoneHome> {
+  bool devices = false;
+  @override
+  Widget build(BuildContext context) {
+    final library = widget.library;
+    return AnimatedBuilder(
+      animation: library,
+      builder: (context, _) {
+        final eos = library.projects
+            .where((p) => p.developmentFeed)
+            .firstOrNull;
+        if (eos == null) return LibraryScreen(library: library);
+        return PopScope(
+          canPop: !devices,
+          onPopInvokedWithResult: (popped, result) {
+            if (!popped && devices) setState(() => devices = false);
+          },
+          child: Scaffold(
+            body: devices
+                ? PairedDevices(project: eos, manageOnly: true)
+                : LibraryScreen(library: library),
+            bottomNavigationBar: NavigationBar(
+              selectedIndex: devices ? 1 : 0,
+              onDestinationSelected: (i) => setState(() => devices = i == 1),
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(Icons.apps_rounded),
+                  label: 'Library',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.devices),
+                  label: 'Devices',
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 }
 
 class GameLibrary extends StatefulWidget {
@@ -368,6 +421,28 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     } finally {
       if (mounted) focusAction();
     }
+  }
+
+  Future<void> devices() async {
+    final eos = games.singleWhere((g) => g.project.developmentFeed);
+    if (eos.locked || eos.checking || !eos.dev) {
+      message('Select EOS Development and wait for local activity to finish.');
+      return;
+    }
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PairedDevices(
+          receiveOnly: true,
+          project: eos.project,
+          store: eos.store,
+          cache: eos.cache,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    await eos.refresh();
+    if (mounted) focusAction();
   }
 
   Future<void> apps() async {
@@ -978,6 +1053,8 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
       ),
       const SizedBox(height: 20),
       button('Apps & builds', Icons.apps_rounded, apps),
+      if (games.any((g) => g.project.developmentFeed))
+        button('Devices', Icons.devices, devices),
       const SizedBox(height: 26),
       Text('My games', style: textTheme.titleMedium),
       const SizedBox(height: 12),

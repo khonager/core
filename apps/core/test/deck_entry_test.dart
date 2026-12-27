@@ -117,6 +117,9 @@ void main() {
           .cast<Map<String, dynamic>>()
           .map(Project.fromJson)
           .toList();
+      for (final project in lib.projects) {
+        lib.states[project.id] = ProjectState();
+      }
       await tester.pumpWidget(CoreApp(library: lib));
       expect(find.byType(GameLibrary), findsOneWidget);
       try {
@@ -235,6 +238,11 @@ void main() {
           await tap(11);
           expect(FocusManager.instance.primaryFocus?.debugLabel, 'Game 0');
         });
+        await tester.ensureVisible(find.text('Devices'));
+        await tester.tap(find.text('Devices'));
+        await tester.pumpAndSettle();
+        expect(find.text('Receive on this Deck'), findsOneWidget);
+        expect(find.text('Receive one request'), findsNothing);
       } finally {
         await tester.pumpWidget(const SizedBox.shrink());
       }

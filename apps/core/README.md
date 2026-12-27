@@ -194,6 +194,35 @@ failure. No Steam configuration files are edited. This requires x86_64 Linux,
 GTK 3, libsecret, GNU coreutils and util-linux flock. Direct controller support
 uses the optional SDL2 runtime. Nothing is installed into SteamOS itself.
 
+#### Devices on a trusted local network
+
+Open **Devices** in Android Core and in the Linux game sidebar. This first version
+supports Element of Survival on the Deck's Development channel. Leave Core in the
+foreground on both devices. Use only a private Wi-Fi network you trust.
+The Deck needs OpenSSL and an unlocked system keyring.
+
+1. Choose **Manage a Deck** on Android and **Receive on this Deck** on Linux.
+   Exchange the two public codes. Compare the full codes on both screens before
+   pairing. No GitHub credential or private key should be exchanged.
+2. Enable only the permissions you want on the Deck. Sharing the installed EOS
+   version, accepting first install requests and accepting update requests are
+   separate choices. All start off. Install and update eligibility can also
+   indicate whether the game is installed.
+3. Choose the private Wi-Fi address, then **Receive one request** on the Deck.
+   On Android enter that address and the one-time port within 60 seconds.
+   Check the version or request the exact latest Development version.
+4. For any install or update, review the target version, size and digest on the
+   Deck before approving. The Deck resolves the public release itself and
+   verifies the installation. A new connection needs a new receive window.
+
+Use **Stop** on the Deck to cancel before activation. Disconnecting on the phone
+alone cannot undo local approval. **Forget device** on the Deck revokes the
+controller and retires the Deck pairing key. Forgetting on Android clears
+its pairing and controller key. Pair both ends again if the yearly Deck
+certificate expires.
+No listener starts automatically. A disconnected device may be asleep or
+unreachable. Core cannot distinguish those states. Never forward the port.
+
 #### Native game releases
 
 Each approved project in `catalog/projects.json` sets `linuxX64.schema` to 1,
