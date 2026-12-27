@@ -1,0 +1,17 @@
+{
+  "name": "Element of Survival",
+  "version": "0.16.0",
+  "channel": "Development",
+  "platform": "Linux x86_64",
+  "asset": "Elemental-Crossing-v0.16-Linux.tar.gz",
+  "size": 308450466,
+  "digest": "sha256:8db3d19031bd26072d57d48c3a96440594115ec3401b87309764692794ebfb47",
+  "windows": {
+    "platform": "Windows x86_64",
+    "asset": "Elemental-Crossing-v0.16-Windows.zip",
+    "size": 278798615,
+    "digest": "sha256:6f4e4698659f49f55ec03c74b35d4939d6018abbaae63a78055e53ec27042756",
+    "verification": "Official verified Windows runner, identical Linux-tested resource pack; Windows execution unverified."
+  },
+  "verification": "All 50 packaged checks/processes passed; normal-time food rerun clean. Actual controls, visible Earth preview and obstruction test, recall, LAN host/guest/invalid code and preserved guest save. Real Windows/Deck LAN/graphics/FPS still unverified."
+}
