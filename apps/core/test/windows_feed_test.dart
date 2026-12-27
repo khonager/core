@@ -24,7 +24,9 @@ void main() {
       expect(tr.id, 955056447);
       for (final path in ['data/flutter_assets/.env', '.env', 'data/.env']) {
         final changed = jsonDecode(seed);
-        final row = changed['releases'].last;
+        final row = (changed['releases'] as List).singleWhere(
+          (r) => r['release']['project'] == 'trans',
+        );
         row['files'][path] = 'sha256:${'0' * 64}';
         row['release']['inventory'] =
             'sha256:${sha256.convert(utf8.encode(jsonEncode(row['files'])))}';

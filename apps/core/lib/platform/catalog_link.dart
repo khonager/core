@@ -70,6 +70,7 @@ enum Permission { status, install, update, launch }
 enum Item {
   gram,
   majika,
+  typesync,
   trans,
   unai,
   tipstroke,
