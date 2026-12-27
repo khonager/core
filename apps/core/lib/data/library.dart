@@ -78,6 +78,10 @@ class Library extends ChangeNotifier {
   }
 
   Future<void> init() async {
+    if (device.windowsX64) {
+      gameCatalog?.addListener(changed);
+      unawaited(gameCatalog?.refresh());
+    }
     try {
       final data =
           jsonDecode(await rootBundle.loadString('assets/catalog.json'))
@@ -86,7 +90,7 @@ class Library extends ChangeNotifier {
           .cast<Map<String, dynamic>>()
           .map(Project.fromJson)
           .map(
-            (p) => defaultTargetPlatform == TargetPlatform.windows
+            (p) => device.host == TargetPlatform.windows
                 ? p.windowsReleaseProject
                 : p,
           )
@@ -190,6 +194,7 @@ class Library extends ChangeNotifier {
 
   Future<void> _refresh({required bool automatic}) async {
     if (refreshing) return;
+    if (device.windowsX64) unawaited(gameCatalog?.refresh(force: !automatic));
     refreshing = true;
     refreshNotice = null;
     changed();
@@ -617,7 +622,20 @@ class Library extends ChangeNotifier {
   String? versionSummary(Project p, bool dev, {TargetPlatform? platform}) {
     final packageId = dev ? p.devPackageId ?? p.packageId : p.packageId;
     final state = states[p.id]!;
-    final target = platform ?? defaultTargetPlatform;
+    final target = device.host;
+    if (device.windowsX64 && dev) {
+      final live = gameCatalog?.current.windows
+          .where((w) => w.game == p.id)
+          .lastOrNull;
+      if (live != null) return 'Latest ${live.version}';
+    }
+    if (target == TargetPlatform.windows &&
+        (!device.windowsX64 || p.gameDelivery?['windowsX64'] == null)) {
+      return null;
+    }
+    if (!device.android && p.packageId != null && p.gameDelivery == null) {
+      return null;
+    }
     Iterable<Release>? history;
     if (device.android && p.packageId != null) {
       history = compatibleReleases(p, dev);

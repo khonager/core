@@ -5,6 +5,8 @@ import 'data/game_catalog.dart';
 import 'data/github.dart';
 import 'data/library.dart';
 import 'platform/device.dart';
+import 'platform/catalog_cache.dart'
+    if (dart.library.io) 'platform/catalog_cache_io.dart';
 import 'ui/build_activity.dart';
 import 'ui/home.dart' if (dart.library.io) 'ui/linux_home.dart';
 import 'ui/theme.dart';
@@ -16,12 +18,13 @@ Future<void> main() async {
   final device = Device();
   final github = GitHub();
   GameCatalog? catalog;
-  if (device.linux) {
+  if (device.linux || device.windowsX64) {
     try {
       catalog = GameCatalog(
         preferences,
         github.client,
         await rootBundle.loadString('assets/games-v1.json'),
+        cache: openCatalogCache(),
       );
     } catch (_) {
       // The installed project catalog can still open without the optional feed.

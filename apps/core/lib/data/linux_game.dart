@@ -31,7 +31,20 @@ class LinuxGame extends ChangeNotifier {
            Directory(
              '${Platform.environment['XDG_CACHE_HOME'] ?? '${Platform.environment['HOME']}/.cache'}/khonager-core-downloads',
            ),
-       dev = library.prefersDevelopment(project);
+       dev = library.prefersDevelopment(project) {
+    library.gameCatalog?.addListener(_catalogChanged);
+  }
+
+  void _catalogChanged() {
+    if (!_disposed &&
+        dev &&
+        action == null &&
+        library.gameCatalog?.current.entries[project.id]?.supports(project) ==
+            true) {
+      _choose();
+    }
+  }
+
   final Project project;
   late final Project _source = project.linuxReleaseProject;
   static String label(String version) => version
@@ -361,6 +374,7 @@ class LinuxGame extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    library.gameCatalog?.removeListener(_catalogChanged);
     _busyRetry?.cancel();
     cancel();
     super.dispose();

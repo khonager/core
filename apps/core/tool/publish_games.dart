@@ -105,11 +105,10 @@ Future<void> main(List<String> args) async {
   );
   final sha = ref['object']['sha'];
   final assets = <Map<String, dynamic>>[];
+  Map? windows;
   for (final a in release['assets'] as List) {
     final name = a['name'] as String;
-    if (name.endsWith('-Windows.zip') ||
-        name.endsWith('-Windows-x86_64.zip') ||
-        name.endsWith('.sha256')) {
+    if (name.endsWith('.sha256')) {
       continue;
     }
     check(
@@ -120,6 +119,11 @@ Future<void> main(List<String> args) async {
               'https://api.github.com/$_repo/releases/assets/${a["id"]}',
       'Unexpected asset.',
     );
+    if (name.endsWith('-Windows.zip') || name.endsWith('-Windows-x86_64.zip')) {
+      check(windows == null, 'Multiple Windows assets.');
+      windows = a;
+      continue;
+    }
     assets.add({
       for (final key in ['name', 'id', 'size', 'digest']) key: a[key],
     });
@@ -142,6 +146,86 @@ Future<void> main(List<String> args) async {
     games.add(row);
   } else {
     games[index] = row;
+  }
+  final winFile = Platform.environment['CORE_WINDOWS_ARCHIVE'];
+  if (winFile != null) {
+    check(
+      windows != null && (id == 'elemental' || id == 'shadow-strike-arena'),
+      'Missing supported Windows release.',
+    );
+    final win = windows!;
+    final title = id == 'elemental' ? 'elemental' : 'ShadowStrikeArena';
+    final root = id == 'elemental'
+        ? 'Elemental-Crossing-v${v.endsWith(".0") ? v.substring(0, v.length - 2) : v}-Windows'
+        : 'ShadowStrikeArena-Windows';
+    final dir = await Directory.systemTemp.createTemp('verified-windows-');
+    try {
+      final hashes = await extractGame(
+        archive: File(winFile),
+        target: dir,
+        files: {
+          '$root/$title.exe',
+          '$root/$title.pck',
+          if (id == 'elemental') '$root/LICENSE',
+        },
+        size: win['size'],
+        digest: win['digest'],
+        cancelled: () => false,
+      );
+      check(
+        hashes['$root/$title.exe'] ==
+            'sha256:582330ed96d4981bc408e6db5cf2c46033c5e46c43254f229a6ab1ee1711f9eb',
+        'Unrecognized Windows runner.',
+      );
+      final docs = id == 'elemental'
+          ? {
+              'LICENSE',
+              'ELEMENTAL-LAB.md',
+              'BOSS-DESIGN-NOTES.md',
+              'TRAVELER-CREDITS.txt',
+              'Asset Credits.txt',
+              'Audio-Credits.txt',
+            }
+          : {
+              'Godot-License.txt',
+              'Godot-Notices.txt',
+              'Barlow-OFL.txt',
+              'Inter-OFL.txt',
+              'COMBOS.md',
+              'AUDIO.md',
+              'MOVES.md',
+              'README.md',
+              'APPLE.md',
+              'LAN.md',
+              'ANDROID.md',
+            };
+      check(
+        hashes.length == docs.length + 2 &&
+            docs.every((d) => hashes.containsKey('$root/$d')),
+        'Windows file layout changed.',
+      );
+      final entry = {
+        'game': id,
+        'version': v,
+        'tag': tag,
+        for (final k in ['name', 'id', 'digest', 'size']) k: win[k],
+        'pack': hashes['$root/$title.pck'],
+      };
+      final history = (next['windows'] ??= []) as List;
+      final old = history
+          .where((w) => w['game'] == id && w['version'] == v)
+          .firstOrNull;
+      if (old == null) {
+        history.add(entry);
+      } else {
+        check(
+          jsonEncode(old) == jsonEncode(entry),
+          'Cannot replace a Windows release.',
+        );
+      }
+    } finally {
+      await dir.delete(recursive: true);
+    }
   }
   final data = '${const JsonEncoder.withIndent('  ').convert(next)}\n';
   final record = GameFeed.parse(data, previous: baseline).entries[id]!;
@@ -167,7 +251,8 @@ Future<void> main(List<String> args) async {
     );
   }
   await verifyArchive(record, File(input[2]));
-  if (baseline.entries[id]?.version == v) {
+  if (baseline.entries[id]?.version == v &&
+      baseline.windows.length == ((next['windows'] as List?)?.length ?? 0)) {
     stdout.writeln('$tag already verified. No change.');
     return;
   }
@@ -191,7 +276,7 @@ Future<void> main(List<String> args) async {
   final errors = child.stderr.drain<void>();
   child.stdin.write(
     jsonEncode({
-      'message': 'Update $tag in the Linux Development catalog',
+      'message': 'Update $tag in the desktop Development catalog',
       'sha': old['sha'],
       'branch': _branch,
       'content': base64Encode(utf8.encode(data)),

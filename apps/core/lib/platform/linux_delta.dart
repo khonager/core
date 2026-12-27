@@ -22,7 +22,7 @@ Future<void> reconstructPack({
         baseSize <= limit &&
         targetSize <= limit &&
         await base.length() == baseSize &&
-        await patch.length() <= 32 * _mib,
+        await patch.length() <= 64 * _mib,
   );
   for (final f in [base, patch]) {
     _requireDelta(

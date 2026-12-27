@@ -13,6 +13,7 @@ import '../domain/game_delivery.dart';
 import 'build_activity.dart';
 import 'github_sign_in_dialog.dart';
 import 'linux_install.dart';
+import 'windows_install_stub.dart' if (dart.library.io) 'windows_install.dart';
 import 'open_app.dart';
 import 'theme.dart';
 
@@ -111,6 +112,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
 
   Future<void> refreshDetails() async {
     if (refreshingDetails) return;
+    if (lib.device.windowsX64) unawaited(lib.gameCatalog?.refresh(force: true));
     setState(() => refreshingDetails = true);
     try {
       await initialRefresh;
@@ -758,17 +760,22 @@ class _DetailsScreenState extends State<DetailsScreen> {
     builder: (context, _) {
       final now = DateTime.now();
       final s = lib.states[p.id]!;
-      final platform = Theme.of(context).platform;
+      final platform = lib.device.host;
       final preview = p.gameDelivery?['androidPreview'] != null;
-      final showAndroid =
-          p.packageId != null && (!preview || lib.device.android);
+      final showAndroid = lib.device.android && p.packageId != null;
+      final windows = platform == TargetPlatform.windows && lib.device.windows;
+      final managed = windows && lib.device.windowsX64 && managedWindows(p);
       final desktopGame =
-          !showAndroid &&
-          ((platform == TargetPlatform.windows &&
-                  p.gameDelivery?['windowsX64'] != null) ||
-              (platform == TargetPlatform.macOS &&
-                  p.gameDelivery?['macosUniversal'] != null));
-      final delivery = platform == TargetPlatform.android
+          managed ||
+          (windows &&
+              lib.device.windowsX64 &&
+              p.gameDelivery?['windowsX64'] != null) ||
+          (platform == TargetPlatform.macOS &&
+              p.gameDelivery?['macosUniversal'] != null);
+      final delivery =
+          platform == TargetPlatform.android ||
+              managed ||
+              (platform == TargetPlatform.windows && !lib.device.windowsX64)
           ? null
           : GameDelivery.resolve(
               p,
@@ -867,7 +874,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                         ),
                         const SizedBox(height: 6),
                         Text(p.description),
-                        if (installed != null)
+                        if (showAndroid && installed != null)
                           Padding(
                             padding: const EdgeInsets.only(top: 8),
                             child: Text(
@@ -881,7 +888,8 @@ class _DetailsScreenState extends State<DetailsScreen> {
                 ],
               ),
               const SizedBox(height: 28),
-              LinuxInstall(p, key: ValueKey(p.id)),
+              if (lib.device.linux && !lib.device.android && !windows)
+                LinuxInstall(p, key: ValueKey(p.id)),
               if (p.website != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 20),
@@ -902,7 +910,19 @@ class _DetailsScreenState extends State<DetailsScreen> {
                 ),
                 const SizedBox(height: 20),
               ],
-              if (delivery != null) ...[
+              if (managed) ...[
+                WindowsInstall(
+                  key: ValueKey('windows-${p.id}'),
+                  library: lib,
+                  project: p,
+                  dev: dev,
+                ),
+                const SizedBox(height: 16),
+              ] else if (windows && !lib.device.windowsX64) ...[
+                const Notice('This Windows preview requires x64.'),
+              ] else if (windows && p.id == 'core') ...[
+                const Notice('Core is running on Windows x64.'),
+              ] else if (delivery != null) ...[
                 FilledButton.icon(
                   onPressed: busy ? null : () => open(delivery.url),
                   icon: const Icon(Icons.open_in_new_rounded),
@@ -931,30 +951,19 @@ class _DetailsScreenState extends State<DetailsScreen> {
                       ? 'Checking for compatible releases…'
                       : desktopGame
                       ? 'No verified download for this channel. Check GitHub access or try the other channel.'
-                      : 'No verified build for this device. Open Core on a Steam Deck or Linux x86_64 PC to check for native games.',
+                      : 'No verified build for this device.',
                 ),
                 const SizedBox(height: 16),
               ],
-              if (p.windowsDownload case final url?) ...[
-                FilledButton.icon(
-                  onPressed: busy ? null : () => open(url),
-                  icon: const Icon(Icons.desktop_windows_rounded),
-                  label: const Text('Download for Windows x64'),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Unsigned preview. Extract the ZIP before opening the app.',
-                ),
-                const SizedBox(height: 20),
-              ],
+              if (windows &&
+                  !desktopGame &&
+                  lib.device.windowsX64 &&
+                  p.id != 'core' &&
+                  p.linuxX64 == null &&
+                  !preview &&
+                  p.website == null)
+                const Notice('No verified Windows build for this app.'),
               if (showAndroid) ...[
-                if (p.windowsAsset != null) ...[
-                  Text(
-                    'Android releases',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 12),
-                ],
                 SegmentedButton<bool>(
                   segments: const [
                     ButtonSegment(value: false, label: Text('Stable')),
@@ -1149,8 +1158,6 @@ class _DetailsScreenState extends State<DetailsScreen> {
                             ? 'Please wait…'
                             : assets.isEmpty
                             ? 'View release on GitHub'
-                            : !lib.device.android
-                            ? 'Download APK'
                             : release.installLabel(installed),
                       ),
                     ),

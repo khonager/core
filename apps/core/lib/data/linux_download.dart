@@ -331,21 +331,23 @@ class LinuxDownload {
     int offset, {
     required bool api,
   }) async {
-    final request =
-        http.AbortableRequest('GET', uri, abortTrigger: _cancel.future)
-          ..followRedirects = false
-          ..headers.addAll({
-            if (api) ...github.headers,
-            'Accept': 'application/octet-stream',
-            'Accept-Encoding': 'identity',
-            if (offset > 0) 'Range': 'bytes=$offset-',
-          });
+    if (cancelled) throw const HttpException('Cancelled.');
+    final expiry = Completer<void>();
+    final abort = Future.any<void>([_cancel.future, expiry.future]);
+    final request = http.AbortableRequest('GET', uri, abortTrigger: abort)
+      ..followRedirects = false
+      ..headers.addAll({
+        if (api) ...github.headers,
+        'Accept': 'application/octet-stream',
+        'Accept-Encoding': 'identity',
+        if (offset > 0) 'Range': 'bytes=$offset-',
+      });
     return github.client
         .send(request)
         .timeout(
           const Duration(seconds: 30),
           onTimeout: () {
-            cancel();
+            expiry.complete();
             throw TimeoutException('Download timed out.');
           },
         );
@@ -366,7 +368,9 @@ class LinuxDownload {
     if (direct != null &&
         (direct.origin != 'https://github.com' ||
             direct.userInfo.isNotEmpty ||
-            !direct.path.startsWith('/khonager/core/releases/download/'))) {
+            (!direct.path.startsWith('/khonager/core/releases/download/') &&
+                direct.toString() !=
+                    'https://github.com/khonager/TipStroke/releases/download/windows-v0.1.2-preview.1/TipStroke-Windows-x64.zip'))) {
       throw const FormatException('Unexpected public release URL.');
     }
     var response = await _request(direct ?? api, offset, api: direct == null);

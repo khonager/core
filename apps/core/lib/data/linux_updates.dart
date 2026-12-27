@@ -229,7 +229,7 @@ Future<({File patch, LinuxDelta delta})?> linuxUpdate(
   final notes = await fetch('$stem-LAB.md', 1048576, spec: m['readme']);
   final patch = await fetch(
     'Elemental-Crossing-v${label(base)}-to-v${label(version)}.coredelta',
-    (build.size ~/ 2).clamp(1, 32 * 1048576),
+    (build.size ~/ 2).clamp(1, 64 * 1048576),
     spec: m['patch'],
   );
   return (

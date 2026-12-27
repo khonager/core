@@ -22,12 +22,16 @@ catalog preview; installing/uninstalling apps and notifications require Android.
 
 ### Windows x64
 
-[Download the Windows preview](https://github.com/khonager/core/releases/tag/windows-v0.1.0-preview.5).
+[Download the Windows preview](https://github.com/khonager/core/releases/tag/windows-v0.1.0-preview.6).
 Extract the entire ZIP and open `core.exe`. In **Devices**, use the
 [temporary LAN pairing flow](docs/devices-lan.md) with an updated phone,
 tablet or Deck. Select **Stable** for Odd Shift or **Development** for
 ShadowStrikeArena in Library. Game transfers in Devices are verified in Core.
-The normal **Download for Windows x64** button still opens your browser.
+Use **Install for Windows** in Library for local apps. Odd Shift uses Stable.
+ShadowStrikeArena, Element of Survival and TipStroke use Development.
+Core verifies the ZIP and stages each version under %LOCALAPPDATA%/CoreManagedGames.
+Launch works offline. Switch to Devices to request actions on another computer.
+Private Riverfold downloads still open GitHub. Element of Survival and ShadowStrikeArena can receive full verified Windows ZIP updates through the public game catalog.
 The Windows preview is unsigned. APK installation and notifications require Android.
 
 To build from the repository root with Flutter 3.47.0, Visual Studio 2022 Desktop development with C++ and Windows Developer Mode enabled, use PowerShell 7.
@@ -199,7 +203,7 @@ existing release.
 Core checks the pin, release asset identities, exact base archive digest and
 version, channel, target archive digest, size and tag, plus each file hash.
 The manifest cannot add a path to the installed inventory or replace the runner.
-Core limits updates to 64 files, 32 MiB of patches, 512 MiB per file and
+Core limits updates to 64 files, 32 MiB of patches (64 MiB for EOS), 512 MiB per file and
 1 GiB total output. Updates use the existing installation lock and atomic
 switch. Keep the full installer available for fallback and first installs.
 

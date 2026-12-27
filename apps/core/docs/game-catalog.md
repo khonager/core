@@ -1,6 +1,6 @@
-# Public Linux game releases
+# Public desktop game releases
 
-Core on Linux and Steam Deck checks a [small public feed](https://github.com/khonager/core/blob/catalog/development-v1/games.json) when the library opens and on Refresh. The branch is `catalog/development-v1`. Only the file `games.json` is served. This is separate from the Core Development branch, Android distribution, Windows preview, private repositories and Steam's store or shortcut list.
+Core on Linux, Steam Deck and Windows x64 checks a [small public feed](https://github.com/khonager/core/blob/catalog/development-v1/games.json) when the library opens and on Refresh. The branch is `catalog/development-v1`. Only the file `games.json` is served. This is separate from the Core Development branch, Android distribution, private repositories and Steam's store or shortcut list.
 
 ## Publish an update
 
@@ -12,6 +12,8 @@ From `apps/core` with the project's Dart dependencies installed, pass the projec
 dart tool/publish_games.dart elemental 0.31.0 /path/to/Elemental-Crossing-v0.31-Linux.tar.gz
 dart tool/publish_games.dart shadow-strike-arena 0.5.2 /path/to/ShadowStrikeArena-0.5.2-Linux-x86_64.tar.gz
 ```
+
+For EOS and ShadowStrikeArena, set the environment variable CORE_WINDOWS_ARCHIVE to the verified matching ZIP to include a Windows update. Core downloads complete ZIPs on Windows. The optional windows list is append-only so older installed versions remain verifiable offline. Windows uses a fixed engine hash and file layout. The publisher checks the executable, required documents and game pack against the same release. Never remove or overwrite a prior record.
 
 The helper checks the public release and tag, validates the proposed JSON with the same parser as Core, verifies the archive and checks the Linux engine hash. For EOS it also reads the tag-pinned distribution JSON. The default is a read-only preview. Review the resulting JSON. Append `--publish` to the same command to commit only the data file via an authorized GitHub CLI session. If a concurrent change conflicts, rerun the preview against the new revision. An already published version is a no-op. The publisher uses the GitHub REST API. The Deck needs no API quota for this feed or the game downloads.
 

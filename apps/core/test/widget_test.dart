@@ -41,6 +41,17 @@ class _PreviousPreview extends LinuxStore {
 }
 
 class TestDevice extends Device {
+  TargetPlatform? overrideHost;
+  bool x64 = true;
+  @override
+  TargetPlatform get host => overrideHost ?? super.host;
+  @override
+  bool get windows => overrideHost == null
+      ? super.windows
+      : overrideHost == TargetPlatform.windows;
+  @override
+  bool get windowsX64 => windows && x64;
+
   final launchedPackages = <String>[];
   final openedUrls = <String>[];
   @override
@@ -63,6 +74,11 @@ class TestDevice extends Device {
   Future<void> open(String url) async {
     openedUrls.add(url);
   }
+}
+
+class SigningDevice extends AndroidTestDevice {
+  @override
+  Future<void> install(String id) => TestDevice().install(id);
 }
 
 class PreviewDevice extends AndroidTestDevice {
@@ -719,16 +735,13 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        final download = find.text('Download for Windows x64');
+        final download = find.text('Install for Windows');
         expect(download, findsNothing);
         await tester.tap(find.text('Development'));
         await tester.pumpAndSettle();
         expect(download, findsOneWidget);
-        await tester.tap(download);
-        await tester.pumpAndSettle();
-        expect(device.openedUrls, [
-          '$publicWeb/download/$publicTag/$publicWin',
-        ]);
+        expect(find.textContaining('APK'), findsNothing);
+        expect(device.openedUrls, isEmpty);
         expect(
           winLib.versionSummary(
             winProject,
@@ -740,11 +753,13 @@ void main() {
       } finally {
         debugDefaultTargetPlatformOverride = null;
       }
+      device.overrideHost = TargetPlatform.macOS;
       expect(
         lib.versionSummary(project, true, platform: TargetPlatform.macOS),
         'Latest 0.4.0',
       );
       for (final platform in [TargetPlatform.macOS, TargetPlatform.iOS]) {
+        device.overrideHost = platform;
         await tester.pumpWidget(
           MaterialApp(
             theme: ThemeData(platform: platform),
@@ -1032,45 +1047,58 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await show(TargetPlatform.windows);
-    final download = find.text('Download for Windows x64');
-    expect(download, findsOneWidget);
-    await tester.tap(download);
-    await tester.pumpAndSettle();
-    expect(device.openedUrls, [address]);
+    device.overrideHost = TargetPlatform.windows;
     await show(TargetPlatform.android);
-    expect(download, findsNothing);
-    expect(find.textContaining('No verified build'), findsOneWidget);
+    expect(find.text('Install for Windows'), findsOneWidget);
+    expect(find.textContaining('APK'), findsNothing);
+    expect(device.openedUrls, isEmpty);
+    device.x64 = false;
+    await show(TargetPlatform.windows);
+    expect(find.text('Install for Windows'), findsNothing);
+    expect(find.textContaining('requires x64'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('Core and TipStroke open their Windows preview ZIPs', (
-    tester,
-  ) async {
-    final device = TestDevice();
-    final lib = (await tester.runAsync(() => library(device: device)))!;
-    addTearDown(lib.dispose);
-    for (final name in ['Core', 'TipStroke']) {
-      final project = lib.projects.singleWhere((p) => p.name == name);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: DetailsScreen(
-            key: ValueKey(name),
-            project: project,
-            library: lib,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Download for Windows x64'));
-      await tester.pumpAndSettle();
-      expect(
-        device.openedUrls.last,
-        startsWith('${project.githubUrl}/releases/download/windows-v'),
-      );
-      expect(device.openedUrls.last, endsWith('/$name-Windows-x64.zip'));
-    }
-  });
+  testWidgets(
+    'Windows, Linux and Android details use the device independently of theme',
+    (tester) async {
+      for (final device in [
+        TestDevice()..overrideHost = TargetPlatform.windows,
+        AndroidTestDevice(),
+        TestDevice()..overrideHost = TargetPlatform.linux,
+      ]) {
+        final lib = (await tester.runAsync(() => library(device: device)))!;
+        addTearDown(lib.dispose);
+        for (final id in ['core', 'tipstroke', 'elemental', 'trace']) {
+          final p = lib.projects.singleWhere((p) => p.id == id);
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: ThemeData(
+                platform: device.windows
+                    ? TargetPlatform.android
+                    : TargetPlatform.windows,
+              ),
+              home: DetailsScreen(key: ValueKey(id), project: p, library: lib),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('Download for Windows x64'), findsNothing);
+          if (!device.android) expect(find.textContaining('APK'), findsNothing);
+          if (device.windows && (id == 'tipstroke' || id == 'elemental')) {
+            await tester.tap(find.text('Development'));
+            await tester.pumpAndSettle();
+            expect(find.text('Install for Windows'), findsOneWidget);
+          } else {
+            expect(find.text('Install for Windows'), findsNothing);
+          }
+          if (device.android && p.packageId != null) {
+            expect(find.text('Development'), findsOneWidget);
+          }
+        }
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    },
+  );
 
   testWidgets('TipStroke compares the Android APK and excludes Pantheon', (
     tester,
@@ -1111,7 +1139,9 @@ void main() {
   });
 
   testWidgets('sorts apps by update, category, and name', (tester) async {
-    final lib = (await tester.runAsync(() => library()))!;
+    final lib = (await tester.runAsync(
+      () => library(device: AndroidTestDevice()),
+    ))!;
     addTearDown(lib.dispose);
     lib.states['core']!.releases = [
       Release(release('v2', false, '2026-10-20T12:00:00Z')),
@@ -1144,7 +1174,9 @@ void main() {
   testWidgets('latest release includes its local publication time', (
     tester,
   ) async {
-    final lib = (await tester.runAsync(() => library()))!;
+    final lib = (await tester.runAsync(
+      () => library(device: AndroidTestDevice()),
+    ))!;
     addTearDown(lib.dispose);
     final date = lib.states['core']!.latest(false)!.date.toLocal();
     await tester.pumpWidget(CoreApp(library: lib));
@@ -1244,6 +1276,7 @@ void main() {
     Completer<http.Response>? response;
     final lib = (await tester.runAsync(
       () => library(
+        device: AndroidTestDevice(),
         releaseResponse: (url) => url.path == '/repos/khonager/Trans/releases'
             ? response?.future
             : null,
@@ -1405,7 +1438,9 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final lib = (await tester.runAsync(() => library()))!;
+    final lib = (await tester.runAsync(
+      () => library(device: AndroidTestDevice()),
+    ))!;
     addTearDown(lib.dispose);
     await tester.pumpWidget(CoreApp(library: lib));
     await tester.pumpAndSettle();
@@ -1528,7 +1563,9 @@ void main() {
   );
 
   testWidgets('invalid saved channel opens Stable', (tester) async {
-    final lib = (await tester.runAsync(() => library()))!;
+    final lib = (await tester.runAsync(
+      () => library(device: AndroidTestDevice()),
+    ))!;
     addTearDown(lib.dispose);
     await lib.preferences.setString('release.development.trans', 'invalid');
     await tester.pumpWidget(CoreApp(library: lib));
@@ -1541,7 +1578,9 @@ void main() {
   testWidgets('development tab shows commits from its release tag', (
     tester,
   ) async {
-    final lib = (await tester.runAsync(() => library()))!;
+    final lib = (await tester.runAsync(
+      () => library(device: AndroidTestDevice()),
+    ))!;
     addTearDown(lib.dispose);
     await tester.pumpWidget(CoreApp(library: lib));
     await tester.pumpAndSettle();
@@ -1562,7 +1601,9 @@ void main() {
   testWidgets('active build shows current step and prior-build estimates', (
     tester,
   ) async {
-    final lib = (await tester.runAsync(() => library()))!;
+    final lib = (await tester.runAsync(
+      () => library(device: AndroidTestDevice()),
+    ))!;
     addTearDown(lib.dispose);
     final started = DateTime.now().toUtc().subtract(const Duration(minutes: 3));
     final state = lib.states['core']!;
@@ -1684,7 +1725,9 @@ void main() {
   testWidgets('installed app icon opens the app while row opens details', (
     tester,
   ) async {
-    final lib = (await tester.runAsync(() => library()))!;
+    final lib = (await tester.runAsync(
+      () => library(device: AndroidTestDevice()),
+    ))!;
     addTearDown(lib.dispose);
     lib.installed['de.khonager.trans'] = '1.0';
     lib.changed();
@@ -1732,7 +1775,9 @@ void main() {
   testWidgets('search, details, release channels and notification sheet work', (
     tester,
   ) async {
-    final lib = (await tester.runAsync(() => library()))!;
+    final lib = (await tester.runAsync(
+      () => library(device: AndroidTestDevice()),
+    ))!;
     addTearDown(lib.dispose);
     await tester.pumpWidget(CoreApp(library: lib));
     await tester.pumpAndSettle();
@@ -1754,7 +1799,9 @@ void main() {
   testWidgets('signing mismatch explains recovery and opens the release', (
     tester,
   ) async {
-    final lib = (await tester.runAsync(() => library()))!;
+    final lib = (await tester.runAsync(
+      () => library(device: SigningDevice()),
+    ))!;
     addTearDown(lib.dispose);
     lib.downloads['core.dev'] = {'phase': 'ready'};
     await tester.pumpWidget(CoreApp(library: lib));
@@ -1793,7 +1840,9 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      final lib = (await tester.runAsync(() => library()))!;
+      final lib = (await tester.runAsync(
+        () => library(device: AndroidTestDevice()),
+      ))!;
       addTearDown(lib.dispose);
       await tester.pumpWidget(CoreApp(library: lib));
       if (size.width < 900) {
@@ -1837,7 +1886,7 @@ void main() {
         }
       } else {
         expect(tester.getSize(find.byType(RefreshIndicator).first).width, 390);
-        expect(find.text('Latest stable release'), findsOneWidget);
+        expect(find.text('Device compatibility unknown'), findsOneWidget);
         expect(find.text('v1.2.0'), findsOneWidget);
       }
     });
@@ -1847,7 +1896,9 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final lib = (await tester.runAsync(() => library()))!;
+    final lib = (await tester.runAsync(
+      () => library(device: AndroidTestDevice()),
+    ))!;
     addTearDown(lib.dispose);
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);

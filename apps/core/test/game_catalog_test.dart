@@ -41,6 +41,18 @@ Map newer() {
       'digest': 'sha256:${'e' * 64}',
     },
   ];
+  d['windows'] = [
+    {
+      'game': 'elemental',
+      'version': '0.32.0',
+      'tag': 'elemental-0.32.0-dev.1',
+      'name': 'Elemental-Crossing-v0.32-Windows.zip',
+      'size': 500,
+      'id': 95,
+      'digest': 'sha256:${'6' * 64}',
+      'pack': 'sha256:${'a' * 64}',
+    },
+  ];
   d['games'].add({
     'id': 'game-cloud',
     'title': 'Cloud Game',
@@ -96,6 +108,13 @@ void main() {
       (m) => m['revision'] = 1,
       (m) => m['channel'] = 'stable',
       (m) => m['schema'] = 2,
+      (m) => m['windows'][0]['url'] = 'https://example.org',
+      (m) => m['windows'][0]['id'] = 91,
+      (m) => m['windows'][0]['tag'] = 'main',
+      (m) => m['windows'][0]['name'] = '../run.exe',
+      (m) => m['windows'][0]['version'] = '0.33.0',
+      (m) => m['windows'][0]['pack'] = '...',
+      (m) => m['windows'][0]['size'] = 1 << 30,
       (m) => m['games'].removeAt(1),
       (m) => m['games'].add(m['games'].first),
       (m) => m['games'][2]['id'] = 'riverfold',
@@ -119,6 +138,17 @@ void main() {
         throwsA(anything),
       );
     }
+    final removed = newer()
+      ..remove('windows')
+      ..['revision'] = 3;
+    expect(
+      () => GameFeed.parse(jsonEncode(removed), previous: fresh),
+      throwsFormatException,
+    );
+    expect(
+      fresh.windows.single.url.toString(),
+      'https://github.com/khonager/core/releases/download/elemental-0.32.0-dev.1/Elemental-Crossing-v0.32-Windows.zip',
+    );
     final lower = jsonDecode(seed)..['revision'] = 3;
     lower['games'].add(newer()['games'].last);
     expect(

@@ -1,0 +1,130 @@
+import 'package:material_ui/material_ui.dart';
+import '../domain/project.dart';
+import '../data/library.dart';
+import '../data/windows_games.dart';
+
+bool managedWindows(Project p) => WindowsGames.localItem(p) != null;
+
+class WindowsInstall extends StatefulWidget {
+  const WindowsInstall({
+    super.key,
+    required this.project,
+    required this.library,
+    required this.dev,
+    this.manager,
+  });
+  final Project project;
+  final Library library;
+  final bool dev;
+  final WindowsGames? manager;
+  @override
+  State<WindowsInstall> createState() => _WindowsInstallState();
+}
+
+class _WindowsInstallState extends State<WindowsInstall> {
+  late final games = widget.manager ?? WindowsGames(widget.library);
+  String? installed, error;
+  bool working = true;
+  @override
+  void initState() {
+    super.initState();
+    inspect();
+  }
+
+  Future<void> inspect() async {
+    try {
+      installed = await games.installed(
+        WindowsGames.localItem(widget.project)!,
+      );
+      error = null;
+    } catch (_) {
+      installed = null;
+      error =
+          'Could not verify the local installation. Your files have been kept.';
+    }
+    if (mounted) setState(() => working = false);
+  }
+
+  Future<void> act(bool launch) async {
+    if (working) return;
+    setState(() {
+      working = true;
+      error = null;
+    });
+    try {
+      if (launch) {
+        await games.launchLocal(widget.project, installed!);
+      } else {
+        await games.installLocal(widget.project);
+        await inspect();
+        return;
+      }
+    } catch (_) {
+      error =
+          'Could not complete this action. Check the installation and try again.';
+    }
+    if (mounted) setState(() => working = false);
+  }
+
+  @override
+  void dispose() {
+    if (widget.manager == null) {
+      games.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: games,
+    builder: (context, _) {
+      final offer = games.localOffer(widget.project, widget.dev);
+      final upgrade =
+          offer != null &&
+          (installed == null ||
+              (compareAvailableVersion(installed!, offer.version) ?? 0) > 0);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (installed != null) ...[
+            Text('Installed $installed · Windows x64'),
+            FilledButton.icon(
+              onPressed: working ? null : () => act(true),
+              icon: const Icon(Icons.play_arrow),
+              label: const Text('Launch'),
+            ),
+          ],
+          if (offer == null)
+            const Text('No verified Windows build in this channel.'),
+          if (upgrade) ...[
+            Text('Windows x64 · ${offer.version} · Unsigned preview'),
+            FilledButton.icon(
+              onPressed: working || error != null ? null : () => act(false),
+              icon: const Icon(Icons.download),
+              label: Text(
+                installed == null
+                    ? 'Install for Windows'
+                    : 'Update for Windows',
+              ),
+            ),
+          ],
+          if (games.status.isNotEmpty) Text(games.status),
+          if (games.busy)
+            TextButton(onPressed: games.cancel, child: const Text('Cancel')),
+          if (error != null) ...[
+            Text(error!),
+            TextButton(
+              onPressed: working
+                  ? null
+                  : () {
+                      setState(() => working = true);
+                      inspect();
+                    },
+              child: const Text('Check again'),
+            ),
+          ],
+        ],
+      );
+    },
+  );
+}

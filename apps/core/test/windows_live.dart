@@ -1,3 +1,5 @@
+import 'package:core_app/domain/game_feed.dart';
+import 'package:core_app/data/game_catalog.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' hide Link;
@@ -16,10 +18,99 @@ class _PC extends Device {
   @override
   bool get windows => true;
   @override
+  bool get android => false;
+  @override
   bool get linux => false;
 }
 
 void main() {
+  test(
+    'Local Windows cards install public apps without pairing or a token',
+    () async {
+      final profile = await Directory.systemTemp.createTemp('core-windows-');
+      addTearDown(() => profile.delete(recursive: true));
+      SharedPreferences.setMockInitialValues({});
+      final client = IOClient();
+      final catalog = GameCatalog(
+        await SharedPreferences.getInstance(),
+        client,
+        File('assets/games-v1.json').readAsStringSync(),
+      );
+      final lib = Library(
+        gameCatalog: catalog,
+        preferences: await SharedPreferences.getInstance(),
+        github: GitHub(client: client),
+        device: _PC(),
+      );
+      addTearDown(lib.dispose);
+      lib.projects =
+          (jsonDecode(File('assets/catalog.json').readAsStringSync()) as List)
+              .cast<Map<String, dynamic>>()
+              .map(Project.fromJson)
+              .map((p) => p.windowsReleaseProject)
+              .toList();
+      final games = WindowsGames(lib, profile: profile);
+      addTearDown(games.dispose);
+
+      for (final pair in [
+        (Item.tipstroke, 'tipstroke'),
+        (Item.elemental, 'elemental'),
+      ]) {
+        final project = lib.projects.singleWhere((p) => p.id == pair.$2);
+        expect(WindowsGames.offer(project, false), isNull);
+        await lib.rememberChannel(project, true);
+        final build = WindowsGames.offer(project, true)!;
+        expect(await games.installed(pair.$1), isNull);
+        await games.installLocal(project);
+        expect(
+          await games.installed(pair.$1),
+          build.version,
+          reason: games.status,
+        );
+        await expectLater(games.installLocal(project), throwsStateError);
+        if (pair.$1 == Item.elemental) {
+          final fixture = await client.get(
+            Uri.parse(
+              'https://raw.githubusercontent.com/khonager/core/64d61869169f4f16f7518d596cb04823b782153e/games.json',
+            ),
+          );
+          expect(fixture.statusCode, 200);
+          catalog.current = GameFeed.parse(
+            fixture.body,
+            previous: catalog.current,
+          );
+          expect(games.localOffer(project, true)!.version, '0.32.0');
+          expect(await games.installed(pair.$1), '0.31.0');
+          final save = File('${profile.path}/fixture.save')
+            ..writeAsStringSync('keep');
+          await games.installLocal(project);
+          expect(
+            await games.installed(pair.$1),
+            '0.32.0',
+            reason: games.status,
+          );
+          expect(save.readAsStringSync(), 'keep');
+          await expectLater(games.installLocal(project), throwsStateError);
+        }
+        if (Platform.isWindows && pair.$1 == Item.elemental) {
+          final dir =
+              '${profile.path}/CoreManagedGames/elemental-0.32.0/Elemental-Crossing-v0.32-Windows';
+          final run = await Process.run(
+            '$dir/elemental.exe',
+            ['--headless', '--fixed-fps', '60', '--quit-after', '300'],
+            workingDirectory: dir,
+            environment: {
+              'APPDATA': profile.path,
+              'LOCALAPPDATA': profile.path,
+            },
+          );
+          expect(run.exitCode, 0, reason: run.stderr.toString());
+        }
+      }
+    },
+    timeout: const Timeout(Duration(minutes: 8)),
+  );
+
   test(
     'Public Windows installs, cancellation, approved update and local validation',
     () async {

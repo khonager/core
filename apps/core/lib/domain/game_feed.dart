@@ -111,6 +111,7 @@ class GameRecord {
             '^${RegExp.escape(id)}'
             r'-(?:[0-9]|[1-5][0-9]|6[0-3])\.coredelta$',
           );
+    final patchLimit = (eos ? 64 : 32) << 20;
     var patchBytes = 0;
     for (final a in files.cast<Map<String, dynamic>>()) {
       _fields(a, {'name', 'id', 'digest', 'size'});
@@ -124,7 +125,7 @@ class GameRecord {
           : eos && name == '$stem-Asset-Credits.txt'
           ? 256 << 10
           : patch.hasMatch(name)
-          ? 32 << 20
+          ? patchLimit
           : 0;
       _check(
         !assets.containsKey(name) &&
@@ -145,7 +146,7 @@ class GameRecord {
     }
     _check(
       assets.containsKey(archive) &&
-          patchBytes <= 32 << 20 &&
+          patchBytes <= patchLimit &&
           (files.length == 1 ||
               (assets.containsKey(manifest) &&
                   patchBytes > 0 &&
@@ -165,15 +166,76 @@ class GameRecord {
   }
 }
 
+/// Immutable history keeps installed versions verifiable while offline.
+class WindowsRecord {
+  final Map<String, dynamic> row;
+  WindowsRecord._(this.row);
+  String get game => row['game'];
+  String get version => row['version'];
+  String get pack => row['pack'];
+  String get digest => row['digest'];
+  int get size => row['size'];
+  int get id => row['id'];
+  Uri get url =>
+      Uri.parse('$_web/releases/download/${row["tag"]}/${row["name"]}');
+  factory WindowsRecord.parse(
+    Map<String, dynamic> row,
+    Set<int> ids,
+    GameRecord current,
+  ) {
+    _fields(row, {
+      'game',
+      'version',
+      'tag',
+      'name',
+      'id',
+      'size',
+      'digest',
+      'pack',
+    });
+    final v = row['version'] as String;
+    final short = v.endsWith('.0') ? v.substring(0, v.length - 2) : v;
+    final eos = current.eos;
+    final name = eos
+        ? 'Elemental-Crossing-v$short-Windows.zip'
+        : 'ShadowStrikeArena-$v-Windows-x86_64.zip';
+    final tag = eos ? 'elemental-$v-dev.1' : 'shadow-strike-arena-$v';
+    final base = eos ? '0.31.0' : '0.5.2';
+    _check(
+      (eos || current.id == 'shadow-strike-arena') &&
+          _version.hasMatch(v) &&
+          compareAvailableVersion(base, v) == 1 &&
+          [0, 1].contains(compareAvailableVersion(v, current.version)) &&
+          row['tag'] == tag &&
+          row['name'] == name &&
+          _positive(row['id'], 9007199254740991) &&
+          ids.add(row['id']) &&
+          _positive(row['size'], 512 << 20) &&
+          [
+            row['digest'],
+            row['pack'],
+          ].every((x) => _digest.hasMatch(x) && x != 'sha256:${'0' * 64}'),
+    );
+    return WindowsRecord._(Map.unmodifiable(row));
+  }
+}
+
 class GameFeed {
-  GameFeed._(this.revision, this.entries);
+  GameFeed._(this.revision, this.entries, this.windows);
+  final List<WindowsRecord> windows;
   final int revision;
   final Map<String, GameRecord> entries;
 
   factory GameFeed.parse(String text, {GameFeed? previous}) {
     _check(utf8.encode(text).length <= gameFeedLimit);
     final data = jsonDecode(text) as Map;
-    _fields(data, {'schema', 'channel', 'revision', 'games'});
+    _fields(data, {
+      'schema',
+      'channel',
+      'revision',
+      'games',
+      if (data.containsKey('windows')) 'windows',
+    });
     final games = data['games'] as List;
     _check(
       data['schema'] is int &&
@@ -198,9 +260,39 @@ class GameFeed {
       entries.containsKey('elemental') &&
           entries.containsKey('shadow-strike-arena'),
     );
-    final feed = GameFeed._(data['revision'], entries);
+    final windows = <WindowsRecord>[];
+    final last = <String, String>{};
+    if (data.containsKey('windows')) {
+      final rows = data['windows'] as List;
+      _check(rows.isNotEmpty && rows.length <= 512);
+      for (final row in rows) {
+        final record = WindowsRecord.parse(row, ids, entries[row['game']]!);
+        _check(
+          !last.containsKey(record.game) ||
+              compareAvailableVersion(last[record.game]!, record.version) == 1,
+        );
+        last[record.game] = record.version;
+        windows.add(record);
+      }
+    }
+    final feed = GameFeed._(
+      data['revision'],
+      entries,
+      List.unmodifiable(windows),
+    );
     if (previous != null) {
-      _check(feed.revision >= previous.revision);
+      _check(
+        feed.revision >= previous.revision &&
+            windows.length >= previous.windows.length,
+      );
+      for (var i = 0; i < previous.windows.length; i++) {
+        _check(
+          jsonEncode(windows[i].row) == jsonEncode(previous.windows[i].row),
+        );
+      }
+      if (feed.revision == previous.revision) {
+        _check(windows.length == previous.windows.length);
+      }
       if (feed.revision == previous.revision) {
         _check(entries.length == previous.entries.length);
       }

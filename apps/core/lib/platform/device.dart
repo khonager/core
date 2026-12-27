@@ -1,3 +1,6 @@
+import 'desktop_arch_stub.dart'
+    if (dart.library.io) 'desktop_arch.dart'
+    as arch;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -10,6 +13,14 @@ class Device {
   bool get linux => !kIsWeb && defaultTargetPlatform == TargetPlatform.linux;
   bool get windows =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
+  bool get windowsX64 => windows && arch.windowsX64;
+  TargetPlatform get host => android
+      ? TargetPlatform.android
+      : windows
+      ? TargetPlatform.windows
+      : linux
+      ? TargetPlatform.linux
+      : defaultTargetPlatform;
   bool get secureStorage => android || linux || windows;
 
   Future<int?> androidApi() async {

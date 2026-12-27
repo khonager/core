@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/game_feed.dart';
+import '../platform/catalog_cache.dart' show CatalogCache;
 
 /// Same GitHub repository as the public binaries. Never send the GitHub
 /// session here, follow redirects or accept a user-selected catalog origin.
@@ -19,7 +20,7 @@ class GameCatalog extends ChangeNotifier {
   static const _ttl = Duration(minutes: 5);
   final SharedPreferences preferences;
   final http.Client client;
-  GameFeed current;
+  late GameFeed current;
   String? _etag;
   DateTime? _checked;
   Future<void>? _active;
@@ -27,17 +28,22 @@ class GameCatalog extends ChangeNotifier {
   bool _disposed = false;
   bool stale = false;
 
-  GameCatalog(this.preferences, this.client, String seed)
-    : current = GameFeed.parse(seed) {
+  final CatalogCache? cache;
+  final GameFeed _seed;
+  late String _raw;
+
+  GameCatalog(this.preferences, this.client, String seed, {this.cache})
+    : _seed = GameFeed.parse(seed) {
+    current = _seed;
+    _raw = seed;
     try {
-      final cache = preferences.getString(_key);
-      if (cache == null || cache.length > gameFeedLimit * 2 + 1024) return;
-      final stored = jsonDecode(cache) as Map;
+      final stored = _decode(
+        cache == null ? preferences.getString(_key) : cache!.read(),
+      );
+      if (stored == null) return;
       final raw = stored['data'] as String;
-      if (stored['checksum'] != sha256.convert(utf8.encode(raw)).toString()) {
-        return;
-      }
       current = GameFeed.parse(raw, previous: current);
+      _raw = raw;
       _etag = _safe(stored['etag']);
       final last = DateTime.tryParse(stored['checked'] as String);
       if (last != null && !last.isAfter(DateTime.now())) _checked = last;
@@ -45,6 +51,61 @@ class GameCatalog extends ChangeNotifier {
       /* Missing, corrupt or older than the bundled catalog. */
     }
   }
+  Map? _decode(String? value) {
+    if (value == null || value.length > gameFeedLimit * 2 + 1024) return null;
+    try {
+      final stored = jsonDecode(value) as Map;
+      final raw = stored['data'] as String;
+      return stored['checksum'] == sha256.convert(utf8.encode(raw)).toString()
+          ? stored
+          : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _save(String raw, String? tag, DateTime now) async {
+    final stored = jsonEncode({
+      'data': raw,
+      'checksum': sha256.convert(utf8.encode(raw)).toString(),
+      'etag': tag,
+      'checked': now.toUtc().toIso8601String(),
+    });
+    void validate(String? previous) {
+      if (_disposed || _abort?.isCompleted == true) throw StateError('Aborted');
+      final data = _decode(previous)?['data'] as String?;
+      if (data == null) return;
+      GameFeed latest;
+      try {
+        latest = GameFeed.parse(data, previous: _seed);
+      } catch (_) {
+        return; // Corrupt or older than the bootstrap.
+      }
+      // A concurrent newer feed or a conflicting immutable entry vetoes the
+      // write. Never discard that feed just because our request started first.
+      GameFeed.parse(raw, previous: latest);
+    }
+
+    if (cache case final disk?) return disk.replace(stored, validate);
+    final previous = preferences.getString(_key);
+    validate(previous);
+    try {
+      if (!await preferences.setString(_key, stored)) {
+        throw StateError('Catalog cache unavailable');
+      }
+    } catch (_) {
+      // Legacy SharedPreferences updates its in-memory view before commit.
+      if (preferences.getString(_key) == stored) {
+        if (previous == null) {
+          await preferences.remove(_key);
+        } else {
+          await preferences.setString(_key, previous);
+        }
+      }
+      rethrow;
+    }
+  }
+
   String? _safe(Object? tag) =>
       tag is String && RegExp(r'^(W/)?"[a-zA-Z0-9._-]{1,120}"$').hasMatch(tag)
       ? tag
@@ -75,7 +136,9 @@ class GameCatalog extends ChangeNotifier {
       final res = await client.send(req).timeout(const Duration(seconds: 12));
       if (res.statusCode == 304 && _etag != null) {
         await res.stream.listen(null).cancel();
-        _checked = DateTime.now();
+        final now = DateTime.now();
+        await _save(_raw, _etag, now);
+        _checked = now;
         stale = false;
         return;
       }
@@ -97,18 +160,11 @@ class GameCatalog extends ChangeNotifier {
       if (_disposed || abort.isCompleted) return;
       final tag = _safe(res.headers['etag']);
       final now = DateTime.now();
-      final stored = jsonEncode({
-        'data': raw,
-        'checksum': sha256.convert(utf8.encode(raw)).toString(),
-        'etag': tag,
-        'checked': now.toIso8601String(),
-      });
-      if (!await preferences.setString(_key, stored)) {
-        throw StateError('Catalog cache unavailable');
-      }
+      await _save(raw, tag, now);
       if (_disposed) return;
       final changed = feed.revision != current.revision;
       current = feed;
+      _raw = raw;
       _etag = tag;
       _checked = now;
       stale = false;
@@ -116,6 +172,23 @@ class GameCatalog extends ChangeNotifier {
     } catch (_) {
       stale = true;
       _checked = DateTime.now();
+      // A competing owner process may have committed a newer feed. Reuse
+      // that snapshot only if it also advances our last accepted history.
+      if (!_disposed && cache != null) {
+        try {
+          final saved = _decode(cache!.read());
+          final raw = saved?['data'] as String?;
+          if (raw == null) return;
+          final latest = GameFeed.parse(raw, previous: current);
+          if (latest.revision <= current.revision) return;
+          current = latest;
+          _raw = raw;
+          _etag = _safe(saved?['etag']);
+          notifyListeners();
+        } catch (_) {
+          // An unreadable or incompatible cache cannot displace current.
+        }
+      }
     } finally {
       deadline.cancel();
       _abort = null;

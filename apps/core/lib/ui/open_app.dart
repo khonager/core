@@ -10,6 +10,7 @@ VoidCallback? appLauncher(
   Project project, {
   bool dev = false,
 }) {
+  if (!library.device.android) return null;
   final packages = dev
       ? [project.devPackageId, project.packageId]
       : [project.packageId, project.devPackageId];

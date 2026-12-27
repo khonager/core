@@ -43,7 +43,8 @@ class _CatalogSessionState extends State<CatalogSession>
   List<Item> get available => [
     for (final i in Item.values)
       if (windows != null
-          ? windowsTitles.containsKey(i) &&
+          ? widget.library.device.windowsX64 &&
+                windowsTitles.containsKey(i) &&
                 widget.library.projects.any((p) => p.id == sharedProjects[i])
           : widget.library.device.android
           ? androidItems.contains(i) &&
