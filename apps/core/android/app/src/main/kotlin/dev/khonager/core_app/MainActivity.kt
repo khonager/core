@@ -15,7 +15,6 @@ import android.os.Build
 import android.os.Environment
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
-import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -31,6 +30,17 @@ class MainActivity : FlutterActivity() {
     private val manager by lazy { getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager }
     private val scheduledJobs = mutableSetOf<String>()
     private var permissionResult: MethodChannel.Result? = null
+
+    private val sessions by lazy { Sessions(this) }
+
+    override fun onResume() {
+        super.onResume()
+        sessions.resume(this)
+    }
+    override fun onPause() {
+        if (Sessions.foreground.get() === this) Sessions.foreground.clear()
+        super.onPause()
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -60,6 +70,7 @@ class MainActivity : FlutterActivity() {
                                     require(!pkg.isNullOrBlank()) { "This project has no configured Android package ID." }
                                     val size = call.argument<Number>("size")?.toLong() ?: 0L
                                     require(size > 0) { "Missing APK size. Refresh releases and try again." }
+                                    check(!prefs.getBoolean("$id.installing", false)) { "Finish the current installation first." }
                                     cancel(id)
                                     val job = UUID.randomUUID().toString()
                                     prefs.edit().putString("$id.job", job)
@@ -85,7 +96,11 @@ class MainActivity : FlutterActivity() {
                             }
                             result.success(null)
                         }
-                        "cancel" -> { cancel(id); result.success(null) }
+                        "cancel" -> {
+                            if (prefs.contains("$id.session")) sessions.fail(id, "Cancellation requested. Check Android for the final status.")
+                            else cancel(id)
+                            result.success(null)
+                        }
                         "install" -> {
                             val file = apkFile(id)
                             require(file.exists()) { "Download the APK again before installing." }
@@ -107,6 +122,8 @@ class MainActivity : FlutterActivity() {
                             } catch (_: PackageManager.NameNotFoundException) {
                                 null
                             }
+                            val newCertificates = signingCertificates(downloaded)
+                            require(newCertificates.isNotEmpty()) { "APK signing certificate unavailable." }
                             if (current != null) {
                                 if (versionCode(downloaded) < versionCode(current)) {
                                     result.error(
@@ -117,10 +134,7 @@ class MainActivity : FlutterActivity() {
                                     return@setMethodCallHandler
                                 }
                                 val existingCertificates = signingCertificates(current)
-                                val newCertificates = signingCertificates(downloaded)
-                                if (existingCertificates.isNotEmpty() && newCertificates.isNotEmpty() &&
-                                    existingCertificates.intersect(newCertificates).isEmpty()
-                                ) {
+                                if (!InstallPolicy.compatible(existingCertificates, newCertificates)) {
                                     result.error("signing", "Android cannot update this app because the installed copy uses a different signing key.", null)
                                     return@setMethodCallHandler
                                 }
@@ -129,16 +143,7 @@ class MainActivity : FlutterActivity() {
                                 startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
                                 result.error("permission", "Allow Core to install apps, then tap Install downloaded APK again.", null)
                             } else {
-                                val uri = FileProvider.getUriForFile(this, "$packageName.downloads", file)
-                                prefs.edit()
-                                    .putBoolean("$id.installing", true)
-                                    .putLong("$id.installedAt", current?.lastUpdateTime ?: 0L)
-                                    .putString("active.install", id)
-                                    .apply()
-                                val intent = Intent(Intent.ACTION_INSTALL_PACKAGE).setData(uri)
-                                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                    .putExtra(Intent.EXTRA_RETURN_RESULT, true)
-                                startActivityForResult(intent, 82)
+                                sessions.start(id, file, info.packageName, versionCode(downloaded))
                                 result.success(null)
                             }
                         }
@@ -207,7 +212,7 @@ class MainActivity : FlutterActivity() {
         val downloadId = prefs.getLong("$id.download", -1)
         if (downloadId != -1L) manager.remove(downloadId)
         apkFile(id).delete()
-        val editor = prefs.edit().remove("$id.job").remove("$id.state").remove("$id.source")
+        val editor = prefs.edit().remove("$id.confirmed").remove("$id.installError").remove("$id.job").remove("$id.state").remove("$id.source")
             .remove("$id.api").remove("$id.size").remove("$id.digest").remove("$id.etag")
             .remove("$id.download").remove("$id.package")
             .remove("$id.installing").remove("$id.installedAt").remove("$id.releaseTag")
@@ -243,20 +248,19 @@ class MainActivity : FlutterActivity() {
             data["version"] = info.versionName
             data["identity"] = identity(info)
         } catch (_: PackageManager.NameNotFoundException) { }
-        if (prefs.getBoolean("$id.installing", false) && !pkg.isNullOrBlank()) {
-            val installedAt = prefs.getLong("$id.installedAt", -1L)
-            val installCompleted = if (installedAt >= 0L) {
-                try {
-                    packageManager.getPackageInfo(pkg, 0).lastUpdateTime != installedAt
-                } catch (_: PackageManager.NameNotFoundException) { false }
-            } else false
-            // Updating Core kills this activity before its installer result arrives.
-            // Older versions did not save installedAt, so clear their stale self-update too.
-            if (installCompleted || (installedAt == -1L && pkg == packageName)) {
-                cancel(id)
-                return data
-            }
+        sessions.recover(id)
+        if (prefs.getBoolean("$id.confirmed", false)) {
+            cancel(id)
+            return data
         }
+        if (prefs.getBoolean("$id.installing", false) && !prefs.contains("$id.session")) {
+            // A pre-session build cannot supply a verified PackageInstaller callback.
+            prefs.edit().remove("$id.installing").remove("$id.installedAt")
+                .putString("$id.installError", "Check the installed version before retrying.").apply()
+            if (prefs.getString("active.install", null) == id) prefs.edit().remove("active.install").apply()
+        }
+        data["installError"] = prefs.getString("$id.installError", null)
+        data["installStep"] = prefs.getString("$id.step", null)
         prefs.getString("$id.job", null)?.let { job ->
             val state = prefs.getString("$id.state", null)
             val file = apkFile(id)
@@ -302,16 +306,6 @@ class MainActivity : FlutterActivity() {
             if (total > 0) data["progress"] = (done.toDouble() / total).coerceIn(0.0, 1.0)
         }
         return data
-    }
-    @Deprecated("Android installer activity result")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == 82) {
-            val id = prefs.getString("active.install", null) ?: return
-            if (resultCode == RESULT_OK) cancel(id)
-            else prefs.edit().putBoolean("$id.installing", false).remove("$id.installedAt").apply()
-            prefs.edit().remove("active.install").apply()
-        }
     }
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)

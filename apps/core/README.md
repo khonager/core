@@ -342,8 +342,11 @@ signing identity have not been configured yet.
   catalog before handing off to Android's signature/compatibility checks.
 - Choose an earlier published version in each release channel. On Android,
   automatic updates can be enabled per app and channel. Core checks selected
-  apps on launch or refresh and opens Android's installer when it finds one
-  matching APK for a newer release. Each install requires Android confirmation.
+  apps on launch or refresh and submits one matching APK at a time
+  through Android PackageInstaller sessions. Core rechecks size and SHA-256
+  while writing. Android confirms the installation without an APK handler
+  chooser. Core checks the callback and installed package and version.
+  A missing digest requires a new verified release. No silent uninstall.
 - Per-project notification switches, persisted on-device. Alerts are emitted
   for new changes detected when opening a project or refreshing the library,
   after an initial baseline. **No background notification polling or server push

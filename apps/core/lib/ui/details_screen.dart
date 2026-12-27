@@ -1088,19 +1088,29 @@ class _DetailsScreenState extends State<DetailsScreen> {
                       phase == 'ready'
                           ? 'Download ready to install'
                           : phase == 'installing'
-                          ? 'Complete installation in Android'
+                          ? switch (transfer?['installStep']) {
+                              'writing' => 'Verifying and preparing APK…',
+                              'confirming' ||
+                              'waiting' => 'Confirm installation in Android',
+                              _ => 'Waiting for Android to finish…',
+                            }
                           : transfer?['job'] != null
                           ? 'Progress saved · Waiting for GitHub access'
                           : transfer?['offline'] == true
                           ? 'Progress saved · Waiting for internet'
                           : 'Downloading${transfer?['progress'] == null ? '…' : ' · ${((transfer!['progress'] as num) * 100).round()}%'}',
                     ),
-                    if (phase == 'ready' || phase == 'installing')
+                    if (transfer?['installError'] case final String error)
+                      Notice(error),
+                    if (phase == 'ready')
                       FilledButton.icon(
                         onPressed: busy
                             ? null
                             : () => action(
-                                () => lib.device.install(key),
+                                () async {
+                                  await lib.device.install(key);
+                                  await lib.pollDevice();
+                                },
                                 releaseUrl: releaseUrl,
                                 packageId: packageId,
                               ),
@@ -1115,6 +1125,8 @@ class _DetailsScreenState extends State<DetailsScreen> {
                       child: Text(
                         phase == 'downloading'
                             ? 'Cancel download'
+                            : phase == 'installing'
+                            ? 'Cancel installation'
                             : 'Dismiss download',
                       ),
                     ),

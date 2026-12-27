@@ -926,6 +926,10 @@ class Library extends ChangeNotifier {
           }
         }
       }
+      if (downloads.values.any((d) => d['phase'] == 'installing')) {
+        changed();
+        return;
+      }
       for (final p in projects) {
         for (final dev in [false, true]) {
           final key = updateKey(p, dev);
@@ -937,6 +941,9 @@ class Library extends ChangeNotifier {
           await preferences.setBool('autoUpdate.pending.$key', false);
           try {
             await device.install(key);
+            downloads[key] = {...?downloads[key], 'phase': 'installing'};
+            changed();
+            return;
           } catch (e) {
             autoUpdateErrors[key] = e is PlatformException
                 ? e.message ?? 'Could not start the Android installer.'

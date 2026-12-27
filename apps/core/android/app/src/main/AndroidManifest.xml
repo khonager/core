@@ -36,11 +36,7 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
-        <provider android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.downloads"
-            android:exported="false" android:grantUriPermissions="true">
-            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/download_paths" />
-        </provider>
+        <receiver android:name=".InstallReceiver" android:exported="false" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and
