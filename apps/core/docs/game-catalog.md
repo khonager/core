@@ -29,3 +29,7 @@ Verify that the [served file](https://raw.githubusercontent.com/khonager/core/re
 * One conditional request serves all supported games. The app uses a five-minute freshness interval and an explicit Refresh can revalidate earlier. A failed check keeps the last valid data or bundled fallback. Existing installs remain playable offline. There is no automatic installation.
 
 Run `flutter test test/game_catalog_test.dart` for discovery, offline and rejection tests. On Linux, `flutter test test/game_catalog_live.dart` exercises the public fighter download and full fallback. To reuse a verified baseline, set `CORE_TEST_FIGHT_LINUX_BASE` to the 0.5.1 Linux tarball. This test needs network access and writes only to a temporary game profile.
+
+### EOS on Linux
+
+The feed can pin an additional Elemental-Crossing-vBASE-to-vTARGET.delta.json and the matching .coredelta file beside the standard manifest. Core derives the file names from the installed and offered versions. It checks the exact Linux archive digests, manifest digest, package contents and final file inventory. The only replaceable external credits are Asset Credits.txt and Audio-Credits.txt. The combined EOS patch budget is 64 MiB. A mismatch returns to the full archive.

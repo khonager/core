@@ -126,10 +126,13 @@ class EosDelta extends LinuxDelta {
     this.readme,
     this.baseVersion,
     this.targetVersion, {
-    this.credits,
+    this.credits = const {},
   });
-  final File? credits;
-  static const creditsName = 'Asset Credits.txt';
+  final Map<String, File> credits;
+  static const allowedCredits = {
+    'Asset Credits.txt': 'Asset-Credits.txt',
+    'Audio-Credits.txt': 'Audio-Credits.txt',
+  };
   static const creditsLimit = 256 * 1024;
   final Map manifest;
   final File readme;
@@ -163,7 +166,11 @@ class EosDelta extends LinuxDelta {
     final linux = manifest['platforms']['linux'] as Map;
     final unchanged = linux['unchanged'] as List;
     final same = {...kept};
-    if (credits != null) same.remove(creditsName);
+    _requireDelta(
+      credits.keys.every(allowedCredits.containsKey) &&
+          credits.length == (linux['replacements'] as List? ?? []).length,
+    );
+    same.removeAll(credits.keys);
     final all = {...same, 'launch.sh'};
     _requireDelta(
       unchanged.length == all.length &&
@@ -206,8 +213,13 @@ class EosDelta extends LinuxDelta {
     for (final name in same) {
       await copy(name, unchanged.singleWhere((m) => m['path'] == name));
     }
-    if (credits case final file?) {
-      final row = (linux['replacements'] as List).single as Map;
+    for (final entry in credits.entries) {
+      final creditsName = entry.key, file = entry.value;
+      final row =
+          (linux['replacements'] as List).singleWhere(
+                (r) => r['base']['path'] == creditsName,
+              )
+              as Map;
       final before = row['base'] as Map;
       final after = row['target'] as Map;
       final original = await checked(creditsName, before);

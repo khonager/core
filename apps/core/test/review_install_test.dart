@@ -99,12 +99,23 @@ Future<LinuxGame> game(
   return g;
 }
 
+// Exercise transfer cancellation on hosts that cannot use Linux symlinks.
+class _EmptyStore extends LinuxStore {
+  _EmptyStore(Directory root) : super(dataHome: root.path);
+  @override
+  Future<Map<String, dynamic>?> localEntry(String id) async => null;
+  @override
+  Future<bool> running(String id) async => false;
+}
+
 void main() {
   late Directory tmp;
   late LinuxStore store;
   setUp(() async {
     tmp = await Directory.systemTemp.createTemp('review-catalog-');
-    store = LinuxStore(dataHome: tmp.path);
+    store = LinuxStore.supported
+        ? LinuxStore(dataHome: tmp.path)
+        : _EmptyStore(tmp);
     addTearDown(() => tmp.delete(recursive: true));
     SharedPreferences.setMockInitialValues({});
   });
@@ -166,7 +177,7 @@ void main() {
         );
       },
       timeout: const Timeout(Duration(minutes: 2)),
-      skip: !runner.existsSync(),
+      skip: !LinuxStore.supported || !runner.existsSync(),
     );
   }
   test(

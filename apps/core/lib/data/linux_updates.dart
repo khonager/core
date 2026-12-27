@@ -174,7 +174,15 @@ Future<({File patch, LinuxDelta delta})?> linuxUpdate(
 
   String label(String v) => project.linuxPath('{version}', v);
   final stem = 'Elemental-Crossing-v${label(version)}';
-  final metadata = await fetch('$stem.delta.json', 65536, digest: pin);
+  // Only a catalog release pins the digests of additional base manifests.
+  final other =
+      'Elemental-Crossing-v${label(base)}-to-v${label(version)}.delta.json';
+  final alt = build.runnerDigest == null
+      ? null
+      : assets.where((a) => a['name'] == other).singleOrNull;
+  final metadata = alt == null
+      ? await fetch('$stem.delta.json', 65536, digest: pin)
+      : await fetch(other, 65536, digest: alt['digest'] as String);
   final m = jsonDecode(await metadata.readAsString()) as Map;
   if (m['schema'] != 'core-delta-1' ||
       m['format'] != 'COREDEL1+gzip' ||
@@ -205,26 +213,46 @@ Future<({File patch, LinuxDelta delta})?> linuxUpdate(
     };
   }
   final linux = m['platforms']['linux'] as Map;
-  File? credits;
-  if (linux.containsKey('replacements')) {
-    final rows = linux['replacements'];
-    if (rows is! List || rows.length != 1) return null;
-    final row = rows.single as Map;
-    final before = row['base'] as Map;
-    final after = row['target'] as Map;
-    if (before['path'] != EosDelta.creditsName ||
-        after['path'] != EosDelta.creditsName ||
-        before['size'] is! int ||
-        before['size'] <= 0 ||
-        before['size'] > EosDelta.creditsLimit ||
-        before['digest'] == after['digest']) {
+  if (alt != null ||
+      linux.containsKey('base_archive') ||
+      linux.containsKey('target_archive')) {
+    final old = linux['base_archive'] as Map;
+    final target = linux['target_archive'] as Map;
+    if (old['digest'] != installed['digest'] ||
+        old['path'] != 'Elemental-Crossing-v${label(base)}-Linux.tar.gz' ||
+        target['path'] != '$stem-Linux.tar.gz' ||
+        target['digest'] != build.digest ||
+        target['size'] != build.size) {
       return null;
     }
-    credits = await fetch(
-      '$stem-Asset-Credits.txt',
-      EosDelta.creditsLimit,
-      spec: after,
-    );
+  }
+  final credits = <String, File>{};
+  if (linux.containsKey('replacements')) {
+    final rows = linux['replacements'];
+    if (rows is! List ||
+        rows.isEmpty ||
+        rows.length > EosDelta.allowedCredits.length) {
+      return null;
+    }
+    for (final row in rows) {
+      final before = row['base'] as Map, after = row['target'] as Map;
+      final name = before['path'] as String;
+      final suffix = EosDelta.allowedCredits[name];
+      if (suffix == null ||
+          credits.containsKey(name) ||
+          after['path'] != name ||
+          before['size'] is! int ||
+          before['size'] <= 0 ||
+          before['size'] > EosDelta.creditsLimit ||
+          before['digest'] == after['digest']) {
+        return null;
+      }
+      credits[name] = await fetch(
+        '$stem-$suffix',
+        EosDelta.creditsLimit,
+        spec: after,
+      );
+    }
   }
   final notes = await fetch('$stem-LAB.md', 1048576, spec: m['readme']);
   final patch = await fetch(

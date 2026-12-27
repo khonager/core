@@ -45,6 +45,7 @@ Map<String, dynamic> next(int step) {
 }
 
 class Empty extends LinuxStore {
+  Empty() : super(dataHome: Directory.systemTemp.path);
   @override
   Future<Map<String, dynamic>?> localEntry(String id) async => null;
   @override

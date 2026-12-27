@@ -72,6 +72,7 @@ Map newer() {
 }
 
 class Local extends LinuxStore {
+  Local() : super(dataHome: Directory.systemTemp.path);
   @override
   Future<Map<String, dynamic>?> localEntry(String id) async => id == 'elemental'
       ? {
