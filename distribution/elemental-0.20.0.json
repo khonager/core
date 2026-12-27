@@ -1,0 +1,17 @@
+{
+  "name": "Element of Survival",
+  "version": "0.20.0",
+  "channel": "Development",
+  "platform": "Linux x86_64",
+  "asset": "Elemental-Crossing-v0.20-Linux.tar.gz",
+  "size": 323800115,
+  "digest": "sha256:eeb0106b9eea7132912a07767860e99654a153739f654001c3f3f510839f47b6",
+  "windows": {
+    "platform": "Windows x86_64",
+    "asset": "Elemental-Crossing-v0.20-Windows.zip",
+    "size": 294155048,
+    "digest": "sha256:170215c1a7c6be97e654ea6c03916e0fe957e60d5870ccc41ee23cca797dac39",
+    "verification": "Official verified Windows runner, identical Linux-tested resource pack; Windows execution unverified."
+  },
+  "verification": "80 passing exact packaged headless Linux checks/processes (58 local/script and 22 LAN/discovery processes). LAN partner focus and near rescue validated using corrected external QA harness after initial fixture/observation failure; runtime unchanged. Actual partner marker at 854x480, held D-pad Up focus, confinement rescue preserving inventory, oriented Earth slab clearance, limited shore glide, cooperative current, Fire hand visuals, water source and projector text. No physical GPU, display FPS, motion comfort or Windows native execution measurement. LAN protocol v5 requires matching versions."
+}
