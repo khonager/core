@@ -1,0 +1,10 @@
+{
+  "name": "Element of Survival",
+  "version": "0.11.0",
+  "channel": "Development",
+  "platform": "Linux x86_64",
+  "asset": "Elemental-Crossing-v0.11-Linux.tar.gz",
+  "size": 301761086,
+  "digest": "sha256:6732ac370c4d07b5999a073f785a661b4d1542dcd39f219c072cf32238f2f658",
+  "verification": "21 exact packaged headless checks passed, also 2 external-harness mixed-fitness role-swapped gameplay checks against the same binary. Voluntary guardian challenge, physical cover, elemental sequence, three seals, reward and retreat verified. Real graphical and physical controller feel unverified."
+}
