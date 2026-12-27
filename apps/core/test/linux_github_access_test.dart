@@ -148,13 +148,73 @@ Future<void> _press(WidgetTester tester, String label) async {
 void main() {
   final linux = TargetPlatformVariant.only(TargetPlatform.linux);
   testWidgets(
+    'Public Deck screen offers QR and retries only limited Core metadata',
+    (tester) async {
+      final deck = _Deck();
+      await deck.open(tester, clientId: 'Iv1.fixture');
+      try {
+        await tester.tap(find.text('GitHub access'));
+        await tester.pumpAndSettle();
+        expect(find.text('Use a token'), findsNothing);
+        await tester.tap(find.text('Sign in with phone'));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('github-device-qr')), findsOneWidget);
+        expect(find.text('DECK-1234'), findsOneWidget);
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+        deck.approval.complete();
+        await tester.pumpAndSettle();
+        expect(await deck.storage.readAll(), isEmpty);
+        expect(
+          deck.requests.where((r) => r.url.path == '/login/oauth/access_token'),
+          isEmpty,
+        );
+        final lib = deck.library;
+        expect(await lib.coreQuota(), isNull);
+        await lib.connectCredentials(
+          const GitHubDeviceSession(
+            login: 'deck-user',
+            userId: 17,
+            token: 'ghu_fixture',
+          ),
+        );
+        final calls = <bool>[];
+        final value = await checkCoreMetadata(lib.publicGitHub, lib.coreQuota, (
+          client,
+        ) async {
+          calls.add(client.connected);
+          if (!client.connected) {
+            throw GitHubException('limited', statusCode: 429);
+          }
+          return 42;
+        });
+        expect(value, 42);
+        expect(calls, [false, true]);
+        expect(lib.publicGitHub.connected, false);
+        await expectLater(
+          checkCoreMetadata(lib.publicGitHub, lib.coreQuota, (client) async {
+            expect(client.connected, false);
+            throw GitHubException('missing', statusCode: 404);
+          }),
+          throwsA(isA<GitHubException>()),
+        );
+        await lib.connect(null);
+        expect(await lib.coreQuota(), isNull);
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    },
+    variant: linux,
+  );
+
+  testWidgets(
     'Deck connects a private game by phone, confirms the account and disconnects',
     (tester) async {
       final deck = _Deck();
       await deck.open(tester, clientId: 'Iv1.fixture');
       try {
         expect(find.text('Install'), findsOneWidget);
-        expect(find.text('GitHub access'), findsNothing);
+        expect(find.text('GitHub access'), findsOneWidget);
         await _press(tester, 'Private game');
         await _press(tester, 'GitHub access');
         expect(find.byType(TextField), findsNothing);

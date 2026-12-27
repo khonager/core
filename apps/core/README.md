@@ -418,6 +418,14 @@ authenticated API allowance. Android stores the access and refresh tokens in
 secure storage and refreshes expiring access automatically. Disconnect through
 Manage GitHub access in project details. The web preview has no sign-in flow.
 
+On Deck, open **GitHub access → Sign in with phone**. Scan the GitHub
+address, enter the displayed short code on your phone before it expires,
+then confirm the account on Deck. Linux first checks public releases
+anonymously. When GitHub limits those requests, Core can retry Core and
+Element of Survival metadata with the approved GitHub App account.
+GitHub still enforces its authenticated limits. Downloads stay anonymous.
+If the app is not configured, the EOS screen explains the missing setup.
+
 **One-time owner setup for phone sign-in**
 
 1. In [GitHub developer settings](https://github.com/settings/apps), open

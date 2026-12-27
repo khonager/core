@@ -132,7 +132,13 @@ class LinuxGame extends ChangeNotifier {
       final source = library.releaseSource(_source);
       if (isPrivate) await library.ensureAuth();
       final account = source.headers['Authorization'];
-      final releases = await source.releases(_source, revalidate: force);
+      final releases = _source.developmentFeed
+          ? await checkCoreMetadata(
+              source,
+              library.coreQuota,
+              (client) => client.releases(_source, revalidate: force),
+            )
+          : await source.releases(_source, revalidate: force);
       if (_disposed || account != source.headers['Authorization']) {
         return;
       }

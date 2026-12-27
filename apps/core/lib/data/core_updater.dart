@@ -14,11 +14,13 @@ class CoreUpdater extends ChangeNotifier {
   CoreUpdater({
     required this.cache,
     GitHub? publicGitHub,
+    this.quota,
     LinuxSelfUpdate? installer,
   }) : github = publicGitHub ?? GitHub(),
        installer = installer ?? LinuxSelfUpdate();
 
   final GitHub github;
+  final Future<GitHub?> Function()? quota;
   final LinuxSelfUpdate installer;
   final Directory cache;
   LinuxBuild? offer;
@@ -58,9 +60,13 @@ class CoreUpdater extends ChangeNotifier {
     offer = null;
     _changed();
     try {
-      offer = await checkCoreRelease(github, source);
+      offer = await checkCoreMetadata(
+        github,
+        quota,
+        (client) => checkCoreRelease(client, source),
+      );
     } on GitHubException catch (e) {
-      error = e.statusCode == 429
+      error = e.statusCode == 429 || github.rateLimited
           ? 'GitHub is limiting update checks. Try again later.'
           : 'Could not check for updates. Try again when online.';
     } catch (_) {

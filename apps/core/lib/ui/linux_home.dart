@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:ui' show AppExitType;
+import 'dart:ui' show AppExitType, PointerDeviceKind;
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
@@ -92,7 +92,9 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     final manager = FocusManager.instance;
     manager.addEarlyKeyEventHandler(keyboard);
     gamepad = LinuxGamepad(onKey: pad)..start();
-    core = widget.updater ?? CoreUpdater(cache: games.first.cache);
+    core =
+        widget.updater ??
+        CoreUpdater(cache: games.first.cache, quota: widget.library.coreQuota);
     core.addListener(redraw);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -285,7 +287,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     final action = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Private games'),
+        title: Text(game.isPrivate ? 'Private games' : 'GitHub sign-in'),
         content: SizedBox(
           width: 440,
           child: SingleChildScrollView(
@@ -295,9 +297,9 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
                 if (connected)
                   'Disconnect to remove stored access on this device. To revoke access on GitHub, go to Settings → Applications → Authorized GitHub Apps.',
                 if (configured)
-                  'Approve access on your phone. Core saves it in the system keyring.'
+                  'Approve on your phone. Core saves access in the system keyring and can retry limited Core and EOS checks with your GitHub allowance.'
                 else
-                  'Phone sign-in is not configured in this build. A personal bundle also works offline.',
+                  'Phone sign-in is not configured in this build. The Core owner needs to enable GitHub App Device Flow and set CORE_GITHUB_CLIENT_ID for the next build.',
               ].join('\n\n'),
             ),
           ),
@@ -313,10 +315,11 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
               onPressed: () => Navigator.pop(context, 'disconnect'),
               child: const Text('Disconnect'),
             ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, 'token'),
-            child: const Text('Use a token'),
-          ),
+          if (game.isPrivate)
+            TextButton(
+              onPressed: () => Navigator.pop(context, 'token'),
+              child: const Text('Use a token'),
+            ),
           if (configured)
             FilledButton.icon(
               autofocus: true,
@@ -346,7 +349,12 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
             ? 'GitHub access saved in the keyring.'
             : 'GitHub disconnected on this device.',
       );
-      for (final item in games.where((item) => item.isPrivate)) {
+      if (action == 'phone') unawaited(core.check());
+      for (final item in games.where(
+        (item) =>
+            item.isPrivate ||
+            (action == 'phone' && item.project.developmentFeed),
+      )) {
         unawaited(item.refresh());
       }
     } on GitHubException catch (error) {
@@ -796,7 +804,11 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
           spacing: 12,
           runSpacing: 10,
           children: [
-            if (g.isPrivate || widget.library.github.connected)
+            if (g.isPrivate ||
+                g.project.developmentFeed ||
+                widget.library.github.connected ||
+                (widget.library.auth is GitHubDeviceFlow &&
+                    widget.library.auth.configured))
               button(github, Icons.key_rounded, access),
             button(
               'Exit Core',
@@ -973,15 +985,33 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     ],
   );
 
+  // Steam Input can present a touchscreen as primary-button motion.
+  // Restrict this to the game panes. Flutter's vertical drag recognizer
+  // accepts only the primary button and cancels taps after drag slop.
+  Widget pane(BuildContext context, EdgeInsets padding, Widget child) {
+    final behavior = ScrollConfiguration.of(context);
+    return ScrollConfiguration(
+      behavior: behavior.copyWith(
+        dragDevices: {
+          ...behavior.dragDevices,
+          PointerDeviceKind.touch,
+          PointerDeviceKind.mouse,
+        },
+      ),
+      child: SingleChildScrollView(padding: padding, child: child),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
       child: LayoutBuilder(
         builder: (context, box) {
           if (box.maxWidth < 900) {
-            return SingleChildScrollView(
-              padding: const EdgeInsets.all(22),
-              child: Column(
+            return pane(
+              context,
+              const EdgeInsets.all(22),
+              Column(
                 children: [
                   sidebar(),
                   const SizedBox(height: 24),
@@ -995,16 +1025,14 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
             children: [
               SizedBox(
                 width: 390,
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(24),
-                  child: sidebar(),
-                ),
+                child: pane(context, const EdgeInsets.all(24), sidebar()),
               ),
               const VerticalDivider(width: 1),
               Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
-                  child: Align(
+                child: pane(
+                  context,
+                  const EdgeInsets.fromLTRB(24, 20, 24, 32),
+                  Align(
                     alignment: Alignment.topLeft,
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 1100),

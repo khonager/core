@@ -22,7 +22,7 @@ class _Deck extends Device {
 
 void main() {
   testWidgets(
-    'Linux CoreApp opens bundled Deck library and navigates without touch',
+    'Deck library handles finger taps, drags, mouse wheels and controller input',
     (tester) async {
       // Never let a test read a developer's installed games.
       final data = Platform.environment['XDG_DATA_HOME'];
@@ -138,6 +138,43 @@ void main() {
 
           expect(FocusManager.instance.primaryFocus?.debugLabel, 'Game action');
           final title = find.text('ShadowStrikeArena').first;
+          final side = Scrollable.of(tester.element(title)).position;
+          final start = side.pixels;
+          await tester.drag(
+            title,
+            const Offset(0, -85),
+            kind: PointerDeviceKind.touch,
+          );
+          await tester.pumpAndSettle();
+          expect(side.pixels, greaterThan(start));
+          expect(find.text('ShadowStrikeArena'), findsOneWidget);
+          side.jumpTo(0);
+          await tester.pumpAndSettle();
+          final touch = await tester.createGesture(
+            kind: PointerDeviceKind.touch,
+          );
+          await touch.down(tester.getCenter(title));
+          await touch.up();
+          await tester.pumpAndSettle();
+          expect(find.text('ShadowStrikeArena'), findsNWidgets(2));
+          for (final buttons in [kSecondaryMouseButton, kPrimaryMouseButton]) {
+            final drag = await tester.createGesture(
+              kind: PointerDeviceKind.mouse,
+              buttons: buttons,
+            );
+            await drag.down(tester.getCenter(title));
+            await drag.moveBy(const Offset(0, -40));
+            await drag.moveBy(const Offset(0, -50));
+            await drag.up();
+            await drag.removePointer();
+            await tester.pumpAndSettle();
+            expect(
+              side.pixels,
+              buttons == kPrimaryMouseButton ? greaterThan(0) : equals(0),
+            );
+            side.jumpTo(0);
+            await tester.pumpAndSettle();
+          }
           final mouse = await tester.createGesture(
             kind: PointerDeviceKind.mouse,
           );

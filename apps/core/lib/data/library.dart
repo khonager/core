@@ -24,13 +24,26 @@ class Library extends ChangeNotifier {
                ? GitHubDeviceFlow(client: github.client)
                : GitHubAuth(client: github.client));
 
-  // Share only the HTTP transport. Public games never use stored credentials
-  // or wait on refresh, a locked keyring or a private account's rate limit.
+  // Public games start anonymously and share only the HTTP transport.
   late final publicGitHub = GitHub(client: github.client);
   GitHub releaseSource(Project project) =>
       project.distribution != null || project.linuxX64?['private'] == false
       ? publicGitHub
       : github;
+  // Only phone-approved GitHub App credentials may retry Core metadata.
+  // Public downloads remain anonymous, even when the account has access.
+  Future<GitHub?> coreQuota() async {
+    if (!device.linux ||
+        auth is! GitHubDeviceFlow ||
+        _credentials?.token.startsWith('ghu_') != true) {
+      return null;
+    }
+    await ensureAuth();
+    return github.connected && _credentials?.token.startsWith('ghu_') == true
+        ? github
+        : null;
+  }
+
   final SharedPreferences preferences;
   final GitHub github;
   final Device device;

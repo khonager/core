@@ -13,6 +13,22 @@ class GitHubException implements Exception {
   String toString() => message;
 }
 
+// Never retry general errors or send a token to a download URL.
+Future<T> checkCoreMetadata<T>(
+  GitHub public,
+  Future<GitHub?> Function()? quota,
+  Future<T> Function(GitHub) check,
+) async {
+  try {
+    return await check(public);
+  } on GitHubException catch (e) {
+    if (quota == null || (e.statusCode != 429 && !public.rateLimited)) rethrow;
+    final signed = await quota();
+    if (signed == null) rethrow;
+    return check(signed);
+  }
+}
+
 class GitHub {
   GitHub({http.Client? client}) : client = client ?? http.Client();
   final http.Client client;
