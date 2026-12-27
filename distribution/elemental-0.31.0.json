@@ -1,0 +1,24 @@
+{
+  "name": "Element of Survival",
+  "version": "0.31.0",
+  "channel": "Development",
+  "platform": "Linux x86_64",
+  "asset": "Elemental-Crossing-v0.31-Linux.tar.gz",
+  "size": 326452517,
+  "digest": "sha256:9a28cbf85e13496fdd7205c891cf1d47bdac5b2fdd6c08bcd0310b54f6529d5d",
+  "windows": {
+    "platform": "Windows x86_64",
+    "asset": "Elemental-Crossing-v0.31-Windows.zip",
+    "size": 296802431,
+    "digest": "sha256:a5c99426a5734ab801b7828ea6ec14e60d4543ff27c73312a5b6cc13d95b5e10",
+    "verification": "Official runner with identical Linux-tested resource pack; Windows execution unverified."
+  },
+  "deltaDigest": "sha256:27e1cb4845028ed395867c4fdf6025d19c2dfa4c74d5c436c54b33c569d2dbc0",
+  "delta": {
+    "manifest": "Elemental-Crossing-v0.31.delta.json",
+    "size": 4404,
+    "digest": "sha256:27e1cb4845028ed395867c4fdf6025d19c2dfa4c74d5c436c54b33c569d2dbc0",
+    "verification": "Exact 0.30 to 0.31 PCK reconstruction (15,382,981 byte patch); credits sidecar; compatible verified Core metadata-replacement client required, otherwise full archive fallback."
+  },
+  "verification": "94 exact packaged local checks passed; 38 of 40 initial LAN/discovery checks passed, the kettle pair's timing-sensitive test ran separately on the exact pack and both passed. Sandbox, Controls reference, traversal continuity, exact collision/render-state parity, weathered masonry/rain wetness, kettle and character rig polish. LAN v12 requires matching builds. Actual physical GPU, FPS and Windows runtime unverified."
+}
