@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../domain/game_delivery.dart';
 import '../domain/project.dart';
+import '../domain/windows_app.dart';
 import '../platform/catalog_link.dart';
 import '../platform/linux_archive.dart';
 import 'lan_target.dart';
@@ -19,6 +20,7 @@ const _titles = {
   ...windowsTitles,
   Item.elemental: 'elemental',
   Item.currents: 'Riverfold',
+  Item.unai: 'UNAI',
   Item.tipstroke: 'TipStroke',
 };
 const _tipLatest = '0.1.3-dev.220572505';
@@ -311,6 +313,10 @@ const _builds = {
 FileSystemEntityType _type(String path) =>
     FileSystemEntity.typeSync(path, followLinks: false);
 
+class WindowsCatalogBehind implements Exception {
+  const WindowsCatalogBehind();
+}
+
 class WindowsGames extends ChangeNotifier {
   WindowsGames(this.library, {Directory? profile}) : _profile = profile;
   final Library library;
@@ -353,9 +359,32 @@ class WindowsGames extends ChangeNotifier {
     for (final entry in (library.gameCatalog?.current.windows ?? []).reversed)
       if (entry.game == sharedProjects[item])
         entry.version: (entry.digest.substring(7), entry.pack.substring(7)),
-    ..._builds[item]!,
+    for (final a in _apps(item).toList().reversed)
+      a.release.version: (a.release.digest.substring(7), ''),
+    ...?_builds[item],
   };
+  static String? _id(Item item) =>
+      item == Item.unai ? 'unai' : sharedProjects[item];
+  Iterable<WindowsPackage> _apps(Item item) =>
+      (library.windowsCatalog?.current.builds ?? const <WindowsPackage>[])
+          .where((a) => a.release.policy.project == _id(item));
+  WindowsPackage? _package(Item item, String version) =>
+      _apps(item).where((a) => a.release.version == version).firstOrNull;
   LinuxBuild? localOffer(Project p, bool dev) {
+    final item = localItem(p);
+    final app = item == null ? null : _apps(item).lastOrNull?.release;
+    if (app != null) {
+      if (!dev || p.repository != app.policy.repo) return null;
+      return LinuxBuild(
+        version: app.version,
+        dev: true,
+        digest: app.digest,
+        sha: app.source,
+        size: app.size,
+        assetId: app.id,
+        publicDownload: app.url,
+      );
+    }
     final embedded = offer(p, dev);
     if (embedded == null || !dev) return embedded;
     final fresh = library.gameCatalog?.current.windows
@@ -378,10 +407,14 @@ class WindowsGames extends ChangeNotifier {
   }
 
   static Item? localItem(Project p) =>
-      _titles.keys.where((i) => sharedProjects[i] == p.id).firstOrNull;
+      _titles.keys.where((i) => _id(i) == p.id).firstOrNull;
   static LinuxBuild? offer(Project p, bool dev) {
     final item = localItem(p);
-    if (item == null || dev != (item != Item.odd)) return null;
+    if (item == null ||
+        !_builds.containsKey(item) ||
+        dev != (item != Item.odd)) {
+      return null;
+    }
     final version = _builds[item]!.keys.first;
     final digest = 'sha256:${_builds[item]![version]!.$1}';
     if (item == Item.tipstroke) {
@@ -455,7 +488,7 @@ class WindowsGames extends ChangeNotifier {
     );
   }
 
-  Future<void> installLocal(Project p) async {
+  Future<void> installLocal(Project p, {LinuxBuild? approved}) async {
     require(
       library.device.windows &&
           !library.device.android &&
@@ -464,12 +497,22 @@ class WindowsGames extends ChangeNotifier {
           !_disposed,
     );
     final item = localItem(p)!;
+    // Resolve the transfer locally. A displayed build can only veto it.
     final build = localOffer(p, library.prefersDevelopment(p))!;
-    require(item != Item.currents || library.github.connected);
+    require(
+      approved == null || (approved.dev == build.dev && _current(p, approved)),
+    );
+    bool current() =>
+        library.prefersDevelopment(p) == build.dev &&
+        _current(p, build) &&
+        (item != Item.currents || library.github.connected);
+    // The button may still show the previous frame during an async refresh.
+    require(current());
     final old = await installed(item);
     require(
       !busy &&
           !_disposed &&
+          current() &&
           (old == null ||
               (compareAvailableVersion(old, build.version) ?? 0) > 0),
     );
@@ -561,6 +604,8 @@ class WindowsGames extends ChangeNotifier {
 
   Future<File> _verify(Directory release, Item item, String version) async {
     final title = _titles[item]!;
+    final bundle = _package(item, version);
+    if (bundle != null) return bundle.release.verify(release, bundle.index);
     if (item == Item.currents) return _verifyCurrents(release);
     if (item == Item.tipstroke) return _tip(release, version);
     final folder = Directory('${release.path}/${_folder(item, version)}');
@@ -619,7 +664,23 @@ class WindowsGames extends ChangeNotifier {
   }
 
   Future<String?> installed(Item item) async {
-    for (final version in _versions(item).keys) {
+    final known = _versions(item);
+    require(known.isNotEmpty);
+    // If a newer Core or catalog placed a release here, an older snapshot
+    // cannot treat it as absent. A name may veto, never authorize, a build.
+    final prefix = '${_titles[item]}-'.toLowerCase();
+    final managed = RegExp(r'^\d+\.\d+\.\d+(?:-(?:dev|preview)\.\d+)?$');
+    for (final entry in _base.listSync(followLinks: false)) {
+      if (entry is File) continue;
+      final name = entry.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
+      if (!name.toLowerCase().startsWith(prefix)) continue;
+      final version = name.substring(prefix.length);
+      if (managed.hasMatch(version) &&
+          (compareAvailableVersion(known.keys.first, version) ?? 0) > 0) {
+        throw const WindowsCatalogBehind();
+      }
+    }
+    for (final version in known.keys) {
       final dir = _release(item, version);
       if (_type(dir.path) == FileSystemEntityType.notFound) continue;
       await _verify(dir, item, version);
@@ -635,6 +696,7 @@ class WindowsGames extends ChangeNotifier {
         live.version == approved.version &&
         live.dev == approved.dev &&
         live.assetId == approved.assetId &&
+        live.sha == approved.sha &&
         live.size == approved.size &&
         live.digest == approved.digest &&
         live.publicDownload == approved.publicDownload;
@@ -647,9 +709,11 @@ class WindowsGames extends ChangeNotifier {
     String? previous, {
     bool local = false,
   }) async {
+    final bundle = _package(item, build.version);
     final transfer = _transfer = LinuxDownload(
       item == Item.currents ? library.github : library.publicGitHub,
       _base,
+      app: bundle?.release,
     );
     try {
       _show('Downloading ${project.name}…');
@@ -665,23 +729,32 @@ class WindowsGames extends ChangeNotifier {
       final stage = await _base.createTemp('.stage-');
       try {
         final title = _titles[item]!;
-        await extractGame(
-          archive: archive,
-          target: stage,
-          files: item == Item.tipstroke
-              ? tipPaths(build.version)
-              : {
-                  '${_folder(item, build.version)}/$title.exe',
-                  '${_folder(item, build.version)}/$title.pck',
-                  if (item == Item.elemental)
-                    '${_folder(item, build.version)}/LICENSE',
-                },
-          size: build.size,
-          digest: build.digest,
-          cancelled: () => transfer.cancelled,
-        );
-        if (item == Item.currents) {
-          await archive.copy('${stage.path}/package.zip');
+        if (bundle != null) {
+          await bundle.release.stage(
+            archive,
+            stage,
+            bundle.index,
+            () => transfer.cancelled,
+          );
+        } else {
+          await extractGame(
+            archive: archive,
+            target: stage,
+            files: item == Item.tipstroke
+                ? tipPaths(build.version)
+                : {
+                    '${_folder(item, build.version)}/$title.exe',
+                    '${_folder(item, build.version)}/$title.pck',
+                    if (item == Item.elemental)
+                      '${_folder(item, build.version)}/LICENSE',
+                  },
+            size: build.size,
+            digest: build.digest,
+            cancelled: () => transfer.cancelled,
+          );
+          if (item == Item.currents) {
+            await archive.copy('${stage.path}/package.zip');
+          }
         }
         await _verify(stage, item, build.version);
         require(await installed(item) == previous);

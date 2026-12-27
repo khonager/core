@@ -36,6 +36,11 @@ void main() {
     );
     final lib = Library(
       gameCatalog: catalog,
+      windowsCatalog: WindowsCatalog(
+        await SharedPreferences.getInstance(),
+        client,
+        File('assets/windows-v1.json').readAsStringSync(),
+      ),
       preferences: await SharedPreferences.getInstance(),
       github: GitHub(client: client),
       device: _PC(),
@@ -52,12 +57,13 @@ void main() {
 
     for (final pair in [
       (Item.tipstroke, 'tipstroke'),
+      (Item.unai, 'unai'),
       (Item.elemental, 'elemental'),
     ]) {
       final project = lib.projects.singleWhere((p) => p.id == pair.$2);
       expect(WindowsGames.offer(project, false), isNull);
       await lib.rememberChannel(project, true);
-      final build = WindowsGames.offer(project, true)!;
+      final build = games.localOffer(project, true)!;
       expect(await games.installed(pair.$1), isNull);
       final saveMarker = File('${profile.path}/document.tip')
         ..writeAsStringSync('keep');

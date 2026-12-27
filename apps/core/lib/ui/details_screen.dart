@@ -112,7 +112,10 @@ class _DetailsScreenState extends State<DetailsScreen> {
 
   Future<void> refreshDetails() async {
     if (refreshingDetails) return;
-    if (lib.device.windowsX64) unawaited(lib.gameCatalog?.refresh(force: true));
+    if (lib.device.windowsX64) {
+      unawaited(lib.gameCatalog?.refresh(force: true));
+      unawaited(lib.windowsCatalog?.refresh(force: true));
+    }
     setState(() => refreshingDetails = true);
     try {
       await initialRefresh;

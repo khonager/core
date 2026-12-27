@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:core_app/data/library.dart';
+import 'package:core_app/data/linux_download.dart' show LinuxBuild;
 import 'package:core_app/data/windows_games.dart';
 import 'package:core_app/domain/project.dart';
 import 'package:core_app/platform/catalog_link.dart' show Item;
@@ -18,6 +19,8 @@ const _eos = Project(
 class _Catalog extends Fake implements Library {
   @override
   Never? get gameCatalog => null;
+  @override
+  Never? get windowsCatalog => null;
 }
 
 class _Games extends WindowsGames {
@@ -31,7 +34,8 @@ class _Games extends WindowsGames {
   @override
   bool get busy => _pending != null;
   @override
-  Future<void> installLocal(Project project) async {
+  Future<void> installLocal(Project project, {LinuxBuild? approved}) async {
+    expect(approved?.version, '0.31.0');
     actions.add('install:${project.id}');
     if (version == null) {
       final pending = _pending = Completer<void>();

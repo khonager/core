@@ -1,3 +1,4 @@
+import 'package:core_app/data/game_catalog.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -57,6 +58,11 @@ void main() {
     });
     SharedPreferences.setMockInitialValues({});
     library = Library(
+      windowsCatalog: WindowsCatalog(
+        await SharedPreferences.getInstance(),
+        client,
+        File('assets/windows-v1.json').readAsStringSync(),
+      ),
       preferences: await SharedPreferences.getInstance(),
       github: GitHub(client: client)..token = 'synthetic-test-only',
       device: _Windows(),
@@ -155,14 +161,14 @@ void main() {
       if (item == null || item == Item.currents) continue;
       final dev = item != Item.odd;
       await library.rememberChannel(p, dev);
-      final offer = WindowsGames.offer(p, dev)!;
+      final offer = games.localOffer(p, dev)!;
       await games.installLocal(p);
       expect(requests.last.url, offer.publicDownload);
       expect(games.status, contains('Previous files kept'));
       expect(games.busy, isFalse);
       expect(await games.installed(item), isNull);
     }
-    expect(requests, hasLength(4));
+    expect(requests, hasLength(5));
     expect(requests.any((r) => r.headers['authorization'] != null), isFalse);
     expect(await save.readAsString(), 'test');
   });

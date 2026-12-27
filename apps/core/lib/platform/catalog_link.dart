@@ -68,6 +68,7 @@ enum System { android, linux, windows }
 enum Permission { status, install, update, launch }
 
 enum Item {
+  unai,
   tipstroke,
   elemental,
   shadow,

@@ -132,6 +132,16 @@ void main() {
           if (find.text('Checking installed files…').evaluate().isEmpty) break;
         }
         await tester.pumpAndSettle();
+        expect(find.text('Supported on this device'), findsOneWidget);
+        await tester.tap(find.text('Websites'));
+        await tester.pumpAndSettle();
+        expect(find.text('Trans · Website'), findsOneWidget);
+        expect(find.text('ShadowStrikeArena'), findsNothing);
+        await tester.tap(find.text('Games'));
+        await tester.pumpAndSettle();
+        expect(find.text('Trans · Website'), findsNothing);
+        await tester.tap(find.text('All'));
+        await tester.pumpAndSettle();
         await withVirtualController(tester, (button, _) async {
           Future<void> tap(int code) async {
             button(code, 1);

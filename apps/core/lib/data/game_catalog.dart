@@ -8,19 +8,60 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/game_feed.dart';
+import '../domain/windows_app.dart';
 import '../platform/catalog_cache.dart' show CatalogCache;
 
 /// Same GitHub repository as the public binaries. Never send the GitHub
 /// session here, follow redirects or accept a user-selected catalog origin.
-class GameCatalog extends ChangeNotifier {
+class GameCatalog extends _PublicCatalog<GameFeed> {
   static final endpoint = Uri.parse(
     'https://raw.githubusercontent.com/khonager/core/refs/heads/catalog/development-v1/games.json',
   );
-  static const _key = 'games.public.linux.v1';
+  GameCatalog(
+    SharedPreferences prefs,
+    http.Client httpClient,
+    String data, {
+    CatalogCache? cache,
+  }) : super(
+         prefs,
+         httpClient,
+         data,
+         endpoint,
+         'games.public.linux.v1',
+         GameFeed.parse,
+         (v) => v.revision,
+         cache,
+       );
+}
+
+class WindowsCatalog extends _PublicCatalog<WindowsFeed> {
+  static final endpoint = GameCatalog.endpoint.resolve('windows-v1.json');
+  WindowsCatalog(
+    SharedPreferences prefs,
+    http.Client httpClient,
+    String data, {
+    CatalogCache? cache,
+  }) : super(
+         prefs,
+         httpClient,
+         data,
+         endpoint,
+         'windows.public.v1',
+         WindowsFeed.parse,
+         (v) => v.revision,
+         cache,
+       );
+}
+
+class _PublicCatalog<T extends Object> extends ChangeNotifier {
+  final Uri _endpoint;
+  final String _key;
+  final T Function(String raw, {T? previous}) parse;
+  final int Function(T) revision;
   static const _ttl = Duration(minutes: 5);
   final SharedPreferences preferences;
   final http.Client client;
-  late GameFeed current;
+  late T current;
   String? _etag;
   DateTime? _checked;
   Future<void>? _active;
@@ -29,11 +70,19 @@ class GameCatalog extends ChangeNotifier {
   bool stale = false;
 
   final CatalogCache? cache;
-  final GameFeed _seed;
+  final T _seed;
   late String _raw;
 
-  GameCatalog(this.preferences, this.client, String seed, {this.cache})
-    : _seed = GameFeed.parse(seed) {
+  _PublicCatalog(
+    this.preferences,
+    this.client,
+    String seed,
+    this._endpoint,
+    this._key,
+    this.parse,
+    this.revision,
+    this.cache,
+  ) : _seed = parse(seed) {
     current = _seed;
     _raw = seed;
     try {
@@ -42,7 +91,7 @@ class GameCatalog extends ChangeNotifier {
       );
       if (stored == null) return;
       final raw = stored['data'] as String;
-      current = GameFeed.parse(raw, previous: current);
+      current = parse(raw, previous: current);
       _raw = raw;
       _etag = _safe(stored['etag']);
       final last = DateTime.tryParse(stored['checked'] as String);
@@ -75,15 +124,15 @@ class GameCatalog extends ChangeNotifier {
       if (_disposed || _abort?.isCompleted == true) throw StateError('Aborted');
       final data = _decode(previous)?['data'] as String?;
       if (data == null) return;
-      GameFeed latest;
+      T latest;
       try {
-        latest = GameFeed.parse(data, previous: _seed);
+        latest = parse(data, previous: _seed);
       } catch (_) {
         return; // Corrupt or older than the bootstrap.
       }
       // A concurrent newer feed or a conflicting immutable entry vetoes the
       // write. Never discard that feed just because our request started first.
-      GameFeed.parse(raw, previous: latest);
+      parse(raw, previous: latest);
     }
 
     if (cache case final disk?) return disk.replace(stored, validate);
@@ -129,7 +178,7 @@ class GameCatalog extends ChangeNotifier {
     try {
       final req = http.AbortableRequest(
         'GET',
-        endpoint,
+        _endpoint,
         abortTrigger: abort.future,
       )..followRedirects = false;
       if (_etag != null) req.headers['If-None-Match'] = _etag!;
@@ -156,13 +205,13 @@ class GameCatalog extends ChangeNotifier {
         bytes.add(chunk);
       }
       final raw = utf8.decode(bytes.takeBytes());
-      final feed = GameFeed.parse(raw, previous: current);
+      final feed = parse(raw, previous: current);
       if (_disposed || abort.isCompleted) return;
       final tag = _safe(res.headers['etag']);
       final now = DateTime.now();
       await _save(raw, tag, now);
       if (_disposed) return;
-      final changed = feed.revision != current.revision;
+      final changed = revision(feed) != revision(current);
       current = feed;
       _raw = raw;
       _etag = tag;
@@ -179,8 +228,8 @@ class GameCatalog extends ChangeNotifier {
           final saved = _decode(cache!.read());
           final raw = saved?['data'] as String?;
           if (raw == null) return;
-          final latest = GameFeed.parse(raw, previous: current);
-          if (latest.revision <= current.revision) return;
+          final latest = parse(raw, previous: current);
+          if (revision(latest) <= revision(current)) return;
           current = latest;
           _raw = raw;
           _etag = _safe(saved?['etag']);

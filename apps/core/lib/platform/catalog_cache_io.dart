@@ -2,14 +2,14 @@ import 'dart:io';
 import '../domain/game_feed.dart';
 import 'catalog_cache.dart' show CatalogCache;
 
-CatalogCache openCatalogCache() {
+CatalogCache openCatalogCache({bool windowsApps = false}) {
   final env = Platform.environment;
   if (Platform.isWindows) {
     final local = env['LOCALAPPDATA'];
     if (local == null || !RegExp(r'^[A-Za-z]:\\').hasMatch(local)) {
       throw StateError('Missing application data directory.');
     }
-    return LinuxCatalogCache(Directory(local));
+    return LinuxCatalogCache(Directory(local), windowsApps: windowsApps);
   }
   final xdg = env['XDG_DATA_HOME'], home = env['HOME'];
   if (xdg != null && xdg.startsWith('/')) {
@@ -22,11 +22,13 @@ CatalogCache openCatalogCache() {
 }
 
 class LinuxCatalogCache implements CatalogCache {
-  LinuxCatalogCache(Directory data)
+  LinuxCatalogCache(Directory data, {this.windowsApps = false})
     : root = Directory('${data.path}/khonager-core');
   final Directory root;
-  File get _feed => File('${root.path}/public-games-v1.json');
-  static bool _writing = false;
+  final bool windowsApps;
+  String get _stem => windowsApps ? 'public-windows-v1' : 'public-games-v1';
+  File get _feed => File('${root.path}/$_stem.json');
+  static final _writing = <String>{};
   void _check(String path, FileSystemEntityType expected) {
     final type = FileSystemEntity.typeSync(path, followLinks: false);
     if (type != FileSystemEntityType.notFound && type != expected) {
@@ -49,13 +51,13 @@ class LinuxCatalogCache implements CatalogCache {
   Future<void> replace(String data, void Function(String?) checkCurrent) async {
     // POSIX record locks are per-process. Exclude concurrent writers in the
     // UI isolate as well. A busy writer leaves this instance on its last feed.
-    if (_writing) throw StateError('Busy catalog cache');
-    _writing = true;
+    if (!_writing.add(_stem)) throw StateError('Busy catalog cache');
+
     try {
       _check(root.path, FileSystemEntityType.directory);
       await root.create(recursive: true);
       _check(root.path, FileSystemEntityType.directory);
-      final lock = File('${root.path}/public-games-v1.lock');
+      final lock = File('${root.path}/$_stem.lock');
       _check(lock.path, FileSystemEntityType.file);
       final handle = await lock.open(mode: FileMode.append);
       try {
@@ -77,7 +79,7 @@ class LinuxCatalogCache implements CatalogCache {
         await handle.close();
       }
     } finally {
-      _writing = false;
+      _writing.remove(_stem);
     }
   }
 }

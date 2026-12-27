@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 
 import '../domain/project.dart';
+import '../domain/windows_app.dart';
 import '../domain/game_feed.dart';
 import 'github.dart';
 
@@ -317,7 +318,8 @@ class LinuxBuild {
 
 /// Restartable transfers are keyed by digest. URLs and credentials never go on disk.
 class LinuxDownload {
-  LinuxDownload(this.github, this.cache);
+  final WindowsApp? app;
+  LinuxDownload(this.github, this.cache, {this.app});
   final GitHub github;
   final Directory cache;
   final _cancel = Completer<void>();
@@ -365,7 +367,20 @@ class LinuxDownload {
     // Only validated public releases set a canonical download URL.
     // Keep credentials off the web request and the allowlisted CDN redirect.
     final direct = build.publicDownload;
-    if (direct != null &&
+    final verified = app;
+    if (verified != null) {
+      if (project.repository != verified.policy.repo ||
+          project.id != verified.policy.project ||
+          direct != verified.url ||
+          build.assetId != verified.id ||
+          build.size != verified.size ||
+          build.sha != verified.source ||
+          build.digest != verified.digest ||
+          !build.dev ||
+          build.version != verified.version) {
+        throw const FormatException('Unexpected Windows application');
+      }
+    } else if (direct != null &&
         (direct.origin != 'https://github.com' ||
             direct.userInfo.isNotEmpty ||
             (!direct.path.startsWith('/khonager/core/releases/download/') &&

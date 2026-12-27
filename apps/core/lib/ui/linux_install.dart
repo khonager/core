@@ -4,6 +4,11 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import '../domain/project.dart';
 
+bool hasNixInstall(Project p) =>
+    _LinuxInstallState._manager != null &&
+    p.packageId != null &&
+    p.id != 'motomeru';
+
 class LinuxInstall extends StatefulWidget {
   const LinuxInstall(this.project, {super.key});
   final Project project;

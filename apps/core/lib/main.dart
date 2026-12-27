@@ -30,7 +30,21 @@ Future<void> main() async {
       // The installed project catalog can still open without the optional feed.
     }
   }
+  WindowsCatalog? windows;
+  if (device.windowsX64) {
+    try {
+      windows = WindowsCatalog(
+        preferences,
+        github.client,
+        await rootBundle.loadString('assets/windows-v1.json'),
+        cache: openCatalogCache(windowsApps: true),
+      );
+    } catch (_) {
+      /* No app feed. Keep legacy verified offers only. */
+    }
+  }
   final library = Library(
+    windowsCatalog: windows,
     preferences: preferences,
     github: github,
     device: device,

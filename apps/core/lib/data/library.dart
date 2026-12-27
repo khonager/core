@@ -20,6 +20,7 @@ class Library extends ChangeNotifier {
     required this.device,
     GitHubAuth? auth,
     this.gameCatalog,
+    this.windowsCatalog,
   }) : auth =
            auth ??
            (device.linux
@@ -27,6 +28,7 @@ class Library extends ChangeNotifier {
                : GitHubAuth(client: github.client));
 
   final GameCatalog? gameCatalog;
+  final WindowsCatalog? windowsCatalog;
 
   // Public games start anonymously and share only the HTTP transport.
   late final publicGitHub = GitHub(client: github.client);
@@ -80,6 +82,8 @@ class Library extends ChangeNotifier {
   Future<void> init() async {
     if (device.windowsX64) {
       gameCatalog?.addListener(changed);
+      windowsCatalog?.addListener(changed);
+      unawaited(windowsCatalog?.refresh());
       unawaited(gameCatalog?.refresh());
     }
     try {
@@ -194,7 +198,10 @@ class Library extends ChangeNotifier {
 
   Future<void> _refresh({required bool automatic}) async {
     if (refreshing) return;
-    if (device.windowsX64) unawaited(gameCatalog?.refresh(force: !automatic));
+    if (device.windowsX64) {
+      unawaited(gameCatalog?.refresh(force: !automatic));
+      unawaited(windowsCatalog?.refresh(force: !automatic));
+    }
     refreshing = true;
     refreshNotice = null;
     changed();
@@ -625,6 +632,10 @@ class Library extends ChangeNotifier {
     final state = states[p.id]!;
     final target = device.host;
     if (device.windowsX64 && dev) {
+      final app = windowsCatalog?.current.builds
+          .where((b) => b.release.policy.project == p.id)
+          .lastOrNull;
+      if (app != null) return 'Latest ${app.release.version}';
       final live = gameCatalog?.current.windows
           .where((w) => w.game == p.id)
           .lastOrNull;
@@ -1071,6 +1082,7 @@ class Library extends ChangeNotifier {
     _disposed = true;
     _timer?.cancel();
     gameCatalog?.dispose();
+    windowsCatalog?.dispose();
     github.dispose();
     super.dispose();
   }

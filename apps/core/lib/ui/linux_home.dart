@@ -16,6 +16,7 @@ import '../platform/linux_gamepad.dart';
 import '../platform/linux_store.dart';
 import '../platform/steam_library.dart';
 import 'details_screen.dart';
+import 'desktop_filter.dart';
 import 'github_device_dialog.dart';
 import 'theme.dart';
 import 'library_screen.dart';
@@ -241,7 +242,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
       if (mounted && ModalRoute.of(context)?.isCurrent == true) {
         if (primary.context != null && primary.canRequestFocus) {
           reveal(primary);
-        } else {
+        } else if (choices[index].context != null) {
           reveal(choices[index]);
         }
       }
@@ -318,6 +319,11 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     if (key == LogicalKeyboardKey.escape) {
       if (Navigator.canPop(context)) {
         Navigator.maybePop(context);
+      } else if (!visible(game.project)) {
+        setState(() {
+          filter.group = CatalogGroup.all;
+        });
+        focusAction();
       } else if (game.action == GameAction.downloading ||
           game.action == GameAction.installing) {
         game.cancel();
@@ -597,7 +603,12 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     if (!mounted) return;
     if (project != null) {
       final next = games.indexWhere((g) => g.project.id == project.id);
-      if (next >= 0) setState(() => index = next);
+      if (next >= 0) {
+        setState(() {
+          index = next;
+          filter.group = CatalogGroup.all;
+        });
+      }
     }
     for (final item in games) {
       item.select(widget.library.prefersDevelopment(item.project));
@@ -1009,6 +1020,21 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
   }
 
   Widget details(bool compact) {
+    if (!visible(game.project)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Library', style: textTheme.headlineLarge),
+          const SizedBox(height: 20),
+          Text(
+            otherEntries.isEmpty
+                ? 'No matching titles.'
+                : 'Choose a title to see its details.',
+          ),
+          updateControls(),
+        ],
+      );
+    }
     final g = game;
     final record = g.installed;
     final sha = record?['sha'] as String?;
@@ -1173,6 +1199,21 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     }
   }
 
+  final filter = DesktopFilter();
+  bool visible(Project p) =>
+      filter.accepts(p, widget.library.device, deck: true);
+  Iterable<Project> get otherEntries => widget.library.projects.where(
+    (p) => p.linuxX64?['schema'] != 1 && visible(p),
+  );
+  Future<void> openEntry(Project p) async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => DetailsScreen(project: p, library: widget.library),
+      ),
+    );
+  }
+
   Widget sidebar() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
@@ -1198,13 +1239,34 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
         ],
       ),
       const SizedBox(height: 20),
-      button('Apps & builds', Icons.apps_rounded, apps),
+      CatalogFilters(
+        filter,
+        () => setState(() {
+          if (!visible(game.project)) {
+            final next = games.indexWhere((g) => visible(g.project));
+            if (next >= 0) index = next;
+          }
+        }),
+        known: true,
+      ),
       if (games.any((g) => g.project.developmentFeed))
         button('Devices', Icons.devices, devices),
       const SizedBox(height: 26),
-      Text('My games', style: textTheme.titleMedium),
+      Text('Library', style: textTheme.titleMedium),
       const SizedBox(height: 12),
-      for (var i = 0; i < games.length; i++) chooser(i),
+      for (var i = 0; i < games.length; i++)
+        if (visible(games[i].project)) chooser(i),
+      for (final entry in otherEntries)
+        button(
+          '${entry.name} · ${filter.label(entry, widget.library.device, deck: true)}',
+          entry.website == null ? Icons.apps_rounded : Icons.language_rounded,
+          () => openEntry(entry),
+        ),
+      if (!visible(game.project) && otherEntries.isEmpty)
+        const Text(
+          'No matching titles. Try All or turn off the device filter.',
+        ),
+      button('Search library', Icons.search_rounded, apps),
       const SizedBox(height: 16),
       button(
         steamSaving ? 'Syncing shortcuts…' : 'Steam library',

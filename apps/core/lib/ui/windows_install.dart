@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../domain/project.dart';
 import '../data/library.dart';
+import '../data/linux_download.dart' show LinuxBuild;
 import '../data/windows_games.dart';
 
 bool managedWindows(Project p) => WindowsGames.localItem(p) != null;
@@ -37,6 +38,10 @@ class _WindowsInstallState extends State<WindowsInstall> {
         WindowsGames.localItem(widget.project)!,
       );
       error = null;
+    } on WindowsCatalogBehind {
+      installed = null;
+      error =
+          'A newer Windows folder needs a newer catalog. Refresh the catalog or update Core, then check again. Your files have been kept.';
     } catch (_) {
       installed = null;
       error =
@@ -45,7 +50,7 @@ class _WindowsInstallState extends State<WindowsInstall> {
     if (mounted) setState(() => working = false);
   }
 
-  Future<void> act(bool launch) async {
+  Future<void> act(bool launch, {LinuxBuild? approved}) async {
     if (working) return;
     setState(() {
       working = true;
@@ -55,13 +60,13 @@ class _WindowsInstallState extends State<WindowsInstall> {
       if (launch) {
         await games.launchLocal(widget.project, installed!);
       } else {
-        await games.installLocal(widget.project);
+        await games.installLocal(widget.project, approved: approved!);
         await inspect();
         return;
       }
     } catch (_) {
       error =
-          'Could not complete this action. Check the installation and try again.';
+          'Could not complete this action. Check the version and installation before retrying.';
     }
     if (mounted) setState(() => working = false);
   }
@@ -91,7 +96,11 @@ class _WindowsInstallState extends State<WindowsInstall> {
             FilledButton.icon(
               onPressed: working ? null : () => act(true),
               icon: const Icon(Icons.play_arrow),
-              label: const Text('Launch'),
+              label: Text(
+                {'tipstroke', 'unai'}.contains(widget.project.id)
+                    ? 'Open'
+                    : 'Launch',
+              ),
             ),
           ],
           if (offer == null)
@@ -105,7 +114,9 @@ class _WindowsInstallState extends State<WindowsInstall> {
           else if (upgrade) ...[
             Text('Windows x64 · ${offer.version} · Unsigned preview'),
             FilledButton.icon(
-              onPressed: working || error != null ? null : () => act(false),
+              onPressed: working || error != null
+                  ? null
+                  : () => act(false, approved: offer),
               icon: const Icon(Icons.download),
               label: Text(
                 installed == null

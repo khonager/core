@@ -1,3 +1,4 @@
+import 'desktop_filter.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/library.dart';
 import '../domain/project.dart';
@@ -19,6 +20,7 @@ class LibraryScreen extends StatefulWidget {
 class _LibraryScreenState extends State<LibraryScreen>
     with WidgetsBindingObserver {
   final search = TextEditingController();
+  final filter = DesktopFilter();
   Project? selected;
   AppSort sort = AppSort.lastUpdate;
   @override
@@ -46,7 +48,14 @@ class _LibraryScreenState extends State<LibraryScreen>
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= 900;
         final query = search.text.trim().toLowerCase();
+        final device = widget.library.device;
+        final desktop = !device.android;
         final items = widget.library.projects
+            .where(
+              (p) =>
+                  !desktop ||
+                  filter.accepts(p, device, deck: widget.onGames != null),
+            )
             .where(
               (p) => '${p.name} ${p.description}'.toLowerCase().contains(query),
             )
@@ -151,12 +160,22 @@ class _LibraryScreenState extends State<LibraryScreen>
                               ),
                             ],
                           ),
-                          const SizedBox(height: 24),
+                          if (desktop)
+                            CatalogFilters(
+                              filter,
+                              () => setState(() {
+                                selected = null;
+                              }),
+                              known: filter.known(device),
+                            ),
+                          SizedBox(height: desktop ? 8 : 24),
                           TextField(
                             controller: search,
                             onChanged: (_) => setState(() {}),
                             decoration: InputDecoration(
-                              hintText: 'Search your apps',
+                              hintText: desktop
+                                  ? 'Search library'
+                                  : 'Search your apps',
                               prefixIcon: const Icon(Icons.search_rounded),
                               suffixIcon: query.isEmpty
                                   ? null
@@ -188,7 +207,9 @@ class _LibraryScreenState extends State<LibraryScreen>
                     const SliverFillRemaining(
                       hasScrollBody: false,
                       child: Center(
-                        child: Text('No apps found. Try another search.'),
+                        child: Text(
+                          'No results. Adjust the search or filters.',
+                        ),
                       ),
                     )
                   else
@@ -203,6 +224,12 @@ class _LibraryScreenState extends State<LibraryScreen>
                             project: p,
                             state: s,
                             versions: [
+                              if (desktop)
+                                filter.label(
+                                  p,
+                                  device,
+                                  deck: widget.onGames != null,
+                                ),
                               for (final dev in [false, true])
                                 if (widget.library.versionSummary(
                                       p,
@@ -247,7 +274,7 @@ class _LibraryScreenState extends State<LibraryScreen>
             SizedBox(width: 390, child: list),
             const VerticalDivider(width: 1),
             Expanded(
-              child: selected == null
+              child: selected == null || !items.any((p) => p.id == selected?.id)
                   ? const Scaffold(
                       body: Center(
                         child: Text('Choose an app to explore its releases.'),
