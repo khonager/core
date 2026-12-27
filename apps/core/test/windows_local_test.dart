@@ -34,6 +34,12 @@ class _BeforeDisk extends WindowsGames {
   }
 }
 
+class _InstalledOdd extends WindowsGames {
+  _InstalledOdd(super.library);
+  @override
+  Future<String?> installed(Item item) async => '1.6.0';
+}
+
 void main() {
   late Directory profile;
   late Library library;
@@ -84,12 +90,39 @@ void main() {
     expect(WindowsGames.offer(odd, false), isNull);
   });
 
+  test(
+    'paired Windows rechecks the exact release after local selection',
+    () async {
+      final service = _InstalledOdd(library);
+      addTearDown(service.dispose);
+      final p = app('odd-shift');
+      final spec = p.gameDelivery!['windowsX64'];
+      final target = await service.target(Item.odd, (a, b, c, d) async => true);
+      expect(target.development, isFalse);
+      expect((await target.inspect(Item.odd)).installed, '1.6.0');
+      for (final field in ['size', 'id']) {
+        final original = spec[field] as int;
+        spec[field] = original + 1;
+        await expectLater(target.inspect(Item.odd), throwsStateError);
+        spec[field] = original;
+      }
+      await library.rememberChannel(p, true);
+      await expectLater(target.inspect(Item.odd), throwsStateError);
+      expect(requests, isEmpty);
+      expect(profile.listSync(), isEmpty);
+    },
+  );
+
   test('unsupported Windows ABI stops before files or network', () async {
     (library.device as _Windows).x64 = false;
     final game = app('odd-shift');
     final native = _BeforeDisk(library);
     addTearDown(native.dispose);
     await expectLater(native.installLocal(game), throwsStateError);
+    await expectLater(
+      native.target(Item.odd, (a, b, c, d) async => true),
+      throwsStateError,
+    );
     await expectLater(games.launchLocal(game, '1.6.0'), throwsStateError);
     expect(requests, isEmpty);
     expect(profile.listSync(), isEmpty);

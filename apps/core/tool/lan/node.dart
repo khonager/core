@@ -60,9 +60,13 @@ void main() async {
           final platform = System.values.byName(a[1]);
           final mode = a[2];
           int checks = 0;
-          final item = platform == System.android
-              ? Item.tipstroke
-              : Item.elemental;
+          final item = mode == 'other'
+              ? Item.odd
+              : switch (platform) {
+                  System.android => Item.tipstroke,
+                  System.windows => Item.shadow,
+                  System.linux => Item.elemental,
+                };
           final target = Target(
             platform,
             {item: Permission.values.toSet()},
@@ -71,7 +75,12 @@ void main() async {
               checks++;
               return Snapshot(
                 mode == 'change' ? 'revision$checks' : 'local digest',
-                installed: mode == 'empty' ? null : '1.0.0',
+                installed: switch (mode) {
+                  'empty' => null,
+                  'complete' => '1.1.0',
+                  'newer' => '1.2.0',
+                  _ => '1.0.0',
+                },
                 upgrade: '1.1.0',
                 launchable: true,
               );
@@ -79,6 +88,7 @@ void main() async {
             (p, i, s, current) async {
               require(await current() && item == i);
               actions++;
+              if (mode == 'lost') throw StateError('Result unavailable');
               if (p == Permission.launch) return Receipt.launchRequested;
               return platform == System.android
                   ? Receipt.confirmOnTarget
@@ -88,12 +98,39 @@ void main() async {
               if (mode == 'revoke') await pair!.disable();
               return mode != 'deny';
             },
+            development: mode != 'stable',
           );
-          await Link(
-            pair,
-            loopback: true,
-          ).receive(loop, target, (p) => stdout.writeln('port $p'));
+          final receiver = Link(pair, loopback: true);
+          try {
+            await receiver.receive(
+              loop,
+              target,
+              (p) => stdout.writeln('port $p'),
+            );
+          } catch (_) {
+            if (mode == 'lost' && !receiver.transferAttempted) {
+              stdout.writeln('missing dispatch indicator');
+              continue;
+            }
+            rethrow;
+          }
           stdout.writeln('done $actions');
+        case 'pending':
+          final pending = pair!.pending;
+          stdout.writeln(
+            pending == null
+                ? 'none'
+                : '${pending.system.name} ${pending.offer.action.name} ${pending.offer.item.name} ${pending.offer.version} ${pending.development}',
+          );
+        case 'dismiss':
+          pair!.dismissPending();
+          stdout.writeln('dismissed');
+        case 'check':
+          final v = await Link(
+            pair!,
+            loopback: true,
+          ).checkPending(loop, int.parse(a[1]));
+          stdout.writeln('observed ${v ?? "absent"}');
         case 'ask':
           if (pair == null) throw StateError('No session');
           final result = await Link(pair, loopback: true).request(
@@ -101,6 +138,13 @@ void main() async {
             int.parse(a[1]),
             (system, dev, options) async {
               require(system.name == a[2]);
+              if (a[3] == 'wrong-version') {
+                return (
+                  action: Permission.update,
+                  item: options.first.item,
+                  version: '8.0.0',
+                );
+              }
               return options.where((o) => o.action.name == a[3]).firstOrNull;
             },
           );

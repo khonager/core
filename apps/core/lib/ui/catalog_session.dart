@@ -136,7 +136,7 @@ class _CatalogSessionState extends State<CatalogSession>
     });
   }
 
-  void run(Future<String> Function(int) task) async {
+  void run(Future<String> Function(int) task, {bool sending = false}) async {
     if (busy) return;
     final n = generation;
     setState(() {
@@ -148,7 +148,14 @@ class _CatalogSessionState extends State<CatalogSession>
       final msg = await task(n);
       if (n == generation) setState(() => status = msg);
     } catch (_) {
-      if (n == generation) {
+      if (n == generation && sending && peer?.pending != null) {
+        endpoint.clear();
+        link?.stop();
+        setState(
+          () => status =
+              'No verified reply • Outcome unknown. Check on the target. No automatic retry.',
+        );
+      } else if (n == generation) {
         stop(
           status == 'Checking local catalog…'
               ? 'Stopped • Check the local channel, activity and release access in Library before retrying.'
@@ -316,7 +323,15 @@ class _CatalogSessionState extends State<CatalogSession>
     // Link verifies the local installation before advertising, then again
     // after approval. No third full-file hash is needed here.
     check(n);
-    await l.receive(InternetAddress(address), t, (p) => ready(n, p));
+    try {
+      await l.receive(InternetAddress(address), t, (p) => ready(n, p));
+    } catch (_) {
+      // A missed receipt must not cancel an approved Windows transfer or
+      // silently reopen a listener. The owner can explicitly receive again.
+      if (!l.transferAttempted) rethrow;
+      check(n);
+      return 'Reply interrupted • Check this device before approving another request.';
+    }
     final log = await peer!.history();
     check(n);
     return 'Last request • ${log.first[1]}';
@@ -324,6 +339,15 @@ class _CatalogSessionState extends State<CatalogSession>
   void send() => run((n) async {
     final (ip, p) = destination();
     final l = link = Link(peer!);
+    final pending = peer!.pending;
+    if (pending != null) {
+      final version = await l.checkPending(ip, p);
+      check(n);
+      endpoint.clear();
+      return version == pending.offer.version
+          ? 'Target reports ${title(pending.offer.item)} $version • Requested version present'
+          : 'Target reports ${version ?? "absent"} • Check progress or cancellation on the target.';
+    }
     final r = await l.request(ip, p, (sys, dev, menu) async {
       require(
         menu.isNotEmpty &&
@@ -348,10 +372,14 @@ class _CatalogSessionState extends State<CatalogSession>
     });
     check(n);
     endpoint.clear();
-    return r == Receipt.queued
-        ? 'Queued • Check progress and confirm on target'
-        : 'Peer replied • ${r.name}';
-  });
+    return switch (r) {
+      Receipt.queued || Receipt.confirmOnTarget =>
+        'Queued • Check progress and confirm on target',
+      Receipt.failed =>
+        'Target reported failure • Check the target before retrying',
+      _ => 'Peer replied • ${r.name}',
+    };
+  }, sending: true);
   Widget button(String label, VoidCallback fn) => Padding(
     padding: const EdgeInsets.only(top: 8),
     child: FilledButton(onPressed: fn, child: Text(label)),
@@ -483,7 +511,7 @@ class _CatalogSessionState extends State<CatalogSession>
                         )
                       else
                         const Text(
-                          'Linux uses the selected game channel. Android offers Development downloads for apps without automatic updates. Finish APK installation in Library.',
+                          'Linux uses the selected game channel. On Android, choose Development in Library and turn off automatic updates for the app. Finish installation in Library.',
                         ),
                     ] else
                       const Text('Controller only • No incoming requests'),
@@ -508,6 +536,22 @@ class _CatalogSessionState extends State<CatalogSession>
                       peer == null ? () => pair(true) : receive,
                     ),
                   const Divider(height: 36),
+                  if (peer?.pending case final pending?) ...[
+                    Text(
+                      'Tracking ${verb(pending.offer.action)} · ${title(pending.offer.item)} ${pending.offer.version} · ${platformName(pending.system)} · ${channel(pending.development)}',
+                    ),
+                    const Text(
+                      'Select the same app and channel on the target and use Receive once. A version check never resends the request. Cancel downloads on the target. Leaving Devices ends tracking. If Android needs Library, pair again to check the installed version.',
+                    ),
+                    button(
+                      'Dismiss tracking',
+                      () => setState(() {
+                        peer!.dismissPending();
+                        endpoint.clear();
+                        status = 'Tracking dismissed • No cancellation sent';
+                      }),
+                    ),
+                  ],
                   TextField(
                     controller: endpoint,
                     keyboardType: TextInputType.text,
@@ -520,7 +564,11 @@ class _CatalogSessionState extends State<CatalogSession>
                     ),
                   ),
                   button(
-                    peer == null ? 'Join pairing' : 'View available actions',
+                    peer == null
+                        ? 'Join pairing'
+                        : peer!.pending != null
+                        ? 'Check requested version'
+                        : 'View available actions',
                     () {
                       FocusScope.of(context).unfocus();
                       peer == null ? pair(false) : send();

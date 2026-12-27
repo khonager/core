@@ -121,6 +121,15 @@ class Pairing {
   final Save save;
   final Set<Link> _live = {};
   bool _blocked = false;
+  PendingInstall? _pending;
+  PendingInstall? get pending => _pending;
+
+  // Forget the local observation only. No network command or remote cancellation.
+  void dismissPending() {
+    require(_live.isEmpty);
+    _pending = null;
+  }
+
   Pairing(this.keys, this.remote, this.read, this.save) {
     require(codeOK(remote) && remote != keys.code);
   }
@@ -161,6 +170,7 @@ class Pairing {
 
   Future<void> disable() async {
     _blocked = true;
+    _pending = null;
     for (final l in _live.toList()) {
       l.stop();
     }
@@ -234,6 +244,15 @@ Offer _parse(List a) {
   return (action: p, item: Item.values.byName(a[1]), version: a[2] as String?);
 }
 
+/// One local, in-memory observation per grant. Never a retryable command.
+class PendingInstall {
+  PendingInstall._(this._revision, this.system, this.development, this.offer);
+  final String _revision;
+  final System system;
+  final bool development;
+  final Offer offer;
+}
+
 class Link {
   final Pairing peer;
   final bool loopback;
@@ -241,6 +260,8 @@ class Link {
   SecureSocket? _socket;
   SecureServerSocket? _listener;
   bool _used = false, _stopped = false;
+  bool _transferAttempted = false;
+  bool get transferAttempted => _transferAttempted;
   Timer? _timer;
   String? _revision;
   final _age = Stopwatch();
@@ -319,7 +340,39 @@ class Link {
     return a[4];
   }
 
+  /// Read only the originally requested item on this same authenticated grant.
+  /// A matching version is an observation, not proof that our request installed it.
+  Future<String?> checkPending(InternetAddress ip, int port) async {
+    final pending = peer.pending!;
+    String? observed;
+    final reply = await _request(ip, port, (system, dev, offers) async {
+      require(
+        _revision == pending._revision &&
+            identical(pending, peer.pending) &&
+            system == pending.system &&
+            dev == pending.development &&
+            offers.length <= 4 &&
+            offers.every((o) => o.item == pending.offer.item),
+      );
+      final status = offers.where((o) => o.action == Permission.status).single;
+      observed = status.version;
+      return status;
+    });
+    require(reply == Receipt.online && identical(pending, peer.pending));
+    if (observed == pending.offer.version) peer.dismissPending();
+    return observed;
+  }
+
   Future<Receipt> request(
+    InternetAddress ip,
+    int port,
+    Future<Offer?> Function(System, bool, List<Offer>) choose,
+  ) async {
+    require(peer.pending == null);
+    return _request(ip, port, choose);
+  }
+
+  Future<Receipt> _request(
     InternetAddress ip,
     int port,
     Future<Offer?> Function(System, bool, List<Offer>) choose,
@@ -360,20 +413,35 @@ class Link {
       final options = List<Offer>.unmodifiable(
         (menu[3] as List).cast<List>().map(_parse),
       );
+      final system = System.values.byName(menu[2]);
       final selection = await choose(
-        System.values.byName(menu[2]),
+        system,
         menu[4],
         options,
       ).timeout(const Duration(seconds: 35));
       require(selection != null && options.contains(selection));
       await _send('request', [n, c, _row(selection!)]);
+      var committed = false;
       var r = await _get(reader, 'result', 60);
       if (r.length == 4 &&
           r[0] == n &&
           r[1] == c &&
           r[2] == 'check' &&
           validCode(r[3])) {
+        require(selection.action != Permission.status);
+        if (selection.action == Permission.install ||
+            selection.action == Permission.update) {
+          // The target has approved. A lost commit/reply is ambiguous.
+          require(await _valid() && !_stopped && peer.pending == null);
+          peer._pending = PendingInstall._(
+            _revision!,
+            system,
+            menu[4],
+            selection,
+          );
+        }
         await _send('commit', [n, c, r[3]]);
+        committed = true;
         r = await _get(reader, 'result', 195);
       }
       require(r.length == 4 && r[0] == n && r[1] == c);
@@ -381,11 +449,15 @@ class Link {
       require(r[3] == null);
       require(
         state == Receipt.failed ||
-            state == Receipt.declined ||
+            (state == Receipt.declined && !committed) ||
             switch (selection.action) {
               Permission.status => state == Receipt.online,
-              Permission.launch => state == Receipt.launchRequested,
-              _ => state == Receipt.queued || state == Receipt.confirmOnTarget,
+              Permission.launch =>
+                committed && state == Receipt.launchRequested,
+              _ =>
+                committed &&
+                    (state == Receipt.queued ||
+                        state == Receipt.confirmOnTarget),
             },
       );
       await peer.audit(
@@ -467,6 +539,13 @@ class Link {
       var state = Receipt.declined;
 
       if (op.action == Permission.status) {
+        // The menu may have been on screen while the local installer finished.
+        final now = await target
+            .inspect(op.item)
+            .timeout(const Duration(seconds: 20));
+        require(
+          now.installed == snap!.installed && now.binding == snap.binding,
+        );
         state = Receipt.online;
       } else if (await target
           .approve(peer.remote, op.action, op.item, op.version)
@@ -492,6 +571,8 @@ class Link {
         require(_age.elapsed.inSeconds < 100 && await _valid());
         await peer.audit('approved $label');
         require(await _valid());
+        _transferAttempted =
+            op.action == Permission.install || op.action == Permission.update;
         state = await target.execute(op.action, op.item, fresh, _valid);
         require(
           state == Receipt.failed ||

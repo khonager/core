@@ -628,6 +628,18 @@ class WindowsGames extends ChangeNotifier {
     return null;
   }
 
+  // A catalog refresh can replace metadata during approval or transfer.
+  bool _current(Project project, LinuxBuild approved) {
+    final live = localOffer(project, approved.dev);
+    return live != null &&
+        live.version == approved.version &&
+        live.dev == approved.dev &&
+        live.assetId == approved.assetId &&
+        live.size == approved.size &&
+        live.digest == approved.digest &&
+        live.publicDownload == approved.publicDownload;
+  }
+
   Future<void> _install(
     Project project,
     Item item,
@@ -678,7 +690,7 @@ class WindowsGames extends ChangeNotifier {
           !transfer.cancelled &&
               !_disposed &&
               library.prefersDevelopment(project) == build.dev &&
-              localOffer(project, build.dev)?.digest == build.digest &&
+              _current(project, build) &&
               _type(finalDir.path) == FileSystemEntityType.notFound,
         );
         stage.renameSync(finalDir.path);
@@ -727,7 +739,8 @@ class WindowsGames extends ChangeNotifier {
     final current = localOffer(project, dev);
     require(current != null);
     final offered = current!.version;
-    final bindingDigest = current.digest;
+    final binding =
+        '${project.id}/$dev/$offered/${current.digest}/${current.size}/${current.assetId}';
     require(
       project.repository == 'khonager/core' &&
           dev == project.distributionDev &&
@@ -765,7 +778,8 @@ class WindowsGames extends ChangeNotifier {
         !busy &&
         !_disposed &&
         library.prefersDevelopment(project) == dev &&
-        localOffer(project, dev)?.digest == bindingDigest;
+        _current(project, current) &&
+        (build == null || _current(project, build));
     Future<Snapshot> inspect(Item i) async {
       require(i == item && ready());
       final old = await installed(i);
@@ -774,7 +788,7 @@ class WindowsGames extends ChangeNotifier {
           build != null &&
           (old == null || (compareAvailableVersion(old, offered) ?? 0) > 0);
       return Snapshot(
-        '${project.id}/$dev/$old/$bindingDigest',
+        '$binding/$old',
         installed: old,
         upgrade: upgrade ? offered : null,
         launchable: old != null,
@@ -789,8 +803,7 @@ class WindowsGames extends ChangeNotifier {
         require(
           i == item &&
               ready() &&
-              before.binding ==
-                  '${project.id}/$dev/${before.installed}/$bindingDigest',
+              before.binding == '$binding/${before.installed}',
         );
         if (action == Permission.launch) {
           final v = before.installed!;

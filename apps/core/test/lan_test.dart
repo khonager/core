@@ -13,6 +13,11 @@ import 'package:core_app/data/windows_games.dart';
 import 'widget_test.dart' show library, AndroidTestDevice;
 import 'package:material_ui/material_ui.dart';
 
+class _Unsupported extends Phone {
+  @override
+  Future<List<String>> supportedAbis() async => ['riscv64'];
+}
+
 class Phone extends AndroidTestDevice {
   String? version;
   String? digest;
@@ -121,6 +126,32 @@ void main() {
       expect(install.upgrade, '0.1.3-dev.220551839');
       final asset =
           lib.states['tipstroke']!.releases.first.json['assets'].first as Map;
+      final other = await library(device: _Unsupported());
+      addTearDown(other.dispose);
+      other.states['tipstroke']!.releases = lib.states['tipstroke']!.releases;
+      expect(
+        (await androidTarget(other, approve).inspect(Item.tipstroke)).upgrade,
+        isNull,
+      );
+      final tip = lib.projects.singleWhere((p) => p.id == 'tipstroke');
+      await lib.rememberChannel(tip, false);
+      expect((await a.inspect(Item.tipstroke)).upgrade, isNull);
+      await lib.rememberChannel(tip, true);
+      await lib.setAutoUpdate(tip, false, true);
+      expect((await a.inspect(Item.tipstroke)).upgrade, isNull);
+      await lib.setAutoUpdate(tip, false, false);
+      var checks = 0;
+      await expectLater(
+        a.execute(Permission.install, Item.tipstroke, install, () async {
+          // Roll the metadata precisely at the final asynchronous grant check.
+          if (++checks == 2) asset['size'] = 999;
+          return true;
+        }),
+        throwsStateError,
+      );
+      expect(checks, 2);
+      expect(phone.downloadedApks, isEmpty);
+      asset['size'] = 123;
       final url = asset['url'];
       asset['url'] = 'https://example.invalid/asset';
       expect((await a.inspect(Item.tipstroke)).upgrade, isNull);
@@ -182,6 +213,10 @@ void main() {
     );
     addTearDown(game.dispose);
     game.dev = true;
+    if (!LinuxStore.supported) {
+      expect(() => deckTarget(game, approve), throwsStateError);
+      return;
+    }
     final t = deckTarget(game, approve);
     await expectLater(t.inspect(Item.tipstroke), throwsStateError);
     game.checking = true;

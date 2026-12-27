@@ -365,12 +365,31 @@ void main() {
         return reply;
       }
 
+      Future<String?> recheck() async {
+        final ready = Completer<int>();
+        final waiting = Link(
+          receiver,
+          loopback: true,
+        ).receive(ip, target, ready.complete);
+        final result = await Link(
+          sender,
+          loopback: true,
+        ).checkPending(ip, await ready.future);
+        await waiting;
+        return result;
+      }
+
       await release('1.0.0');
       expect(await request(Permission.install), Receipt.declined);
+      expect(sender.pending, isNull);
       expect(game.installed, isNull);
       approve = true;
       expect(await request(Permission.install), Receipt.queued);
       expect(game.installed?['version'], '1.0.0', reason: game.problem);
+      expect(sender.pending!.offer.version, '1.0.0');
+      expect(await recheck(), '1.0.0');
+      expect(sender.pending, isNull);
+      final save = File('${tmp.path}/save.dat')..writeAsStringSync('keep');
       await release('2.0.0');
       corrupt = true;
       expect(await request(Permission.update), Receipt.queued);
@@ -378,8 +397,15 @@ void main() {
       expect(game.problem, isNotNull);
       corrupt = false;
       await game.refresh();
+      expect(await recheck(), '1.0.0');
+      expect(sender.pending!.offer.version, '2.0.0');
+      expect(save.readAsStringSync(), 'keep');
+      sender.dismissPending();
       expect(await request(Permission.update), Receipt.queued);
       expect(game.installed?['version'], '2.0.0', reason: game.problem);
+      expect(await recheck(), '2.0.0');
+      expect(sender.pending, isNull);
+      expect(save.readAsStringSync(), 'keep');
       expect(await request(Permission.launch), Receipt.launchRequested);
       expect(game.problem, isNull);
       await receiver.disable();

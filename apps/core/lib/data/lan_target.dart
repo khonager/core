@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 import '../domain/project.dart';
 import '../platform/catalog_link.dart';
+import '../platform/linux_store.dart';
 import 'library.dart';
 import 'linux_game.dart';
 
@@ -23,8 +25,27 @@ Target deckTarget(LinuxGame game, Confirm approve) {
   final item = sharedProjects.keys.singleWhere((i) => sharedProjects[i] == id);
   final dev = game.dev;
   require(
-    !androidItems.contains(item) && game.project.linuxX64?['schema'] == 1,
+    LinuxStore.supported &&
+        !androidItems.contains(item) &&
+        game.project.linuxX64?['schema'] == 1,
   );
+  String binding(String? installed) {
+    final b = game.offer;
+    return jsonEncode([
+      id,
+      dev,
+      installed,
+      b?.dev,
+      b?.version,
+      b?.digest,
+      b?.size,
+      b?.assetId,
+      b?.publicDownload?.toString(),
+      b?.sha,
+      b?.deltaDigest,
+    ]);
+  }
+
   Future<Snapshot> inspect(Item i) async {
     require(i == item && game.dev == dev && !game.locked && !game.checking);
     final disk = await game.store.installed(id);
@@ -49,7 +70,7 @@ Target deckTarget(LinuxGame game, Confirm approve) {
         game.canInstall &&
         game.notice == null;
     return Snapshot(
-      '$id/$dev/${disk?["digest"]}/${build?.digest}/${build?.size}',
+      binding(disk?['digest']),
       installed: disk?['version'],
       upgrade: ready ? build.version : null,
       launchable: disk != null,
@@ -72,8 +93,7 @@ Target deckTarget(LinuxGame game, Confirm approve) {
       );
       final build = game.offer;
       require(
-        before.binding ==
-                '$id/$dev/${game.installed?["digest"]}/${build?.digest}/${build?.size}' &&
+        before.binding == binding(game.installed?['digest']) &&
             game.installed?['version'] == before.installed,
       );
       if (action == Permission.launch) {
@@ -117,6 +137,32 @@ Target androidTarget(
             ? pkg == 'dev.tipstroke.app' && p.repository == 'khonager/TipStroke'
             : preview != null && p.repository == 'khonager/core'),
   );
+  // Keep the approved APK identity local. Even a rolling tag can be replaced.
+  String apk(Release? release, Map? asset) => jsonEncode([
+    pkg,
+    key,
+    release?.tag,
+    release?.version,
+    release?.dev,
+    release?.json['draft'],
+    asset?['id'],
+    asset?['digest'],
+    asset?['size'],
+    asset?['name'],
+    asset?['url'],
+    asset?['browser_download_url'],
+  ]);
+  bool allowed() =>
+      lib.preferences.get('release.development.${p.id}') != false &&
+      [false, true].every(
+        (dev) =>
+            !lib.autoUpdateEnabled(p, dev) &&
+            lib.preferences.getBool(
+                  'autoUpdate.pending.${lib.updateKey(p, dev)}',
+                ) !=
+                true,
+      );
+
   Future<Snapshot> inspect(Item i) async {
     require(i == item);
     final data = await lib.device.status(key, pkg);
@@ -153,8 +199,7 @@ Target androidTarget(
         trusted &&
         version != null &&
         data['phase'] == 'none' &&
-        !lib.autoUpdateEnabled(p, true) &&
-        lib.preferences.getBool('autoUpdate.pending.$key') != true &&
+        allowed() &&
         (installed == null ||
             (compareAvailableVersion(installed, version) ?? 0) > 0);
     final verified =
@@ -163,7 +208,7 @@ Target androidTarget(
         installed == version &&
         await lib.device.installedDigest(pkg, identity) == digest;
     return Snapshot(
-      '$identity:$digest:$version:${asset?["size"]}:${asset?["id"]}',
+      '$identity:${apk(release, asset)}:$version',
       installed: installed,
       upgrade: ready ? version : null,
       launchable: verified,
@@ -197,21 +242,33 @@ Target androidTarget(
                   : Permission.update),
     );
     final release = lib.compatibleReleases(p, true).first;
-    final asset = lib.downloadApks(release, project: p).single;
+    final tag = release.tag;
+    final asset = Map<String, dynamic>.unmodifiable(
+      lib.downloadApks(release, project: p).single,
+    );
+    final approved = apk(release, asset);
+    require(
+      allowed() && before.binding.endsWith(':$approved:${before.upgrade}'),
+    );
     final url = await lib.apkDownloadUrl(asset);
     final latest = await inspect(item);
     require(
       latest.binding == before.binding &&
           latest.upgrade == before.upgrade &&
           latest.installed == before.installed &&
-          await valid(),
+          await valid() &&
+          allowed(),
+    );
+    final current = lib.compatibleReleases(p, true).first;
+    require(
+      apk(current, lib.downloadApks(current, project: p).single) == approved,
     );
     await lib.device.download(
       key,
       asset['name'],
       url,
       pkg,
-      releaseTag: release.tag,
+      releaseTag: tag,
       asset: asset,
     );
     await lib.pollDevice();
