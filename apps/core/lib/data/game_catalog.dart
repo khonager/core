@@ -50,7 +50,7 @@ class GameCatalog extends _PublicCatalog<GameFeed> {
 }
 
 class WindowsCatalog extends _PublicCatalog<WindowsFeed> {
-  static final endpoint = GameCatalog.endpoint.resolve('windows-v2.json');
+  static final endpoint = GameCatalog.endpoint.resolve('windows-v3.json');
   WindowsCatalog(
     SharedPreferences prefs,
     http.Client httpClient,

@@ -167,9 +167,11 @@ class _Reader {
 }
 
 /// Only a fresh, private staging directory is ever passed to this decoder.
+const transConfigPath = 'data/flutter_assets/.env';
 const jreMarkers = {'jre/.extracted', 'jre/.jre_installed'};
 Future<Map<String, String>> extractGame({
   bool allowJreMarkers = false,
+  bool allowTransConfig = false,
   required File archive,
   required Directory target,
   required Set<String> files,
@@ -209,7 +211,12 @@ Future<Map<String, String>> extractGame({
   late final Map<String, String> result;
   try {
     result = zip
-        ? await reader.extractZip(target, files, allowJreMarkers)
+        ? await reader.extractZip(
+            target,
+            files,
+            allowJreMarkers,
+            allowTransConfig,
+          )
         : await reader.extractTar(target, files, allowTarEntry);
   } finally {
     await reader.input.cancel();

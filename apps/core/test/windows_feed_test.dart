@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:crypto/crypto.dart';
 import 'package:core_app/data/game_catalog.dart';
 import 'package:core_app/domain/windows_app.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,6 +11,30 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   final seed = File('assets/windows-v1.json').readAsStringSync();
   final base = WindowsFeed.parse(seed);
+  test(
+    'Trans uses the patched build and rejects substituted client configuration',
+    () {
+      final tr = base.builds
+          .singleWhere((b) => b.release.policy == WindowsPolicy.trans)
+          .release;
+      expect(
+        tr.url.toString(),
+        'https://github.com/khonager/Trans/releases/download/dev-windows-424-1-desktop-1/trans-windows-x64-dev.zip',
+      );
+      expect(tr.id, 955056447);
+      for (final path in ['data/flutter_assets/.env', '.env', 'data/.env']) {
+        final changed = jsonDecode(seed);
+        final row = changed['releases'].last;
+        row['files'][path] = 'sha256:${'0' * 64}';
+        row['release']['inventory'] =
+            'sha256:${sha256.convert(utf8.encode(jsonEncode(row['files'])))}';
+        expect(
+          () => WindowsFeed.parse(jsonEncode(changed)),
+          throwsFormatException,
+        );
+      }
+    },
+  );
   test('Bounded Windows releases use only local policy and correct source', () {
     final unai = base.builds
         .singleWhere((b) => b.release.policy == WindowsPolicy.unai)

@@ -23,6 +23,7 @@ const _titles = {
   Item.gram: 'Gram',
   Item.unai: 'UNAI',
   Item.majika: 'Majika',
+  Item.trans: 'Trans',
   Item.glowferry: 'Glowferry',
   Item.tipstroke: 'TipStroke',
 };
@@ -379,6 +380,8 @@ class WindowsGames extends ChangeNotifier {
   };
   static String? _id(Item item) => item == Item.gram
       ? 'gram'
+      : item == Item.trans
+      ? 'trans'
       : item == Item.majika
       ? 'majika'
       : item == Item.unai

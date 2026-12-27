@@ -48,6 +48,7 @@ extension _Zip on _Reader {
     Directory target,
     Set<String> required,
     bool allowJreMarkers,
+    bool allowTransConfig,
   ) async {
     final entries =
         <
@@ -79,7 +80,14 @@ extension _Zip on _Reader {
           size == 0 &&
           required.contains(path) &&
           jreMarkers.contains(path);
-      if (!marker) checkGamePath(path);
+      if (!marker &&
+          !(allowTransConfig &&
+              !dir &&
+              required.contains(path) &&
+              path == transConfigPath &&
+              size == 331)) {
+        checkGamePath(path);
+      }
       expanded += size;
       if (flags & ~0x0806 != 0 ||
           (method != 0 && method != 8) ||

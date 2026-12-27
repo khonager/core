@@ -1,6 +1,6 @@
 {
   "schema": "core-windows-1",
-  "revision": 2,
+  "revision": 3,
   "releases": [
     {
       "release": {
@@ -511,6 +511,63 @@
         "majika.exp": "sha256:7650f2da9d24a6afe1cea2d7aefb3f8bd388cd3d7b5a1e6343b70f9b508fa094",
         "majika.lib": "sha256:8e631b09e9a220fc1ed6fed1852ab7e443df89486fd3f3710d06624b093f7a85",
         "url_launcher_windows_plugin.dll": "sha256:f8ed558c70bf1e17503b69c72642742ea32b038d12bba3acbabebb59ce171038"
+      }
+    },
+    {
+      "release": {
+        "project": "trans",
+        "repo": "khonager/Trans",
+        "channel": "development",
+        "arch": "windows-x64",
+        "version": "3.0.4-dev.424.1-windows.1",
+        "source": "c36569a38d7e8d6c6068370bda60f8e2e1e87b22",
+        "sha256": "sha256:43ded33647d736d6e2d576f28a0b1c917ed40abbab75ad7ae777e31ba32cdd7a",
+        "inventory": "sha256:b8819d44cdf11dfc196ff58281d4d859c66fad3a2ce3501641f7d4989bbc7738",
+        "bytes": 29761415,
+        "id": 955056447,
+        "serial": 1
+      },
+      "files": {
+        "app_links_plugin.dll": "sha256:c7fb9dce6f7596908708f01360867d9f7d5b584869ac35d329c2df74143b012a",
+        "data/app.so": "sha256:8ce9c0a304fdc736f0c98810136d87f8ceea7ec1a1a5cb26d1fbcf7af3f92ace",
+        "data/flutter_assets/.env": "sha256:1d048d7fe748216413044e864b77211def64378a448d0778ed604840cef389ff",
+        "data/flutter_assets/AssetManifest.bin": "sha256:2453ff410451843d2c9bece4557432a9f29404e100bdb6267668f16fd09b0893",
+        "data/flutter_assets/FontManifest.json": "sha256:cd7e03645bc44b2dd47b7cb626f51c4ecbf55a197ab77241628b47ac165fbe21",
+        "data/flutter_assets/NOTICES.Z": "sha256:29b995aa6283c5c45a0ddb4b4ef7a56a32825b9943f886e36e755e7f06792c0f",
+        "data/flutter_assets/NativeAssetsManifest.json": "sha256:9548a31e4a048135c1d94f919328bfb62ae2c7bb3cab96557c7941daa97776cb",
+        "data/flutter_assets/assets/google_maps_icon.png": "sha256:b99bb8df0c1c0d6a4a3afc3fe9c04cdeff7a7eb9b4b995ea5dcdd6a81e8d1080",
+        "data/flutter_assets/assets/icon.png": "sha256:ffc68c22541b01eb29aa064409e52fa04520107e8d5fb6508467c6c843528e5f",
+        "data/flutter_assets/assets/logo.png": "sha256:ffc68c22541b01eb29aa064409e52fa04520107e8d5fb6508467c6c843528e5f",
+        "data/flutter_assets/assets/sounds/conductor_whistle.wav": "sha256:a8105e6d767c426024f272fd2638fca2bd2843fcf8f14f9fe6394dad10c82ed9",
+        "data/flutter_assets/assets/sounds/platform_ping.wav": "sha256:3bb8ec747787794ae13d65044a2e319989a16e0c0ae88103727ab680a9dc66c1",
+        "data/flutter_assets/assets/sounds/station_chime.wav": "sha256:cb6943151cb3fcc2552cad7b43ceb78072f1e6581042d78dfeba56ad06a5a3fe",
+        "data/flutter_assets/assets/sounds/tram_bell.wav": "sha256:297d8adfec65e92e73fc72d9d9301a4fab3f245f2067f87509289a72c23e65d4",
+        "data/flutter_assets/assets/trans-dark.svg": "sha256:8621a0825ed3f867a17f058badcfaccaa7326d5335d9ec95f65510216cb20b66",
+        "data/flutter_assets/assets/trans-light.svg": "sha256:18bf73d180d26bff62ebcc17520efbbd4f46e64d182ba81c89ba0ebaa172688b",
+        "data/flutter_assets/fonts/MaterialIcons-Regular.otf": "sha256:d9865b671a09d683d13a863089d8825e0f61a37696ce5d7d448bc8023aa62453",
+        "data/flutter_assets/lib/assets/icon.png": "sha256:68c04156407e1e837c6a39c15a632bfe0b31147e73d4281d194a5c8b9213a1a9",
+        "data/flutter_assets/lib/assets/logo.png": "sha256:3dceae8afdef670513e88b300d2024d4a8bed522ed570669bdfa4b174a5ae6a3",
+        "data/flutter_assets/lib/assets/logo_dark.png": "sha256:a7e19b23b95bc3fab65ed7c7ccbf3f56f2faed1621df15ecb22d6bf53cefdd37",
+        "data/flutter_assets/lib/assets/logo_light.png": "sha256:1851cb849a1d06b5098699eb35d85919bc703b1404b2d6c975941a0d28f8362b",
+        "data/flutter_assets/lib/assets/train-detail.png": "sha256:68c04156407e1e837c6a39c15a632bfe0b31147e73d4281d194a5c8b9213a1a9",
+        "data/flutter_assets/lib/assets/train-simple.png": "sha256:af4d306c8b8c659407174cd4f8c7912c536c6b16554dfc54a5a7f4744740b2ca",
+        "data/flutter_assets/packages/cupertino_icons/assets/CupertinoIcons.ttf": "sha256:67c44fe9183b002e79dde7f6977e2988661c9a3e4a3c5fce968787efdbed823c",
+        "data/flutter_assets/packages/flutter_map/lib/assets/flutter_map_logo.png": "sha256:6051ae42fb505931a833e58f9209a9f96669a4d0e4b3f06f6d82cde12a0e0401",
+        "data/flutter_assets/shaders/ink_sparkle.frag": "sha256:0ddb6dd1d060d863b453c26aaae72d539d5dbc5443e086ef618280da73d71380",
+        "data/flutter_assets/shaders/stretch_effect.frag": "sha256:0ed3145e5e380355d92f9ccc66dba1c00d1b5001b1efa0dbeb6398dd56910486",
+        "data/icudtl.dat": "sha256:998367809a821d595928089c197b3f7959f0420f81f79d4d0daee53378492ed5",
+        "dynamic_color_plugin.dll": "sha256:dbf352c543e256be62c62585ae27f8d04b9da40987db441c01c79328d4d5aa5a",
+        "emoji_picker_flutter_plugin.dll": "sha256:c0783789ac95ce6a8d09822160f20e85d26107a5158016af69f140996a3da293",
+        "file_selector_windows_plugin.dll": "sha256:e1d0d21f567404f571e58c547f1eda1b0e6e92eafe3973e00bfa58e673c4a2db",
+        "flutter_local_notifications_windows.dll": "sha256:e08f377d66e541d6763b6d9c5fe8b654b264fea57cdd5e23f15833faedf81a39",
+        "flutter_windows.dll": "sha256:92e7aa320afe026e90780e4049dc6f6a480696400a269c179b1cca0ef751d175",
+        "geolocator_windows_plugin.dll": "sha256:03df2731aee4b6bcb880277e219b4ba45e03f7d317da8de6f1babe43b831a36d",
+        "irondash_engine_context_plugin.dll": "sha256:22be4522766f7541a2b60a76493d35e6adb9a025f0dbd2c013742da6255dbc5e",
+        "native_assets.json": "sha256:9548a31e4a048135c1d94f919328bfb62ae2c7bb3cab96557c7941daa97776cb",
+        "super_native_extensions.dll": "sha256:295f2ac0fc790582a6042b5869ae6e60373f5814fc8aff38db465f2747bc9ab3",
+        "super_native_extensions_plugin.dll": "sha256:2bfc18cd2a544d69f866dd81525e87d8d45a4f5e8e23a00880199eea2924b7b0",
+        "trans.exe": "sha256:f203359ac68213df29cd525fdac157102a7e61a4a229be48b527b321813ec8ff",
+        "url_launcher_windows_plugin.dll": "sha256:58dd16b433ea98cc77e9ea811d14a3ae5452f7b9854ef1ef02d4b3fa3ae6057e"
       }
     }
   ]

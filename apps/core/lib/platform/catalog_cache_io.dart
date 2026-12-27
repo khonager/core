@@ -36,7 +36,7 @@ class LinuxCatalogCache implements CatalogCache {
   String get _stem => extra
       ? "public-extra-v1"
       : windowsApps
-      ? 'public-windows-v2'
+      ? 'public-windows-v3'
       : 'public-games-v1';
   File get _feed => File('${root.path}/$_stem.json');
   static final _writing = <String>{};

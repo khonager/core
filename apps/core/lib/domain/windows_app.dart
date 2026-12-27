@@ -5,6 +5,7 @@ import '../platform/linux_archive.dart';
 
 // Local policy, never decoded from a feed. No arbitrary launcher or URL.
 enum WindowsPolicy {
+  trans('trans', 'khonager/Trans', 'trans.exe', 'trans-windows-x64-dev.zip'),
   majika(
     'majika',
     'khonager/Majika',
@@ -46,6 +47,8 @@ class WindowsApp {
     this.serial,
   );
   String get tag => switch (policy) {
+    WindowsPolicy.trans =>
+      'dev-windows-${version.split('-dev.').last.replaceFirst('-windows.', '-desktop-').replaceFirst('.', '-')}',
     WindowsPolicy.majika => 'v$version',
     WindowsPolicy.tipstroke => 'windows-v$version',
     WindowsPolicy.unai => 'v${version.replaceFirst('-dev.', '-windows.dev.')}',
@@ -94,9 +97,13 @@ class WindowsApp {
 
     final v = text(
       'version',
-      RegExp(
-        r'^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})-dev\.([1-9]\d{0,11})$',
-      ),
+      p == WindowsPolicy.trans
+          ? RegExp(
+              r'^3\.0\.4-dev\.([1-9]\d{0,8})\.([1-9]\d{0,5})-windows\.([1-9]\d{0,5})$',
+            )
+          : RegExp(
+              r'^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})-dev\.([1-9]\d{0,11})$',
+            ),
     );
     final a = WindowsApp._(
       p,
@@ -116,13 +123,13 @@ class WindowsApp {
             a.digest != prior.digest,
       );
       List<int> parts(String value) => value
-          .split(RegExp(r'\.|-dev'))
+          .split(RegExp(r'\.|-dev|-windows'))
           .where((s) => s.isNotEmpty)
           .map(int.parse)
           .toList();
       final old = parts(prior.version), next = parts(v);
       final i = List.generate(
-        4,
+        old.length,
         (i) => i,
       ).firstWhere((i) => old[i] != next[i], orElse: () => -1);
       _check(i >= 0 && next[i] > old[i]);
@@ -147,7 +154,12 @@ class WindowsApp {
     final result = <String, String>{}, seen = <String, String>{};
     for (final entry in (obj as Map).entries) {
       final path = entry.key as String;
-      if (policy == WindowsPolicy.majika && jreMarkers.contains(path)) {
+      if (policy == WindowsPolicy.trans && path == transConfigPath) {
+        _check(
+          entry.value ==
+              'sha256:1d048d7fe748216413044e864b77211def64378a448d0778ed604840cef389ff',
+        );
+      } else if (policy == WindowsPolicy.majika && jreMarkers.contains(path)) {
         _check(entry.value == 'sha256:${sha256.convert(const <int>[])}');
       } else {
         checkGamePath(path);
@@ -192,6 +204,7 @@ class WindowsApp {
       archive: zip,
       target: empty,
       files: files.keys.toSet(),
+      allowTransConfig: policy == WindowsPolicy.trans,
       allowJreMarkers: policy == WindowsPolicy.majika,
       size: size,
       digest: digest,

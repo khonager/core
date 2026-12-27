@@ -98,7 +98,12 @@ class _WindowsInstallState extends State<WindowsInstall> {
               onPressed: working ? null : () => act(true),
               icon: const Icon(Icons.play_arrow),
               label: Text(
-                {'tipstroke', 'unai', 'majika'}.contains(widget.project.id)
+                {
+                      'tipstroke',
+                      'unai',
+                      'majika',
+                      'trans',
+                    }.contains(widget.project.id)
                     ? 'Open'
                     : 'Launch',
               ),
