@@ -26,7 +26,7 @@ Target deckTarget(LinuxGame game, Confirm approve) {
     !androidItems.contains(item) && game.project.linuxX64?['schema'] == 1,
   );
   Future<Snapshot> inspect(Item i) async {
-    require(i == item && !game.locked && !game.checking);
+    require(i == item && game.dev == dev && !game.locked && !game.checking);
     final disk = await game.store.installed(id);
     require(!await game.store.running(id));
     final current = game.installed, build = game.offer;
