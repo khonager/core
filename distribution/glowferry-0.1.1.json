@@ -1,0 +1,28 @@
+{
+  "name": "Glowferry",
+  "version": "0.1.1",
+  "channel": "Development",
+  "sourceCheckpoint": "Glowferry-Neighborhoods-Source.zip",
+  "sourceSha256": "5ef65144a042918c3908362d752a0d59365d48eaccaebc7296bf0cd46a2318ee",
+  "godot": "4.8.stable.official.6b1d9928d",
+  "linux": {
+    "platform": "Linux x86_64",
+    "asset": "Glowferry-0.1.1-Linux-x86_64.tar.gz",
+    "size": 34280083,
+    "digest": "sha256:a511e9bdbd0a76366c8c69a0e1968edfe6c87f8548a6803a666792a9bc39160d",
+    "executable": "Glowferry-Linux/Glowferry.x86_64",
+    "pack": "Glowferry-Linux/Glowferry.pck",
+    "runner_digest": "sha256:b82e14a8372e07ac58abf333459175bbe2c156e2c66258390dcc7adb4900a535"
+  },
+  "windows": {
+    "platform": "Windows x86_64",
+    "asset": "Glowferry-0.1.1-Windows-x86_64.zip",
+    "size": 41532264,
+    "digest": "sha256:75ef399ef251525a08b846f84e5c5567b8ae0afca537e1407eeb19c717eb877b",
+    "executable": "Glowferry-Windows/Glowferry.exe",
+    "pack": "Glowferry-Windows/Glowferry.pck",
+    "runner_digest": "sha256:582330ed96d4981bc408e6db5cf2c46033c5e46c43254f229a6ab1ee1711f9eb"
+  },
+  "sharedPck": "sha256:bc1eaae85da5b3f8d007a29f765ce9c0ef980c7982357a01d5deac7f9e8319c5",
+  "verification": "347 source and 347 exact exported PCK checks; isolated native Linux runtime boot and save. Windows PE32+ validated, not executed. Synthetic-only desktop anchor; custom map visits entirely offline/in-memory, no location reads, tracking or network. Android remains 0.1.0; desktop includes Neighborhoods."
+}
