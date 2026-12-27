@@ -136,6 +136,9 @@ class LinuxGame extends ChangeNotifier {
       if (_disposed || account != source.headers['Authorization']) {
         return;
       }
+      if (_source.developmentFeed && releases.isEmpty) {
+        notice = 'No verified Development build found. Refresh to try again.';
+      }
       _releases = releases;
       if (action != null) return;
       _choose();
@@ -145,7 +148,9 @@ class LinuxGame extends ChangeNotifier {
         problem = 'Could not verify installed files. Reinstall to repair.';
       } else {
         notice = switch (e) {
-          GitHubException(statusCode: 429) =>
+          GitHubException(statusCode: 429) || GitHubException(statusCode: 403)
+              when library.releaseSource(_source).rateLimited ||
+                  e.statusCode == 429 =>
             'GitHub is limiting update checks. Try again later. Installed games work offline.',
           GitHubAuthException() || GitHubException(statusCode: 401)
               when isPrivate =>

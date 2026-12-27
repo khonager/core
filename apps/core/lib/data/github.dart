@@ -240,19 +240,14 @@ class GitHub {
     final target = row['target_commitish'];
     final distribution = 'distribution/elemental-$version';
     final direct = target is String && _gitId.hasMatch(target);
+    final asset = p.previewAsset(release);
+    if (asset == null) return null;
     // Legacy previews published with immutable SHA targets predate manifests.
     if (direct && (compareAvailableVersion('0.5.0', version) ?? 0) < 0) {
       return release;
     }
     if (!direct && target != distribution) return null;
-    final name = p.linuxPath(p.linuxX64!['asset'], version);
-    final assets = row['assets'];
-    if (assets is! List) return null;
-    final asset = assets
-        .whereType<Map>()
-        .where((a) => a['name'] == name)
-        .singleOrNull;
-    if (asset == null || asset['state'] != 'uploaded') return null;
+    final name = asset['name'];
 
     final repo = '/repos/${p.repository}';
     final tag = release.tag;
@@ -288,7 +283,11 @@ class GitHub {
     }
 
     final path = '$distribution.json';
-    final file = await get('$repo/contents/$path', query: {'ref': sha});
+    final file = await get(
+      '$repo/contents/$path',
+      query: {'ref': sha},
+      maxAge: const Duration(hours: 1),
+    );
     if (file is! Map ||
         file['type'] != 'file' ||
         file['path'] != path ||
@@ -326,36 +325,47 @@ class GitHub {
       return parseReleases([entry], project: p);
     }
     final releases = <Release>[];
+    final pageSize = p.developmentFeed ? 100 : 30;
     var page = 1;
     while (true) {
       final batch =
           await get(
                 '/repos/${p.repository}/releases',
-                query: {'per_page': '30', 'page': '$page'},
+                query: {'per_page': '$pageSize', 'page': '$page'},
                 maxAge: const Duration(minutes: 2),
                 revalidate: revalidate,
               )
               as List;
-      releases.addAll(parseReleases(batch, project: p));
-      if (batch.length < 30) break;
+      final rows = parseReleases(batch, project: p);
+      if (p.developmentFeed) {
+        // GitHub may list old tags first. Only the newest installable
+        // preview matters. Never spend the remaining budget on its history.
+        rows.removeWhere((r) => p.previewVersion(r)!.length > 32);
+        rows.sort(
+          (a, b) => compareAvailableVersion(
+            p.previewVersion(a)!,
+            p.previewVersion(b)!,
+          )!,
+        );
+        for (final release in rows) {
+          try {
+            final preview = await _elementalPreview(p, release);
+            if (preview != null) return [preview];
+          } on FormatException {
+            // Ignore a malformed manifest without hiding other valid builds.
+          } on GitHubException catch (e) {
+            if (e.statusCode != 404 && e.statusCode != 422) rethrow;
+          }
+        }
+      } else {
+        releases.addAll(rows);
+      }
+      if (batch.length < pageSize) break;
       page++;
     }
+    if (p.developmentFeed) return [];
     releases.sort((a, b) => b.date.compareTo(a.date));
     // A busy dev channel can still push the stable release out of the feed.
-    if (p.developmentFeed) {
-      final verified = <Release>[];
-      for (final release in releases) {
-        try {
-          final preview = await _elementalPreview(p, release);
-          if (preview != null) verified.add(preview);
-        } on FormatException {
-          // Ignore a malformed manifest without hiding other valid builds.
-        } on GitHubException catch (e) {
-          if (e.statusCode != 404 && e.statusCode != 422) rethrow;
-        }
-      }
-      return verified;
-    }
     if (releases.isNotEmpty && !releases.any((r) => !r.dev)) {
       try {
         releases.addAll(

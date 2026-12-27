@@ -48,6 +48,44 @@ class Project {
       ? _previewTag.firstMatch(release.tag)?.group(1)
       : null;
 
+  // Discovery must not stop at a release the installer would reject.
+  Map? previewAsset(Release release) {
+    final version = previewVersion(release);
+    if (version == null || version.length > 32) return null;
+    final feed = linuxX64!['developmentFeed'] as Map;
+    final tag = release.tag;
+    final assets = release.json['assets'];
+    if (assets is! List ||
+        release.json['html_url'] != '$githubUrl/releases/tag/$tag' ||
+        (compareAvailableVersion(feed['version'], version) ?? -1) < 0) {
+      return null;
+    }
+    final name = linuxPath(linuxX64!['asset'], version);
+    final asset = assets
+        .whereType<Map>()
+        .where((a) => a['name'] == name)
+        .singleOrNull;
+    if (asset == null) return null;
+    final id = asset['id'], size = asset['size'], digest = asset['digest'];
+    if (id is! int ||
+        id <= 0 ||
+        size is! int ||
+        size <= 0 ||
+        size > 512 * 1024 * 1024 ||
+        digest is! String ||
+        !RegExp(r'^sha256:[0-9a-f]{64}$').hasMatch(digest) ||
+        asset['state'] != 'uploaded' ||
+        asset['url'] !=
+            'https://api.github.com/repos/$repository/releases/assets/$id' ||
+        asset['browser_download_url'] !=
+            '$githubUrl/releases/download/$tag/$name' ||
+        (version == feed['version'] &&
+            (digest != feed['digest'] || size != feed['size']))) {
+      return null;
+    }
+    return asset;
+  }
+
   // The archive's folder and filename use v0.3 for semantic version 0.3.0.
   String linuxPath(String template, String version) {
     if (!developmentFeed) return template;

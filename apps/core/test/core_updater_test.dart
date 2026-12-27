@@ -92,7 +92,8 @@ void main() {
         if (path == '$_api/compare/$_old...$_next') {
           return http.Response('{"status":"ahead"}', 200);
         }
-        expect(path, _asset);
+        expect(request.url.toString(), '$_web/download/$_tag/$_name');
+        expect(request.headers['Authorization'], isNull);
         downloads++;
         return http.Response.bytes(
           corrupt ? List.filled(_bytes.length, 0) : _bytes,

@@ -213,4 +213,95 @@ void main() {
       }
     },
   );
+  test(
+    'EOS stops at the highest verified version before older rate limits',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      const sha = 'a5db0a08a878ef1932cdfa4b6ec3c756893c3b23';
+      const digest =
+          'sha256:ed510c1a5bf1062262fbe7fdfe1514fd2c4b65e98558a93469334a6b9d438f94';
+      const path = 'distribution/elemental-0.15.0.json';
+      const tag = 'elemental-0.15.0-dev.1';
+      final latest = release('0.15.0', '0.15', hash: digest)
+        ..['target_commitish'] = 'distribution/elemental-0.15.0';
+      latest['assets'][0]['size'] = 308386229;
+      final invalid = release('0.16.0', '0.16');
+      invalid['assets'][0]['url'] = 'https://invalid.example/asset';
+      final bytes = utf8.encode(
+        jsonEncode({
+          'name': game.name,
+          'version': '0.15.0',
+          'channel': 'Development',
+          'platform': 'Linux x86_64',
+          'asset': 'Elemental-Crossing-v0.15-Linux.tar.gz',
+          'size': 308386229,
+          'digest': digest,
+        }),
+      );
+      var calls = 0;
+      final lib = Library(
+        preferences: await SharedPreferences.getInstance(),
+        device: Device(),
+        github: GitHub(
+          client: MockClient((request) async {
+            calls++;
+            expect(request.headers['Authorization'], isNull);
+            final uri = request.url;
+            if (calls > 3) return http.Response('', 429);
+            if (uri.path.endsWith('/releases')) {
+              expect(uri.queryParameters, {'per_page': '100', 'page': '1'});
+              return http.Response(
+                jsonEncode([
+                  release('0.9.0', '0.9'),
+                  invalid,
+                  latest,
+                  release('0.14.0', '0.14'),
+                ]),
+                200,
+              );
+            }
+            if (uri.path.endsWith('/git/ref/tags/$tag')) {
+              return http.Response(
+                jsonEncode({
+                  'ref': 'refs/tags/$tag',
+                  'object': {'type': 'commit', 'sha': sha},
+                }),
+                200,
+              );
+            }
+            if (uri.path.endsWith('/contents/$path')) {
+              expect(uri.queryParameters, {'ref': sha});
+              return http.Response(
+                jsonEncode({
+                  'path': path,
+                  'encoding': 'base64',
+                  'type': 'file',
+                  'size': bytes.length,
+                  'content': base64Encode(bytes),
+                }),
+                200,
+              );
+            }
+            return http.Response('', 429);
+          }),
+        ),
+      );
+      addTearDown(lib.dispose);
+      final item = LinuxGame(lib, game, store: _Installed());
+      addTearDown(item.dispose);
+      await item.refresh();
+      expect(calls, 3);
+      expect(item.offer?.version, '0.15.0');
+      expect(item.offer?.sha, sha);
+      expect(item.offer?.digest, digest);
+      expect(
+        item.offer?.publicDownload.toString(),
+        '$web/download/$tag/Elemental-Crossing-v0.15-Linux.tar.gz',
+      );
+      await item.refresh();
+      expect(calls, 4);
+      expect(item.offer?.version, '0.15.0');
+      expect(item.notice, contains('limiting'));
+    },
+  );
 }

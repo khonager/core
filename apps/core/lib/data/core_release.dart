@@ -60,6 +60,7 @@ LinuxBuild? _build(Map release) {
     dev: true,
     sha: sha as String,
     assetId: id,
+    publicDownload: Uri.parse('$web/download/$tag/$name'),
     digest: digest,
     size: size,
   );

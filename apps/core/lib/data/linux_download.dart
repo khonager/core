@@ -15,6 +15,7 @@ class LinuxBuild {
     required this.digest,
     required this.size,
     this.assetId,
+    this.publicDownload,
     this.sha,
     this.local,
   });
@@ -23,6 +24,7 @@ class LinuxBuild {
   final bool dev;
   final int size;
   final int? assetId;
+  final Uri? publicDownload;
   final String? sha;
   final File? local;
 
@@ -257,16 +259,7 @@ class LinuxBuild {
           id <= 0) {
         continue;
       }
-      if (feed != null &&
-          (asset['state'] != 'uploaded' ||
-              asset['url'] !=
-                  'https://api.github.com/repos/${project.repository}/releases/assets/$id' ||
-              asset['browser_download_url'] !=
-                  '${project.githubUrl}/releases/download/$tag/$name' ||
-              (version == feed['version'] &&
-                  (digest != feed['digest'] || size != feed['size'])))) {
-        continue;
-      }
+      if (feed != null && project.previewAsset(release) == null) continue;
       if (seed != null && (digest != seed['digest'] || size != seed['size'])) {
         continue;
       }
@@ -290,6 +283,9 @@ class LinuxBuild {
         digest: digest,
         size: size,
         assetId: id,
+        publicDownload: feed == null
+            ? null
+            : Uri.parse('${project.githubUrl}/releases/download/$tag/$name'),
         sha: target is String && _commit.hasMatch(target) ? target : null,
       );
     }
@@ -335,14 +331,23 @@ class LinuxDownload {
 
   Future<http.StreamedResponse> _open(
     Project project,
-    int id,
+    LinuxBuild build,
     int offset,
   ) async {
     final api = Uri.https(
       'api.github.com',
-      '/repos/${project.repository}/releases/assets/$id',
+      '/repos/${project.repository}/releases/assets/${build.assetId!}',
     );
-    var response = await _request(api, offset, api: true);
+    // Only EOS and Core set a canonical public URL after release validation.
+    // Keep credentials off the web request and the allowlisted CDN redirect.
+    final direct = build.publicDownload;
+    if (direct != null &&
+        (direct.origin != 'https://github.com' ||
+            direct.userInfo.isNotEmpty ||
+            !direct.path.startsWith('/khonager/core/releases/download/'))) {
+      throw const FormatException('Unexpected public release URL.');
+    }
+    var response = await _request(direct ?? api, offset, api: direct == null);
     if (response.statusCode == 302 || response.statusCode == 301) {
       await response.stream.listen(null).cancel();
       final to = Uri.tryParse(response.headers['location'] ?? '');
@@ -387,7 +392,7 @@ class LinuxDownload {
         offset = 0;
       }
       if (offset < build.size) {
-        final response = await _open(project, build.assetId!, offset);
+        final response = await _open(project, build, offset);
         final partial = response.statusCode == 206;
         if (response.statusCode == 200) {
           await handle.truncate(0);
