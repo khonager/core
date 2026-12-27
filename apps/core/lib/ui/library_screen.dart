@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/library.dart';
 import '../domain/project.dart';
 import 'details_screen.dart';
+import 'linux_install.dart';
 import 'open_app.dart';
 import 'theme.dart';
 
@@ -313,6 +314,17 @@ class AppRow extends StatelessWidget {
                           Text(
                             project.category,
                             style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                          ValueListenableBuilder<String?>(
+                            valueListenable: linuxProgress(project.id),
+                            builder: (context, status, _) => status == null
+                                ? const SizedBox.shrink()
+                                : Text(
+                                    status,
+                                    style: const TextStyle(
+                                      color: CoreColors.blue,
+                                    ),
+                                  ),
                           ),
                           for (final version in versions)
                             Padding(

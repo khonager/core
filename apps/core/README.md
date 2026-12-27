@@ -35,6 +35,41 @@ flutter build windows --release
 
 Distribute the whole `build/windows/x64/runner/Release` folder. The catalog field `windowsAsset` pins a GitHub release tag and ZIP filename for each verified Windows build.
 
+### Install on x86_64 NixOS
+
+From the repository root, run `python3 scripts/linux/manager.py install core`.
+This requires Python 3, Git with access to the relevant repositories, and Nix
+with flakes enabled. Launch **Core** from the app menu. In a project, choose
+**NixOS → Install for my user** or **Update**. For Core itself use **Update Core**
+and reopen it after an update. These actions run only on request. The Android
+release selector is independent of the Linux build.
+
+Core builds from GitHub in a temporary directory, using the default branch
+except for Riverfold (`unstable`) and TipStroke (Pantheon stable by default,
+or unstable when following an installed development package). The library
+shows installation activity while you browse. Each successful install adds
+a desktop launcher and refreshes the QuickShell app-launcher cache when
+available. Git uses its own credentials for private
+projects. Only install from repositories you trust, as build scripts run with
+your user permissions.
+
+- Core, Trans, Trace, Majika, dreamcord, AdWise, ROID and UNAI use a pinned
+  Linux Flutter environment. Trans can use a user-provided
+  `$XDG_DATA_HOME/khonager-core/trans/.env` for its app configuration.
+- Core detects existing TypeSync and TipStroke Nix packages on PATH and
+  can open them or manage a separate copy. TipStroke uses an Android
+  emulator and requires KVM access. Core-managed copies have separate menu
+  entries and may share app data with existing installations.
+- Gram and Riverfold use Godot. Motomeru requires Android. Websites continue
+  to open in the browser.
+
+Files live in `$XDG_DATA_HOME/khonager-core` (normally
+`~/.local/share/khonager-core`). Each app has a `current` symlink and retains
+one previous build. A failed build leaves the current one in place. Desktop
+entries live in `$XDG_DATA_HOME/applications/khonager-core-*.desktop`.
+System packages, Home Manager and your source checkouts are left alone.
+For installer tests run `python3 -B -m unittest discover -s scripts/linux`.
+
 ### Linux desktop
 
 On a Linux laptop with a graphical session, run from the repository root:
@@ -54,7 +89,8 @@ it in the desktop Secret Service keyring (such as GNOME Keyring or KWallet).
 You can disconnect there to remove it. Public logs work without a token.
 
 The Linux target shows the catalog, releases, and build activity. APK downloads
-open in a browser; installing apps and notifications still require Android.
+open in a browser. APK installation and notifications require Android. The
+NixOS controls appear when launched via the installed Core launcher.
 `./core build linux` writes a bundle under `apps/core/build/linux/x64/release/bundle/`.
 
 ```sh

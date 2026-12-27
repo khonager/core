@@ -10,6 +10,7 @@ import '../data/github_auth.dart';
 import '../domain/project.dart';
 import 'build_activity.dart';
 import 'github_sign_in_dialog.dart';
+import 'linux_install.dart';
 import 'open_app.dart';
 import 'theme.dart';
 
@@ -857,6 +858,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                 ],
               ),
               const SizedBox(height: 28),
+              LinuxInstall(p, key: ValueKey(p.id)),
               if (p.website != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 20),
