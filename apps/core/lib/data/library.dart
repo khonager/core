@@ -602,8 +602,10 @@ class Library extends ChangeNotifier {
     return state.versionSummary(version, dev, history: history);
   }
 
-  bool prefersDevelopment(Project p) =>
-      preferences.get('release.development.${p.id}') == true;
+  bool prefersDevelopment(Project p) {
+    final saved = preferences.get('release.development.${p.id}');
+    return saved is bool ? saved : p.developmentFeed;
+  }
 
   Future<bool> rememberChannel(Project p, bool dev) =>
       preferences.setBool('release.development.${p.id}', dev);

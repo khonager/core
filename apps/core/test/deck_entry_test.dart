@@ -35,7 +35,42 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final lib = Library(
         preferences: await SharedPreferences.getInstance(),
-        github: GitHub(client: MockClient((r) async => http.Response('', 404))),
+        github: GitHub(
+          client: MockClient((r) async {
+            if (r.url.path != '/repos/khonager/core/releases') {
+              return http.Response('', 404);
+            }
+            expect(r.headers['Authorization'], isNull);
+            const tag = 'elemental-0.4.0-dev.1';
+            const name = 'Elemental-Crossing-v0.4-Linux.tar.gz';
+            const web = 'https://github.com/khonager/core/releases';
+            return http.Response(
+              jsonEncode([
+                {
+                  'tag_name': tag,
+                  'target_commitish': 'a' * 40,
+                  'html_url': '$web/tag/$tag',
+                  'prerelease': true,
+                  'draft': false,
+                  'published_at': '2026-12-27T11:00:00Z',
+                  'assets': [
+                    {
+                      'id': 123,
+                      'name': name,
+                      'digest': 'sha256:${'c' * 64}',
+                      'size': 1024,
+                      'state': 'uploaded',
+                      'url':
+                          'https://api.github.com/repos/khonager/core/releases/assets/123',
+                      'browser_download_url': '$web/download/$tag/$name',
+                    },
+                  ],
+                },
+              ]),
+              200,
+            );
+          }),
+        ),
         device: _Deck(),
       );
       addTearDown(lib.dispose);
@@ -113,6 +148,15 @@ void main() {
           await tap(1);
           expect(find.text('Private games'), findsNothing);
           await tap(1);
+          await tap(12);
+          expect(FocusManager.instance.primaryFocus?.debugLabel, 'Game 3');
+          await tap(0);
+          expect(find.text('Elemental'), findsNWidgets(2));
+          expect(find.textContaining('Available 0.4.0'), findsOneWidget);
+          expect(find.text('Install'), findsOneWidget);
+          expect(find.text('Private games'), findsNothing);
+          await tap(1);
+          await tap(11);
           await tap(11);
           expect(FocusManager.instance.primaryFocus?.debugLabel, 'Game 1');
           await tap(11);

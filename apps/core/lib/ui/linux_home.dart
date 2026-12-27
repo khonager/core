@@ -651,6 +651,8 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
       _ when g.checking => 'Checking releases…',
       _ when !g.dev && g.project.hasNativePreview =>
         'Select Development to check the native preview.',
+      _ when g.project.developmentFeed =>
+        'No published preview found. Save Elemental-Crossing-v0.3-Linux.tar.gz in Downloads and select Check again.',
       _ when g.needsAccess => 'Connect to check for compatible private builds.',
       _ => 'No compatible ${g.dev ? 'development' : 'stable'} build available',
     };

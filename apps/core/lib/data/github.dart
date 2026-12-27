@@ -255,6 +255,7 @@ class GitHub {
     }
     releases.sort((a, b) => b.date.compareTo(a.date));
     // A busy dev channel can still push the stable release out of the feed.
+    if (p.developmentFeed) return releases;
     if (releases.isNotEmpty && !releases.any((r) => !r.dev)) {
       try {
         releases.addAll(
@@ -275,6 +276,7 @@ class GitHub {
   }
 
   Future<List<BuildRun>> runs(Project p, {bool revalidate = false}) async {
+    if (p.developmentFeed) return [];
     final data =
         await get(
               '/repos/${p.repository}/actions/runs',
@@ -307,6 +309,7 @@ class GitHub {
     int page = 1,
     bool revalidate = false,
   }) async {
+    if (p.developmentFeed) return [];
     if (p.distributionSha case final sha?) {
       if (page != 1 || dev != p.distributionDev) return [];
       final data = await get(

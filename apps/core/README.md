@@ -93,7 +93,22 @@ download uses the same [release](https://github.com/khonager/core/releases/tag/o
 Earlier personal packages and the original 1.3.0 archive in `~/Downloads`
 still work offline. Core checks those bytes against independent local hashes.
 
-Games distributed from Core use a versioned `distribution/<project-id>-<version>`
+**Elemental → Development** is an early Linux co-op preview. Save the original
+`Elemental-Crossing-v0.3-Linux.tar.gz` in `~/Downloads` and choose **Check again**
+to install it offline. Core verifies the pinned bytes and launches the native
+executable with its adjacent pack. Keep the archive intact. Press Start on each
+controller to join.
+
+Elemental also checks public Core prereleases without sign-in. Publish each
+new version as `elemental-X.Y.Z-dev.1` with a full public distribution commit
+as the target and one matching `Elemental-Crossing-vX.Y.Z-Linux.tar.gz`.
+Omit the final zero patch in the filename and folder for X.Y.0, so
+`elemental-0.3.0-dev.1` uses `Elemental-Crossing-v0.3-Linux`. Preserve the
+executable, pack and credit filenames. Later versions use the release asset's
+size and SHA-256. Core keeps its own history separate and offers updates for
+approval. No Elemental build is offered on Stable.
+
+Other games distributed from Core use a versioned `distribution/<project-id>-<version>`
 branch and matching `<project-id>-<version>` tag. Pin the release commit,
 asset IDs, names, sizes and SHA-256 digests in the catalog before enabling a
 game. Core reads only that tag and isolates its builds and commits from Core's

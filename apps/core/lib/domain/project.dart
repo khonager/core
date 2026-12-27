@@ -34,8 +34,33 @@ class Project {
     );
   }
 
+  bool get developmentFeed =>
+      repository == 'khonager/core' &&
+      id == 'elemental' &&
+      linuxX64?['developmentFeed'] is Map &&
+      linuxX64?['private'] == false;
+  static final _previewTag = RegExp(
+    r'^elemental-((?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))-dev\.1$',
+  );
+
+  String? previewVersion(Release release) =>
+      developmentFeed && release.dev && release.json['draft'] == false
+      ? _previewTag.firstMatch(release.tag)?.group(1)
+      : null;
+
+  // The archive's folder and filename use v0.3 for semantic version 0.3.0.
+  String linuxPath(String template, String version) {
+    if (!developmentFeed) return template;
+    final label = version.endsWith('.0')
+        ? version.substring(0, version.length - 2)
+        : version;
+    return template.replaceAll('{version}', label);
+  }
+
   bool get hasNativePreview =>
-      linuxX64?['nativeTar'] is Map || linuxX64?['nativeZip'] is Map;
+      developmentFeed ||
+      linuxX64?['nativeTar'] is Map ||
+      linuxX64?['nativeZip'] is Map;
   final String? devSingleApkName;
   final List<String> singleApkAbis;
 
@@ -71,12 +96,17 @@ class Project {
   String? get distributionBranch =>
       _history?['branch'] as String? ??
       (distributionTag == null ? null : 'distribution/$distributionTag');
-  String get activityKey =>
-      distributionTag == null ? repository : '$repository#$distributionTag';
+  String get activityKey => developmentFeed
+      ? id
+      : distributionTag == null
+      ? repository
+      : '$repository#$distributionTag';
   String get sourceUrl =>
       distributionTag == null ? githubUrl : '$githubUrl/tree/$distributionTag';
 
-  bool includesRun(BuildRun run) => distributionBranch != null
+  bool includesRun(BuildRun run) => developmentFeed
+      ? false
+      : distributionBranch != null
       ? run.branch == distributionBranch
       : switch (repository) {
           'khonager/core' => !run.branch.startsWith('distribution/'),
@@ -84,7 +114,9 @@ class Project {
           _ => true,
         };
 
-  bool includesRelease(Release release) => distributionTag != null
+  bool includesRelease(Release release) => developmentFeed
+      ? previewVersion(release) != null
+      : distributionTag != null
       ? release.dev == distributionDev &&
             release.tag == distributionTag &&
             release.json['target_commitish'] == distributionSha

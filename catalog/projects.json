@@ -364,6 +364,31 @@
     }
   },
   {
+    "id": "elemental",
+    "name": "Elemental",
+    "category": "Games",
+    "description": "Cross the river together using elemental powers. Early local co-op preview for Linux and Steam Deck.",
+    "repository": "khonager/core",
+    "linuxX64": {
+      "schema": 1,
+      "asset": "Elemental-Crossing-v{version}-Linux.tar.gz",
+      "executable": "Elemental-Crossing-v{version}-Linux/elemental",
+      "files": [
+        "Elemental-Crossing-v{version}-Linux/elemental.pck",
+        "Elemental-Crossing-v{version}-Linux/LICENSE",
+        "Elemental-Crossing-v{version}-Linux/Asset Credits.txt",
+        "Elemental-Crossing-v{version}-Linux/Audio-Credits.txt",
+        "Elemental-Crossing-v{version}-Linux/ELEMENTAL-LAB.md"
+      ],
+      "private": false,
+      "developmentFeed": {
+        "version": "0.3.0",
+        "size": 252517482,
+        "digest": "sha256:7589fdd2d27b561c0b8ba2494e97a58bb82691009b138613cbf6c28ad7ad2b1c"
+      }
+    }
+  },
+  {
     "id": "music-rumble",
     "name": "Music Rumble",
     "category": "Music",

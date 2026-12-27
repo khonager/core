@@ -77,7 +77,10 @@ class LinuxGame extends ChangeNotifier {
             0;
   }
 
-  String get executable => project.linuxX64!['executable'];
+  String get executable => project.linuxPath(
+    project.linuxX64!['executable'],
+    installed?['version'] ?? '',
+  );
 
   void _changed() {
     if (!_disposed) notifyListeners();
@@ -191,8 +194,14 @@ class LinuxGame extends ChangeNotifier {
       await store.install(
         id: project.id,
         name: project.name,
-        executable: executable,
-        requiredFiles: (project.linuxX64!['files'] as List).cast<String>(),
+        executable: project.linuxPath(
+          project.linuxX64!['executable'],
+          build.version,
+        ),
+        requiredFiles: (project.linuxX64!['files'] as List)
+            .cast<String>()
+            .map((path) => project.linuxPath(path, build.version))
+            .toList(),
         archive: file,
         digest: build.digest,
         size: build.size,

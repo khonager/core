@@ -27,10 +27,21 @@ for project in projects:
     if 'linuxX64' in project:
         linux = project['linuxX64']
         assert linux['schema'] == 1 and isinstance(linux['private'], bool)
-        assert re.fullmatch(r'[\w.-]+-\{version\}-Linux-x86_64\.tar\.gz', linux['asset'])
-        assert isinstance(linux['files'], list)
-        for path in [linux['executable'], *linux['files']]:
-            assert re.fullmatch(r'[A-Za-z0-9_-][\w.-]*/[A-Za-z0-9_-][\w.-]*', path), 'Invalid Linux path'
+        if 'developmentFeed' in linux:
+            assert project['id'] == 'elemental' and project['repository'] == 'khonager/core'
+            assert not linux['private'] and set(linux) == {'schema', 'asset', 'executable', 'files', 'private', 'developmentFeed'}
+            prefix = 'Elemental-Crossing-v{version}-Linux'
+            assert linux['asset'] == prefix + '.tar.gz' and linux['executable'] == prefix + '/elemental'
+            assert linux['files'] == [prefix + '/' + name for name in (
+                'elemental.pck', 'LICENSE', 'Asset Credits.txt', 'Audio-Credits.txt', 'ELEMENTAL-LAB.md')]
+            seed = linux['developmentFeed']
+            assert seed['version'] == '0.3.0' and type(seed['size']) is int and 0 < seed['size'] <= 512 * 1024 * 1024
+            assert re.fullmatch(r'sha256:[a-f0-9]{64}', seed['digest'])
+        else:
+            assert re.fullmatch(r'[\w.-]+-\{version\}-Linux-x86_64\.tar\.gz', linux['asset'])
+            assert isinstance(linux['files'], list)
+            for path in [linux['executable'], *linux['files']]:
+                assert re.fullmatch(r'[A-Za-z0-9_-][\w.-]*/[A-Za-z0-9_-][\w.-]*', path), 'Invalid Linux path'
         if 'iconDigest' in linux:
             assert re.fullmatch(r'sha256:[0-9a-f]{64}', linux['iconDigest'])
         if 'distribution' in linux or 'publicRevision' in linux:

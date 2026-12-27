@@ -47,6 +47,31 @@ class LinuxBuild {
     final spec = project.linuxX64;
     if (spec == null || spec['schema'] != 1) return null;
     LinuxBuild? best;
+    final feed = project.developmentFeed
+        ? spec['developmentFeed'] as Map
+        : null;
+    if (feed != null) {
+      if (!dev) return null;
+      final String version = feed['version'];
+      final name = project.linuxPath(spec['asset'], version);
+      for (final folder in [offline, ?downloads]) {
+        final file = File('${folder.path}/$name');
+        if (FileSystemEntity.typeSync(folder.path, followLinks: false) ==
+                FileSystemEntityType.directory &&
+            FileSystemEntity.typeSync(file.path, followLinks: false) ==
+                FileSystemEntityType.file &&
+            file.statSync().size == feed['size']) {
+          best = LinuxBuild(
+            version: version,
+            dev: true,
+            digest: feed['digest'],
+            size: feed['size'],
+            local: file,
+          );
+          break;
+        }
+      }
+    }
     final specZip = spec['nativeZip'];
     final zip = dev && specZip is Map ? specZip : null;
     final pinnedTag = zip?['tag'], zipName = zip?['name'];
@@ -125,7 +150,22 @@ class LinuxBuild {
       final String version, name;
       Map? pin;
       final hosted = spec['distribution'];
-      if (hosted is Map) {
+      if (feed != null) {
+        final label = project.previewVersion(release);
+        final target = release.json['target_commitish'];
+        if (label == null ||
+            label.length > 32 ||
+            (compareAvailableVersion(feed['version'], label) ?? -1) < 0 ||
+            target is! String ||
+            !_commit.hasMatch(target) ||
+            target == '0' * 40 ||
+            release.json['html_url'] !=
+                '${project.githubUrl}/releases/tag/$tag') {
+          continue;
+        }
+        version = label;
+        name = project.linuxPath(spec['asset'], version);
+      } else if (hosted is Map) {
         final label = hosted['version'];
         if (dev != project.distributionDev ||
             label is! String ||
@@ -215,6 +255,16 @@ class LinuxBuild {
           size > 512 * 1024 * 1024 ||
           id is! int ||
           id <= 0) {
+        continue;
+      }
+      if (feed != null &&
+          (asset['state'] != 'uploaded' ||
+              asset['url'] !=
+                  'https://api.github.com/repos/${project.repository}/releases/assets/$id' ||
+              asset['browser_download_url'] !=
+                  '${project.githubUrl}/releases/download/$tag/$name' ||
+              (version == feed['version'] &&
+                  (digest != feed['digest'] || size != feed['size'])))) {
         continue;
       }
       if (seed != null && (digest != seed['digest'] || size != seed['size'])) {
