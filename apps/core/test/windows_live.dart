@@ -71,6 +71,25 @@ void main() {
       } else {
         await previous.delete();
       }
+      final oldFight = Platform.environment['CORE_TEST_FIGHT_BASE'];
+      if (oldFight != null) {
+        final folder = await Directory(
+          '$path/ShadowStrikeArena-0.5.0',
+        ).create(recursive: true);
+        await extractGame(
+          archive: File(oldFight),
+          target: folder,
+          files: {
+            'ShadowStrikeArena-Windows/ShadowStrikeArena.exe',
+            'ShadowStrikeArena-Windows/ShadowStrikeArena.pck',
+          },
+          size: 43574983,
+          digest:
+              'sha256:25fcbe83617de65208e51be768e6505b48795c975a323cc2457973605e43794e',
+          cancelled: () => false,
+        );
+        expect(await games.installed(Item.shadow), '0.5.0');
+      }
       final a = await DeviceKeys.ephemeral(), b = await DeviceKeys.ephemeral();
       Future<Pairing> pair(DeviceKeys k, String code) async {
         final map = <String, String?>{};
@@ -85,7 +104,7 @@ void main() {
       final ip = InternetAddress.loopbackIPv4;
       for (final item in [Item.odd, Item.shadow]) {
         final target = await games.target(item, consent);
-        final op = item == Item.odd && source != null
+        final op = (item == Item.odd ? source : oldFight) != null
             ? Permission.update
             : Permission.install;
         Future<Receipt> request(Permission action) async {
@@ -133,7 +152,7 @@ void main() {
         while (games.busy) {
           await Future<void>.delayed(const Duration(milliseconds: 100));
         }
-        final v = item == Item.odd ? '1.6.0' : '0.5.0';
+        final v = item == Item.odd ? '1.6.0' : '0.5.1';
         expect(await games.installed(item), v, reason: games.status);
         final title = windowsTitles[item]!;
         final dir = '$path/$title-$v/$title-Windows';

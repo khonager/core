@@ -175,7 +175,7 @@ void main() {
         ..offer = select(true);
       addTearDown(game.dispose);
       expect(game.needsAccess, isFalse);
-      expect(LinuxGame.label(game.offer!.version), '0.5.0');
+      expect(LinuxGame.label(game.offer!.version), '0.5.1');
       game.installed = {
         'dev': true,
         'version': '0.4.1',
@@ -185,6 +185,9 @@ void main() {
       game.installed!['version'] = '0.4.1+fx.1';
       expect(game.canInstall, isTrue);
       game.installed!['version'] = '0.5.0';
+      expect(game.canInstall, isTrue);
+      expect(game.offer!.deltaDigest, isNull);
+      game.installed!['version'] = '0.5.1';
       expect(game.canInstall, isFalse);
       game.installed!['version'] = '0.6.0';
       expect(game.canInstall, isFalse);

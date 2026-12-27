@@ -2,7 +2,7 @@
   {
     "id": "core",
     "name": "Core",
-    "windowsAsset": "windows-v0.1.0-preview.2/Core-Windows-x64.zip",
+    "windowsAsset": "windows-v0.1.0-preview.4/Core-Windows-x64.zip",
     "category": "Utilities",
     "description": "Install and follow updates for your apps in one place.",
     "repository": "khonager/core",
@@ -257,7 +257,7 @@
     "id": "shadow-strike-arena",
     "name": "ShadowStrikeArena",
     "category": "Games",
-    "description": "Local and LAN arena battles. Both players need 0.5.0 for protocol 5 matches.",
+    "description": "Local, LAN and training battles. Update both players to 0.5.1 for LAN matches.",
     "repository": "khonager/ShadowStrikeArena",
     "linuxX64": {
       "schema": 1,
@@ -286,24 +286,23 @@
         "sha": "94e7474d0999a413eb7e01aca8b0ef476524d7ef"
       },
       "publicRevision": {
-        "version": "0.5.0",
-        "tag": "shadow-strike-arena-0.5.0",
-        "name": "ShadowStrikeArena-0.5.0-Linux-x86_64.tar.gz",
-        "size": 36430481,
-        "digest": "sha256:a8279f93a328e4c738a01f745ed70be8c414e3688171760f9f7a4d4b7dda64aa",
-        "id": 954206279,
-        "sha": "f46b53f62aef10b286400bf1f6e30db5eff569fc",
-        "deltaDigest": "sha256:7b5ce591a6d24143ff3150e108f6b2b8be9dc11370456b8eea121ad713a6bb76"
+        "version": "0.5.1",
+        "tag": "shadow-strike-arena-0.5.1",
+        "name": "ShadowStrikeArena-0.5.1-Linux-x86_64.tar.gz",
+        "size": 36468059,
+        "digest": "sha256:e23965a94fa704d6a25ed447a4d35bcb6fff7183111ad0c4e8d1151d6f78ed77",
+        "id": 954440820,
+        "sha": "12642b94c57d55eee56fb048bd48c123b46bb580"
       }
     },
     "gameDelivery": {
       "windowsX64": {
-        "tag": "shadow-strike-arena-0.5.0",
-        "name": "ShadowStrikeArena-0.5.0-Windows-x86_64.zip",
-        "size": 43574983,
-        "digest": "sha256:25fcbe83617de65208e51be768e6505b48795c975a323cc2457973605e43794e",
-        "id": 954206289,
-        "sha": "f46b53f62aef10b286400bf1f6e30db5eff569fc"
+        "tag": "shadow-strike-arena-0.5.1",
+        "name": "ShadowStrikeArena-0.5.1-Windows-x86_64.zip",
+        "size": 43608109,
+        "digest": "sha256:0bb7b03fed2c16a5378e7d8e493d207d121a553558a94fffed320825d41495ee",
+        "id": 954440813,
+        "sha": "12642b94c57d55eee56fb048bd48c123b46bb580"
       },
       "macosUniversal": {
         "tag": "native-v0.4.0",

@@ -38,7 +38,7 @@ void main() {
       final String folder = spec['executable'].split('/').first;
       final String runner = spec['executable'];
       final String pack = spec['files'][0];
-      const prior = '0.4.1+fx.1', next = '0.5.0';
+      const prior = '0.5.0', next = '0.5.1';
       final String tag = pin['tag'];
       final side = Directory('${tmp.path}/patches');
       Future<File> archive(String version) async {

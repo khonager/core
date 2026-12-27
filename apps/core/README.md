@@ -22,7 +22,13 @@ catalog preview; installing/uninstalling apps and notifications require Android.
 
 ### Windows x64
 
-[Download the Windows preview](https://github.com/khonager/core/releases/tag/windows-v0.1.0-preview.2). Extract the ZIP and open `core.exe`. Select TipStroke and choose **Download for Windows x64** to get the drawing app. Windows downloads open in the default browser. APK installation and notifications require Android.
+[Download the Windows preview](https://github.com/khonager/core/releases/tag/windows-v0.1.0-preview.4).
+Extract the entire ZIP and open `core.exe`. In **Devices**, use the
+[temporary LAN pairing flow](docs/devices-lan.md) with an updated phone,
+tablet or Deck. Select **Stable** for Odd Shift or **Development** for
+ShadowStrikeArena in Library. Game transfers in Devices are verified in Core.
+The normal **Download for Windows x64** button still opens your browser.
+The Windows preview is unsigned. APK installation and notifications require Android.
 
 To build from the repository root with Flutter 3.47.0, Visual Studio 2022 Desktop development with C++ and Windows Developer Mode enabled, use PowerShell 7.
 
@@ -101,11 +107,9 @@ nix develop
    to Core. Steam's Stop command may close both. **Exit Core** returns to Steam.
 
 Choose **Stable** for Odd Shift 1.6.0 and **Development** for the
-[ShadowStrikeArena 0.5.0 desktop preview](https://github.com/khonager/core/releases/tag/shadow-strike-arena-0.5.0).
-Linux and Windows downloads need no sign-in. Both LAN players need 0.5.0
-for protocol 5. On Linux, Core can update FX preview 1 with a small patch
-and uses the full package when the installed files differ. Windows opens
-the unsigned ZIP in your browser. Android and macOS remain on the private
+[ShadowStrikeArena 0.5.1 training preview](https://github.com/khonager/core/releases/tag/shadow-strike-arena-0.5.1).
+Both LAN players should update. Linux and Windows need no sign-in. This
+release uses a full archive. The Windows ZIP is unsigned. Android and macOS remain on the private
 0.4.0 release. The macOS ZIP requires a signed-in browser and is ad-hoc
 signed without notarization. On Android, connect GitHub in Core and choose **Development**
 then **Install** on ARM64 or x86_64. This test APK has a temporary signing

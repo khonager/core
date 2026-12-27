@@ -621,46 +621,44 @@ void main() {
           ),
         ],
       };
-      const publicTag = 'shadow-strike-arena-0.5.0';
+      const publicTag = 'shadow-strike-arena-0.5.1';
       const publicWeb = 'https://github.com/khonager/core/releases';
-      const publicWin = 'ShadowStrikeArena-0.5.0-Windows-x86_64.zip';
+      const publicWin = 'ShadowStrikeArena-0.5.1-Windows-x86_64.zip';
       final preview = {
         'tag_name': publicTag,
-        'name': 'ShadowStrikeArena 0.5.0',
+        'name': 'ShadowStrikeArena 0.5.1',
         'draft': false,
         'prerelease': true,
         'published_at': '2026-12-27T21:08:00Z',
-        'target_commitish': 'f46b53f62aef10b286400bf1f6e30db5eff569fc',
+        'target_commitish': '12642b94c57d55eee56fb048bd48c123b46bb580',
         'html_url': '$publicWeb/tag/$publicTag',
         'assets': [
           {
             ...{
-              "version": "0.5.0",
-              "tag": "shadow-strike-arena-0.5.0",
-              "name": "ShadowStrikeArena-0.5.0-Linux-x86_64.tar.gz",
-              "size": 36430481,
+              "version": "0.5.1",
+              "tag": "shadow-strike-arena-0.5.1",
+              "name": "ShadowStrikeArena-0.5.1-Linux-x86_64.tar.gz",
+              "size": 36468059,
               "digest":
-                  "sha256:a8279f93a328e4c738a01f745ed70be8c414e3688171760f9f7a4d4b7dda64aa",
-              "id": 954206279,
-              "sha": "f46b53f62aef10b286400bf1f6e30db5eff569fc",
-              "deltaDigest":
-                  "sha256:7b5ce591a6d24143ff3150e108f6b2b8be9dc11370456b8eea121ad713a6bb76",
+                  "sha256:e23965a94fa704d6a25ed447a4d35bcb6fff7183111ad0c4e8d1151d6f78ed77",
+              "id": 954440820,
+              "sha": "12642b94c57d55eee56fb048bd48c123b46bb580",
             },
             'state': 'uploaded',
           },
           {
             ...{
-              "tag": "shadow-strike-arena-0.5.0",
-              "name": "ShadowStrikeArena-0.5.0-Windows-x86_64.zip",
-              "size": 43574983,
+              "tag": "shadow-strike-arena-0.5.1",
+              "name": "ShadowStrikeArena-0.5.1-Windows-x86_64.zip",
+              "size": 43608109,
               "digest":
-                  "sha256:25fcbe83617de65208e51be768e6505b48795c975a323cc2457973605e43794e",
-              "id": 954206289,
-              "sha": "f46b53f62aef10b286400bf1f6e30db5eff569fc",
+                  "sha256:0bb7b03fed2c16a5378e7d8e493d207d121a553558a94fffed320825d41495ee",
+              "id": 954440813,
+              "sha": "12642b94c57d55eee56fb048bd48c123b46bb580",
             },
             'state': 'uploaded',
             'url':
-                'https://api.github.com/repos/khonager/core/releases/assets/954206289',
+                'https://api.github.com/repos/khonager/core/releases/assets/954440813',
             'browser_download_url': '$publicWeb/download/$publicTag/$publicWin',
           },
         ],
@@ -737,7 +735,7 @@ void main() {
             true,
             platform: TargetPlatform.windows,
           ),
-          'Latest 0.5.0',
+          'Latest 0.5.1',
         );
       } finally {
         debugDefaultTargetPlatformOverride = null;
@@ -782,7 +780,7 @@ void main() {
         expect(find.textContaining('Installed  0.4.1'), findsOneWidget);
         await tester.tap(find.text('Development'));
         await tester.pumpAndSettle();
-        expect(find.textContaining('Update to 0.5.0'), findsOneWidget);
+        expect(find.textContaining('Update to 0.5.1'), findsOneWidget);
         expect(find.text('Update'), findsOneWidget);
         expect(find.text('Play'), findsOneWidget);
         tester.view.resetPhysicalSize();
