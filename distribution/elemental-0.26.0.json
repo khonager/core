@@ -1,0 +1,24 @@
+{
+  "name": "Element of Survival",
+  "version": "0.26.0",
+  "channel": "Development",
+  "platform": "Linux x86_64",
+  "asset": "Elemental-Crossing-v0.26-Linux.tar.gz",
+  "size": 323898383,
+  "digest": "sha256:05edadd1e9be49d7e801e175adc8f1ae3e7985acecb795f85ed55397b3b66d5f",
+  "windows": {
+    "platform": "Windows x86_64",
+    "asset": "Elemental-Crossing-v0.26-Windows.zip",
+    "size": 294250229,
+    "digest": "sha256:ee63d58c32a6dd52000e67c5d935db4f5576ee0f685faee00146817efedda85b",
+    "verification": "Official verified Windows runner, identical Linux-tested resource pack; Windows execution unverified."
+  },
+  "deltaDigest": "sha256:aa9f6fb1528f597f953b7af730e35cc0e00b45929baf08e6884fa9db9e77c1c9",
+  "delta": {
+    "manifest": "Elemental-Crossing-v0.26.delta.json",
+    "size": 3732,
+    "digest": "sha256:aa9f6fb1528f597f953b7af730e35cc0e00b45929baf08e6884fa9db9e77c1c9",
+    "verification": "Exact 0.25 PCK to 0.26 PCK; Core supports optional delta with full fallback."
+  },
+  "verification": "99 successful exact packaged headless Linux checks (69 local, 30 LAN/discovery). Real sloping foundation with 3 solid piers, collision occupancy guard, cancel without consuming food, preserved snapshot identity and saved-world restart. Prior structure, rain protection, v1→v2 migration, real guest keyboard and world LAN checks passed. LAN v7 requires both devices update; physical GPU, FPS, actual visuals, Windows runtime unverified."
+}
