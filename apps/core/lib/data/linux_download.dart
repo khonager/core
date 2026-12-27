@@ -425,8 +425,22 @@ class LinuxDownload {
       if (offset != build.size) {
         throw const HttpException('Incomplete transfer.');
       }
-      if ('sha256:${await sha256.bind(file.openRead()).first}' !=
-          build.digest) {
+      // Windows byte-range locks also block a second handle in this
+      // process. Hash through the locked descriptor, including resumed bytes.
+      Stream<List<int>> readLocked() async* {
+        await handle.setPosition(0);
+        var remaining = build.size;
+        while (remaining > 0) {
+          if (cancelled) throw const HttpException('Cancelled.');
+          final block = await handle.read(remaining.clamp(1, 128 * 1024));
+          if (block.isEmpty) throw const HttpException('Incomplete transfer.');
+          remaining -= block.length;
+          yield block;
+        }
+      }
+
+      if ('sha256:${await sha256.bind(readLocked()).single}' != build.digest ||
+          await handle.length() != build.size) {
         await handle.truncate(0);
         throw const FormatException('Release checksum mismatch.');
       }

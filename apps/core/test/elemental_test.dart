@@ -14,6 +14,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Installed extends LinuxStore {
+  _Installed() : super(dataHome: Directory.systemTemp.path);
   @override
   Future<Map<String, dynamic>> localEntry(String id) async => {
     'version': '0.3.0',
