@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import '../domain/project.dart';
 import '../data/library.dart';
@@ -97,7 +98,7 @@ class _WindowsInstallState extends State<WindowsInstall> {
               onPressed: working ? null : () => act(true),
               icon: const Icon(Icons.play_arrow),
               label: Text(
-                {'tipstroke', 'unai'}.contains(widget.project.id)
+                {'tipstroke', 'unai', 'majika'}.contains(widget.project.id)
                     ? 'Open'
                     : 'Launch',
               ),
@@ -144,4 +145,48 @@ class _WindowsInstallState extends State<WindowsInstall> {
       );
     },
   );
+}
+
+// Ask the same resolver as the Install button, across both channels.
+bool windowsBuildAvailable(Library? library, Project p) {
+  if (!managedWindows(p)) return false;
+  final games = library == null ? null : WindowsGames(library);
+  try {
+    for (final dev in [false, true]) {
+      final build = games == null
+          ? WindowsGames.offer(p, dev)
+          : games.localOffer(p, dev);
+      if (build != null &&
+          (build.publicDownload != null || library?.github.connected == true)) {
+        return true;
+      }
+    }
+    return false;
+  } finally {
+    games?.dispose();
+  }
+}
+
+Future<Set<String>> offlineWindowsTitles(Library library) async {
+  final found = <String>{};
+  if (!Platform.isWindows || !library.device.windowsX64) return found;
+  final base = Platform.environment['LOCALAPPDATA'];
+  if (base == null || !Directory('$base/CoreManagedGames').existsSync()) {
+    return found;
+  }
+  final games = WindowsGames(library);
+  try {
+    for (final p in library.projects) {
+      final item = WindowsGames.localItem(p);
+      if (item == null || windowsBuildAvailable(library, p)) continue;
+      try {
+        if (await games.installed(item) != null) found.add(p.id);
+      } catch (_) {
+        // No offline launch route until the installed files can be verified.
+      }
+    }
+  } finally {
+    games.dispose();
+  }
+  return found;
 }

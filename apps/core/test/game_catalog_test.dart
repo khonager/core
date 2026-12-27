@@ -309,11 +309,22 @@ void main() {
       expect(find.text('Play'), findsOneWidget);
       expect(find.text('Cloud Game'), findsNothing);
       expect(requests, 1);
+      await tester.ensureVisible(find.text('Search library'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Search library'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Cloud');
+      await tester.pumpAndSettle();
+      expect(find.text('Cloud Game'), findsNothing);
       response.complete(http.Response(jsonEncode(newer()), 200));
       await tester.pump(const Duration(milliseconds: 100));
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pumpAndSettle();
       expect(catalog.current.revision, 2);
+      expect(find.text('Cloud Game'), findsOneWidget);
+      await tester.tap(find.byTooltip('Back to library'));
+      await tester.pumpAndSettle();
+      expect(requests, 1);
       expect(find.textContaining('Update to 0.32.0'), findsOneWidget);
       expect(find.text('Play'), findsOneWidget);
       await tester.tap(find.text('Cloud Game'));
@@ -323,5 +334,6 @@ void main() {
       expect(find.text('Install'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
     },
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
   );
 }

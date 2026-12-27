@@ -22,13 +22,13 @@ catalog preview; installing/uninstalling apps and notifications require Android.
 
 ### Windows x64
 
-[Download the Windows preview](https://github.com/khonager/core/releases/tag/windows-v0.1.0-preview.9).
+[Download the Windows preview](https://github.com/khonager/core/releases/tag/windows-v0.1.0-preview.10).
 Extract the entire ZIP and open `core.exe`. In **Devices**, use the
 [temporary LAN pairing flow](docs/devices-lan.md) with an updated phone,
 tablet or Deck. Select **Stable** for Odd Shift or **Development** for
 ShadowStrikeArena in Library. Game transfers in Devices are verified in Core.
 Use **Install for Windows** in Library for local apps. Odd Shift uses Stable.
-ShadowStrikeArena, Element of Survival, UNAI and TipStroke use Development.
+ShadowStrikeArena, Element of Survival, Glowferry, Majika, UNAI and TipStroke use Development.
 On Windows and Linux, use **All**, **Games**, **Apps** or **Websites** and the **Supported on this device** switch. Turn it off to browse other platforms. Use Devices for a paired computer.
 The [Windows app catalog](docs/windows-apps.md) can update approved apps independently of the Core program.
 Core verifies the ZIP and stages each version under %LOCALAPPDATA%/CoreManagedGames.

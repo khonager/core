@@ -53,7 +53,7 @@ void main() {
         'source': 'b' * 40,
       });
       next['releases'].add(updated);
-      next['revision'] = 2;
+      next['revision'] = base.revision + 1;
       var hits = 0;
       final client = MockClient((r) async {
         expect(r.url, WindowsCatalog.endpoint);
@@ -74,7 +74,7 @@ void main() {
       expect(hits, 2);
       final restored = WindowsCatalog(prefs, client, seed);
       addTearDown(restored.dispose);
-      expect(restored.current.revision, 2);
+      expect(restored.current.revision, base.revision + 1);
       expect(restored.current.builds.last.release.version, '0.3.0-dev.4');
     },
   );

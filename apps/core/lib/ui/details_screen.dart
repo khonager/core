@@ -113,7 +113,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
   Future<void> refreshDetails() async {
     if (refreshingDetails) return;
     if (lib.device.windowsX64) {
-      unawaited(lib.gameCatalog?.refresh(force: true));
+      unawaited(lib.gameFeedFor(p.id)?.refresh(force: true));
       unawaited(lib.windowsCatalog?.refresh(force: true));
     }
     setState(() => refreshingDetails = true);
@@ -893,11 +893,11 @@ class _DetailsScreenState extends State<DetailsScreen> {
               const SizedBox(height: 28),
               if (lib.device.linux && !lib.device.android && !windows)
                 LinuxInstall(p, key: ValueKey(p.id)),
-              if (p.website != null)
+              if (p.safeWebsite case final website?)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 20),
                   child: FilledButton.icon(
-                    onPressed: () => open(p.website!),
+                    onPressed: () => open(website),
                     icon: const Icon(Icons.open_in_browser_rounded),
                     label: const Text('Open website'),
                   ),
@@ -964,7 +964,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                   p.id != 'core' &&
                   p.linuxX64 == null &&
                   !preview &&
-                  p.website == null)
+                  p.safeWebsite == null)
                 const Notice('No verified Windows build for this app.'),
               if (showAndroid) ...[
                 SegmentedButton<bool>(

@@ -58,6 +58,11 @@ void main() {
     });
     SharedPreferences.setMockInitialValues({});
     library = Library(
+      extraGames: GameCatalog.extra(
+        await SharedPreferences.getInstance(),
+        client,
+        File('assets/extra-v1.json').readAsStringSync(),
+      ),
       windowsCatalog: WindowsCatalog(
         await SharedPreferences.getInstance(),
         client,
@@ -158,7 +163,7 @@ void main() {
     final save = await File('${profile.path}/save.txt').writeAsString('test');
     for (final p in library.projects) {
       final item = WindowsGames.localItem(p);
-      if (item == null || item == Item.currents) continue;
+      if (item == null || item == Item.gram || item == Item.currents) continue;
       final dev = item != Item.odd;
       await library.rememberChannel(p, dev);
       final offer = games.localOffer(p, dev)!;
@@ -168,7 +173,7 @@ void main() {
       expect(games.busy, isFalse);
       expect(await games.installed(item), isNull);
     }
-    expect(requests, hasLength(5));
+    expect(requests, hasLength(7));
     expect(requests.any((r) => r.headers['authorization'] != null), isFalse);
     expect(await save.readAsString(), 'test');
   });

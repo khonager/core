@@ -47,6 +47,7 @@ extension _Zip on _Reader {
   Future<Map<String, String>> extractZip(
     Directory target,
     Set<String> required,
+    bool allowJreMarkers,
   ) async {
     final entries =
         <
@@ -72,7 +73,13 @@ extension _Zip on _Reader {
       final name = await _zipName(local.u16(22), local.u16(24));
       final dir = name.endsWith('/');
       final path = dir ? name.substring(0, name.length - 1) : name;
-      checkGamePath(path);
+      final marker =
+          allowJreMarkers &&
+          !dir &&
+          size == 0 &&
+          required.contains(path) &&
+          jreMarkers.contains(path);
+      if (!marker) checkGamePath(path);
       expanded += size;
       if (flags & ~0x0806 != 0 ||
           (method != 0 && method != 8) ||
@@ -94,7 +101,9 @@ extension _Zip on _Reader {
         packed: packed,
       );
       final keep = !dir && _keep(path, required);
-      if (keep && size == 0 && required.contains(path)) throw _invalidZip;
+      if (keep && size == 0 && required.contains(path) && !marker) {
+        throw _invalidZip;
+      }
       final file = File('${target.path}/$path');
       if (keep) await file.create(recursive: true, exclusive: true);
       final output = keep ? await file.open(mode: FileMode.writeOnly) : null;

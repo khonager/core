@@ -3,14 +3,38 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import '../domain/project.dart';
+import '../platform/desktop_arch_stub.dart'
+    if (dart.library.io) '../platform/desktop_arch.dart'
+    as arch;
 
-bool hasNixInstall(Project p) =>
-    _LinuxInstallState._manager != null &&
-    p.packageId != null &&
-    p.id != 'motomeru';
+bool hasNixInstall(Project p) => LinuxInstall.supports(p);
 
 class LinuxInstall extends StatefulWidget {
   const LinuxInstall(this.project, {super.key});
+
+  static final _available =
+      arch.linuxX64 &&
+      (_LinuxInstallState._manager?.isNotEmpty ?? false) &&
+      File(_LinuxInstallState._manager!).existsSync();
+
+  // Match scripts/linux/manager.py APPS. An Android ID is not a Nix package.
+  static bool supports(Project p) =>
+      _available &&
+      p.packageId != null &&
+      const {
+        'core',
+        'trans',
+        'typesync',
+        'trace',
+        'majika',
+        'dreamcord',
+        'gram',
+        'riverfold',
+        'tipstroke',
+        'adwise',
+        'roid',
+        'unai',
+      }.contains(p.id);
   final Project project;
 
   @override
@@ -32,7 +56,7 @@ class _LinuxInstallState extends State<LinuxInstall> {
   @override
   void initState() {
     super.initState();
-    if (_manager != null && widget.project.packageId != null) {
+    if (LinuxInstall.supports(widget.project)) {
       final id = widget.project.id;
       message = _messages[id];
       if (_jobs.containsKey(id)) run('install');
@@ -104,7 +128,7 @@ class _LinuxInstallState extends State<LinuxInstall> {
   @override
   Widget build(BuildContext context) {
     final p = widget.project;
-    if (_manager == null || p.packageId == null) return const SizedBox.shrink();
+    if (!LinuxInstall.supports(p)) return const SizedBox.shrink();
     final installed = revision != null;
     return Padding(
       padding: const EdgeInsets.only(bottom: 20),

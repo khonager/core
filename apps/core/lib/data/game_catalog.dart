@@ -17,6 +17,21 @@ class GameCatalog extends _PublicCatalog<GameFeed> {
   static final endpoint = Uri.parse(
     'https://raw.githubusercontent.com/khonager/core/refs/heads/catalog/development-v1/games.json',
   );
+  GameCatalog.extra(
+    SharedPreferences prefs,
+    http.Client httpClient,
+    String data, {
+    CatalogCache? cache,
+  }) : super(
+         prefs,
+         httpClient,
+         data,
+         endpoint.resolve('extra-v1.json'),
+         'games.extra.v1',
+         (s, {previous}) => GameFeed.parse(s, previous: previous, extra: true),
+         (v) => v.revision,
+         cache,
+       );
   GameCatalog(
     SharedPreferences prefs,
     http.Client httpClient,
@@ -35,7 +50,7 @@ class GameCatalog extends _PublicCatalog<GameFeed> {
 }
 
 class WindowsCatalog extends _PublicCatalog<WindowsFeed> {
-  static final endpoint = GameCatalog.endpoint.resolve('windows-v1.json');
+  static final endpoint = GameCatalog.endpoint.resolve('windows-v2.json');
   WindowsCatalog(
     SharedPreferences prefs,
     http.Client httpClient,
@@ -46,7 +61,7 @@ class WindowsCatalog extends _PublicCatalog<WindowsFeed> {
          httpClient,
          data,
          endpoint,
-         'windows.public.v1',
+         'windows.public.v2',
          WindowsFeed.parse,
          (v) => v.revision,
          cache,

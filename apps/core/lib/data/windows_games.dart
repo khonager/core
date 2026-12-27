@@ -20,7 +20,10 @@ const _titles = {
   ...windowsTitles,
   Item.elemental: 'elemental',
   Item.currents: 'Riverfold',
+  Item.gram: 'Gram',
   Item.unai: 'UNAI',
+  Item.majika: 'Majika',
+  Item.glowferry: 'Glowferry',
   Item.tipstroke: 'TipStroke',
 };
 const _tipLatest = '0.1.3-dev.220572505';
@@ -260,6 +263,12 @@ const _tipFiles = {
 const _runner =
     '582330ed96d4981bc408e6db5cf2c46033c5e46c43254f229a6ab1ee1711f9eb';
 const _builds = {
+  Item.gram: {
+    '0.1.1': (
+      '61422fedc519a805a50981f426b477c9644b095b08a1bb91b74b3ec7d9cc5f12',
+      '',
+    ),
+  },
   Item.currents: {
     '0.1.0': (
       '9447384badf5fd0e8bb75f4824c83ec622b295a83cc6f7eecdcdc30516c7c4c5',
@@ -356,15 +365,25 @@ class WindowsGames extends ChangeNotifier {
   }
 
   Map<String, (String, String)> _versions(Item item) => {
-    for (final entry in (library.gameCatalog?.current.windows ?? []).reversed)
+    for (final entry
+        in ((item == Item.glowferry ? library.extraGames : library.gameCatalog)
+                    ?.current
+                    .windows ??
+                [])
+            .reversed)
       if (entry.game == sharedProjects[item])
         entry.version: (entry.digest.substring(7), entry.pack.substring(7)),
     for (final a in _apps(item).toList().reversed)
       a.release.version: (a.release.digest.substring(7), ''),
     ...?_builds[item],
   };
-  static String? _id(Item item) =>
-      item == Item.unai ? 'unai' : sharedProjects[item];
+  static String? _id(Item item) => item == Item.gram
+      ? 'gram'
+      : item == Item.majika
+      ? 'majika'
+      : item == Item.unai
+      ? 'unai'
+      : sharedProjects[item];
   Iterable<WindowsPackage> _apps(Item item) =>
       (library.windowsCatalog?.current.builds ?? const <WindowsPackage>[])
           .where((a) => a.release.policy.project == _id(item));
@@ -372,6 +391,15 @@ class WindowsGames extends ChangeNotifier {
       _apps(item).where((a) => a.release.version == version).firstOrNull;
   LinuxBuild? localOffer(Project p, bool dev) {
     final item = localItem(p);
+    if (item == Item.gram) {
+      return dev && library.github.connected
+          ? LinuxBuild.gram(
+              p,
+              library.states[p.id]?.releases ?? const [],
+              windows: true,
+            )
+          : null;
+    }
     final app = item == null ? null : _apps(item).lastOrNull?.release;
     if (app != null) {
       if (!dev || p.repository != app.policy.repo) return null;
@@ -386,10 +414,14 @@ class WindowsGames extends ChangeNotifier {
       );
     }
     final embedded = offer(p, dev);
-    if (embedded == null || !dev) return embedded;
-    final fresh = library.gameCatalog?.current.windows
-        .where((w) => w.game == p.id)
-        .lastOrNull;
+    if (!dev || (item != Item.glowferry && embedded == null)) return embedded;
+    if (item == Item.glowferry && p.repository != 'khonager/core') return null;
+    final fresh =
+        (item == Item.glowferry ? library.extraGames : library.gameCatalog)
+            ?.current
+            .windows
+            .where((w) => w.game == p.id)
+            .lastOrNull;
     if (fresh == null) return embedded;
     return LinuxBuild(
       version: fresh.version,
@@ -411,6 +443,7 @@ class WindowsGames extends ChangeNotifier {
   static LinuxBuild? offer(Project p, bool dev) {
     final item = localItem(p);
     if (item == null ||
+        item == Item.gram ||
         !_builds.containsKey(item) ||
         dev != (item != Item.odd)) {
       return null;
@@ -568,8 +601,13 @@ class WindowsGames extends ChangeNotifier {
 
   // Retain the exact private release as the offline source of file hashes.
   // No unauthenticated local receipt can authorize another executable.
-  Future<File> _verifyCurrents(Directory release) async {
-    const folder = 'Riverfold-Windows';
+  Future<File> _verifyPrivate(
+    Directory release,
+    Item item,
+    String version,
+  ) async {
+    final title = _titles[item]!;
+    final folder = '$title-Windows';
     final archive = File('${release.path}/package.zip');
     final directory = Directory('${release.path}/$folder');
     require(
@@ -582,9 +620,9 @@ class WindowsGames extends ChangeNotifier {
       final hashes = await extractGame(
         archive: archive,
         target: scratch,
-        files: {'$folder/Riverfold.exe', '$folder/Riverfold.pck'},
-        size: 38304013,
-        digest: 'sha256:${_builds[Item.currents]!["0.1.0"]!.$1}',
+        files: {'$folder/$title.exe', '$folder/$title.pck'},
+        size: item == Item.gram ? 42113014 : 38304013,
+        digest: 'sha256:${_builds[item]![version]!.$1}',
         cancelled: () => _disposed || _transfer?.cancelled == true,
       );
       final exe = File('${directory.path}/Riverfold.exe');
@@ -606,7 +644,9 @@ class WindowsGames extends ChangeNotifier {
     final title = _titles[item]!;
     final bundle = _package(item, version);
     if (bundle != null) return bundle.release.verify(release, bundle.index);
-    if (item == Item.currents) return _verifyCurrents(release);
+    if (item == Item.currents || item == Item.gram) {
+      return _verifyPrivate(release, item, version);
+    }
     if (item == Item.tipstroke) return _tip(release, version);
     final folder = Directory('${release.path}/${_folder(item, version)}');
     require(
@@ -626,7 +666,18 @@ class WindowsGames extends ChangeNotifier {
       ] else ...[
         'Godot-License.txt',
         'Godot-Notices.txt',
-        if (item == Item.odd) ...[
+        if (item == Item.glowferry) ...[
+          'ANDROID.md',
+          'LOCATION.md',
+          'NEIGHBORHOODS.md',
+          'PRIVACY.md',
+          'README.md',
+          'OFL-Barlow.txt',
+          'OFL-Montserrat.txt',
+          'Ring.txt',
+          'Ring.json',
+          'Lime-Quay.json',
+        ] else if (item == Item.odd) ...[
           'OFL-Barlow.txt',
           'OFL-Montserrat.txt',
         ] else ...[
@@ -711,7 +762,9 @@ class WindowsGames extends ChangeNotifier {
   }) async {
     final bundle = _package(item, build.version);
     final transfer = _transfer = LinuxDownload(
-      item == Item.currents ? library.github : library.publicGitHub,
+      item == Item.currents || item == Item.gram
+          ? library.github
+          : library.publicGitHub,
       _base,
       app: bundle?.release,
     );
@@ -745,6 +798,10 @@ class WindowsGames extends ChangeNotifier {
                 : {
                     '${_folder(item, build.version)}/$title.exe',
                     '${_folder(item, build.version)}/$title.pck',
+                    if (item == Item.glowferry) ...[
+                      'Glowferry-Windows/Ring.json',
+                      'Glowferry-Windows/Lime-Quay.json',
+                    ],
                     if (item == Item.elemental)
                       '${_folder(item, build.version)}/LICENSE',
                   },
@@ -752,7 +809,7 @@ class WindowsGames extends ChangeNotifier {
             digest: build.digest,
             cancelled: () => transfer.cancelled,
           );
-          if (item == Item.currents) {
+          if (item == Item.currents || item == Item.gram) {
             await archive.copy('${stage.path}/package.zip');
           }
         }

@@ -151,6 +151,23 @@ void main() {
           }
 
           expect(FocusManager.instance.primaryFocus?.debugLabel, 'Game action');
+          expect(find.text('Riverfold · Three Currents'), findsNothing);
+          for (var i = 0; i < 25; i++) {
+            final node = FocusManager.instance.primaryFocus?.context;
+            if (node != null &&
+                find
+                    .ancestor(
+                      of: find.byWidget(node.widget),
+                      matching: find.byType(SwitchListTile),
+                    )
+                    .evaluate()
+                    .isNotEmpty) {
+              break;
+            }
+            await tap(10); // Right shoulder
+          }
+          await tap(0); // A toggles device support while retaining All.
+          expect(find.text('Riverfold · Three Currents'), findsOneWidget);
           final title = find.text('ShadowStrikeArena').first;
           final side = Scrollable.of(tester.element(title)).position;
           final start = side.pixels;

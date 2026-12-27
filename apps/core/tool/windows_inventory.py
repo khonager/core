@@ -17,6 +17,10 @@ def inventory(path, exe):
             check(not info.flag_bits & ~0x806 and info.compress_type in (0,8))
             mode = stat.S_IFMT(info.external_attr >> 16)
             check(mode in (0,stat.S_IFDIR if info.is_dir() else stat.S_IFREG) and not info.external_attr & 1024)
+            if exe=='majika.exe' and name in ('jre/.extracted','jre/.jre_installed'):
+                check(not info.is_dir() and info.file_size==0 and name not in files)
+                files[name]='sha256:'+hashlib.sha256(archive.read(info)).hexdigest()
+                continue
             parts = name.split('/')
             for i,part in enumerate(parts):
                 check(re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_.+ -]{0,127}',part) and not part.endswith((' ','.')))

@@ -68,6 +68,8 @@ enum System { android, linux, windows }
 enum Permission { status, install, update, launch }
 
 enum Item {
+  gram,
+  majika,
   unai,
   tipstroke,
   elemental,

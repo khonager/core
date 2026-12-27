@@ -5,6 +5,12 @@ import '../platform/linux_archive.dart';
 
 // Local policy, never decoded from a feed. No arbitrary launcher or URL.
 enum WindowsPolicy {
+  majika(
+    'majika',
+    'khonager/Majika',
+    'majika.exe',
+    'Majika-VERSION-Windows-x86_64.zip',
+  ),
   unai('unai', 'khonager/UNAI', 'unai.exe', 'UNAI-VERSION-Windows-x86_64.zip'),
   tipstroke(
     'tipstroke',
@@ -40,6 +46,7 @@ class WindowsApp {
     this.serial,
   );
   String get tag => switch (policy) {
+    WindowsPolicy.majika => 'v$version',
     WindowsPolicy.tipstroke => 'windows-v$version',
     WindowsPolicy.unai => 'v${version.replaceFirst('-dev.', '-windows.dev.')}',
   };
@@ -140,7 +147,11 @@ class WindowsApp {
     final result = <String, String>{}, seen = <String, String>{};
     for (final entry in (obj as Map).entries) {
       final path = entry.key as String;
-      checkGamePath(path);
+      if (policy == WindowsPolicy.majika && jreMarkers.contains(path)) {
+        _check(entry.value == 'sha256:${sha256.convert(const <int>[])}');
+      } else {
+        checkGamePath(path);
+      }
       _check(
         path.length <= 220 &&
             entry.value is String &&
@@ -181,6 +192,7 @@ class WindowsApp {
       archive: zip,
       target: empty,
       files: files.keys.toSet(),
+      allowJreMarkers: policy == WindowsPolicy.majika,
       size: size,
       digest: digest,
       cancelled: cancelled,

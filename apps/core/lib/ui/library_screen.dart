@@ -1,4 +1,5 @@
 import 'desktop_filter.dart';
+import 'windows_install_stub.dart' if (dart.library.io) 'windows_install.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/library.dart';
 import '../domain/project.dart';
@@ -10,8 +11,16 @@ import 'theme.dart';
 enum AppSort { lastUpdate, category, name }
 
 class LibraryScreen extends StatefulWidget {
-  const LibraryScreen({super.key, required this.library, this.onGames});
+  const LibraryScreen({
+    super.key,
+    required this.library,
+    this.onGames,
+    this.filter,
+    this.linuxGames,
+  });
   final Library library;
+  final DesktopFilter? filter;
+  final Iterable<Project> Function()? linuxGames;
   final void Function(Project?)? onGames;
   @override
   State<LibraryScreen> createState() => _LibraryScreenState();
@@ -20,17 +29,33 @@ class LibraryScreen extends StatefulWidget {
 class _LibraryScreenState extends State<LibraryScreen>
     with WidgetsBindingObserver {
   final search = TextEditingController();
-  final filter = DesktopFilter();
+  late final filter = widget.filter ?? DesktopFilter(library: widget.library);
+  bool scanned = false;
+  bool? scannedConnected;
+
+  void checkOffline() async {
+    final lib = widget.library;
+    if (!lib.device.windowsX64 || lib.projects.isEmpty) return;
+    if (scanned && scannedConnected == lib.github.connected) return;
+    scannedConnected = lib.github.connected;
+    scanned = true;
+    final installed = await offlineWindowsTitles(lib);
+    if (mounted && scanned) setState(() => filter.installedWindows = installed);
+  }
+
   Project? selected;
   AppSort sort = AppSort.lastUpdate;
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    widget.library.addListener(checkOffline);
+    checkOffline();
   }
 
   @override
   void dispose() {
+    widget.library.removeListener(checkOffline);
     search.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -38,19 +63,33 @@ class _LibraryScreenState extends State<LibraryScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) widget.library.pollDevice();
+    if (state == AppLifecycleState.resumed) {
+      scanned = false;
+      checkOffline();
+      widget.library.pollDevice();
+    }
   }
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-    animation: widget.library,
+    animation: widget.linuxGames == null
+        ? widget.library
+        : Listenable.merge([widget.library, widget.library.gameCatalog]),
     builder: (context, _) => LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= 900;
         final query = search.text.trim().toLowerCase();
         final device = widget.library.device;
         final desktop = !device.android;
-        final items = widget.library.projects
+        final managed = {
+          for (final p in widget.linuxGames?.call() ?? const <Project>[])
+            p.id: p,
+        };
+        final projects = {
+          for (final p in widget.library.projects) p.id: p,
+          ...managed,
+        }.values.toList();
+        final items = projects
             .where(
               (p) =>
                   !desktop ||
@@ -61,8 +100,7 @@ class _LibraryScreenState extends State<LibraryScreen>
             )
             .toList();
         final catalogOrder = {
-          for (var i = 0; i < widget.library.projects.length; i++)
-            widget.library.projects[i].id: i,
+          for (var i = 0; i < projects.length; i++) projects[i].id: i,
         };
         items.sort((a, b) {
           final byName = a.name.toLowerCase().compareTo(b.name.toLowerCase());
@@ -117,11 +155,9 @@ class _LibraryScreenState extends State<LibraryScreen>
                               if (widget.onGames != null)
                                 IconButton(
                                   autofocus: true,
-                                  tooltip: 'Games',
+                                  tooltip: 'Back to library',
                                   onPressed: () => widget.onGames!(null),
-                                  icon: const Icon(
-                                    Icons.sports_esports_rounded,
-                                  ),
+                                  icon: const Icon(Icons.arrow_back_rounded),
                                 ),
                               PopupMenuButton<AppSort>(
                                 tooltip: 'Sort apps',
@@ -198,8 +234,7 @@ class _LibraryScreenState extends State<LibraryScreen>
                       ),
                     ),
                   ),
-                  if (widget.library.projects.isEmpty &&
-                      widget.library.error == null)
+                  if (projects.isEmpty && widget.library.error == null)
                     const SliverFillRemaining(
                       child: Center(child: CircularProgressIndicator()),
                     )
@@ -219,10 +254,10 @@ class _LibraryScreenState extends State<LibraryScreen>
                         itemCount: items.length,
                         itemBuilder: (context, index) {
                           final p = items[index];
-                          final s = widget.library.states[p.id]!;
+                          final s = widget.library.states[p.id];
                           return AppRow(
                             project: p,
-                            state: s,
+                            state: s ?? ProjectState(),
                             versions: [
                               if (desktop)
                                 filter.label(
@@ -230,21 +265,22 @@ class _LibraryScreenState extends State<LibraryScreen>
                                   device,
                                   deck: widget.onGames != null,
                                 ),
-                              for (final dev in [false, true])
-                                if (widget.library.versionSummary(
-                                      p,
-                                      dev,
-                                      platform: Theme.of(context).platform,
-                                    )
-                                    case final summary?)
-                                  '${dev ? 'Dev' : 'Stable'}: $summary',
+                              if (s != null && !managed.containsKey(p.id))
+                                for (final dev in [false, true])
+                                  if (widget.library.versionSummary(
+                                        p,
+                                        dev,
+                                        platform: Theme.of(context).platform,
+                                      )
+                                      case final summary?)
+                                    '${dev ? 'Dev' : 'Stable'}: $summary',
                             ],
                             transfer: widget.library.transfer(p),
                             selected: wide && selected?.id == p.id,
                             onOpen: appLauncher(context, widget.library, p),
                             onTap: () {
                               if (widget.onGames != null &&
-                                  p.linuxX64?['schema'] == 1) {
+                                  managed.containsKey(p.id)) {
                                 widget.onGames!(p);
                               } else if (wide) {
                                 setState(() => selected = p);

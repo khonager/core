@@ -12,3 +12,6 @@ class WindowsInstall extends SizedBox {
     required bool dev,
   });
 }
+
+bool windowsBuildAvailable(Library? library, Project p) => false;
+Future<Set<String>> offlineWindowsTitles(Library library) async => {};

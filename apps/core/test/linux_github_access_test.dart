@@ -216,6 +216,9 @@ void main() {
       try {
         expect(find.text('Install'), findsOneWidget);
         expect(find.text('GitHub access'), findsOneWidget);
+        expect(find.text('Private game'), findsNothing);
+        await tester.tap(find.text('Supported on this device'));
+        await tester.pumpAndSettle();
         await _press(tester, 'Private game');
         await _press(tester, 'GitHub access');
         expect(find.byType(TextField), findsNothing);
@@ -279,6 +282,9 @@ void main() {
         expect(find.text('GitHub access'), findsNothing);
         expect(find.text('Connect GitHub'), findsNothing);
         expect(find.byType(TextField), findsNothing);
+        expect(find.text('Private game'), findsNothing);
+        await tester.tap(find.text('Supported on this device'));
+        await tester.pumpAndSettle();
         await _press(tester, 'Private game');
         await _press(tester, 'Connect GitHub');
         expect(

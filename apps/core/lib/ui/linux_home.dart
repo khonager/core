@@ -212,7 +212,13 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
   }
 
   void redraw() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {
+      if (!visible(game.project)) {
+        final next = games.indexWhere((g) => visible(g.project));
+        if (next >= 0) index = next;
+      }
+    });
   }
 
   @override
@@ -596,6 +602,8 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
       MaterialPageRoute(
         builder: (context) => LibraryScreen(
           library: widget.library,
+          filter: filter,
+          linuxGames: () => games.map((g) => g.project),
           onGames: (p) => Navigator.pop(context, p),
         ),
       ),
@@ -606,13 +614,14 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
       if (next >= 0) {
         setState(() {
           index = next;
-          filter.group = CatalogGroup.all;
+          if (!visible(game.project)) filter.group = CatalogGroup.all;
         });
       }
     }
     for (final item in games) {
       item.select(widget.library.prefersDevelopment(item.project));
-      item.refresh();
+      // Returning from search should not force another catalog download.
+      item.refresh(force: false);
     }
     focusAction();
   }
@@ -1031,6 +1040,12 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
                 ? 'No matching titles.'
                 : 'Choose a title to see its details.',
           ),
+          if (filter.group == CatalogGroup.all ||
+              filter.group == CatalogGroup.games) ...[
+            button('Check again', Icons.refresh_rounded, refresh),
+            if (games.any((item) => item.needsAccess))
+              button('GitHub access', Icons.key_rounded, access),
+          ],
           updateControls(),
         ],
       );
@@ -1199,7 +1214,11 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     }
   }
 
-  final filter = DesktopFilter();
+  late final filter = DesktopFilter(
+    library: widget.library,
+    linuxAvailable: (p) =>
+        games.any((g) => g.project.id == p.id && g.hasLocalRoute),
+  );
   bool visible(Project p) =>
       filter.accepts(p, widget.library.device, deck: true);
   Iterable<Project> get otherEntries => widget.library.projects.where(
@@ -1239,16 +1258,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
         ],
       ),
       const SizedBox(height: 20),
-      CatalogFilters(
-        filter,
-        () => setState(() {
-          if (!visible(game.project)) {
-            final next = games.indexWhere((g) => visible(g.project));
-            if (next >= 0) index = next;
-          }
-        }),
-        known: true,
-      ),
+      CatalogFilters(filter, redraw, known: true),
       if (games.any((g) => g.project.developmentFeed))
         button('Devices', Icons.devices, devices),
       const SizedBox(height: 26),
@@ -1259,7 +1269,9 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
       for (final entry in otherEntries)
         button(
           '${entry.name} · ${filter.label(entry, widget.library.device, deck: true)}',
-          entry.website == null ? Icons.apps_rounded : Icons.language_rounded,
+          entry.safeWebsite == null
+              ? Icons.apps_rounded
+              : Icons.language_rounded,
           () => openEntry(entry),
         ),
       if (!visible(game.project) && otherEntries.isEmpty)

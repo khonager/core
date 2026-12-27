@@ -18,10 +18,71 @@ class Project {
   final String id, name, description, repository;
   final String category;
   final String? icon, website, packageId, devPackageId;
+  String? get safeWebsite {
+    final url = website;
+    if (url == null || RegExp(r'[\s\\\x00-\x1f\x7f]').hasMatch(url)) {
+      return null;
+    }
+    final uri = Uri.tryParse(url);
+    if (uri == null ||
+        !const {'https', 'http'}.contains(uri.scheme) ||
+        uri.host.isEmpty ||
+        uri.authority.contains('@') ||
+        uri.userInfo.isNotEmpty ||
+        uri.host.contains('%') ||
+        uri.port < 1 ||
+        uri.port > 65535) {
+      return null;
+    }
+    return url;
+  }
+
   final String? windowsAsset;
   final Map<String, dynamic>? linuxX64;
   final Map<String, dynamic>? gameDelivery;
   // A Linux binary can be public while mobile and other platforms stay private.
+  Project get linuxLibraryProject {
+    if (id == 'gram' && repository == 'khonager/gram') {
+      return Project(
+        id: id,
+        name: name,
+        category: category,
+        icon: icon,
+        description: description,
+        repository: repository,
+        linuxX64: {
+          'schema': 1,
+          'private': true,
+          'catalogDevelopment': true,
+          'asset': 'Gram-{version}-Linux-x86_64.tar.gz',
+          'executable': 'Gram-Linux/Gram.x86_64',
+          'files': ['Gram-Linux/Gram.pck'],
+        },
+      );
+    }
+    if (id != 'glowferry' || repository != 'khonager/core') return this;
+    return Project(
+      id: id,
+      name: name,
+      category: category,
+      icon: icon,
+      description: description,
+      repository: repository,
+      linuxX64: {
+        'schema': 1,
+        'private': false,
+        'catalogDevelopment': true,
+        'asset': 'Glowferry-{version}-Linux-x86_64.tar.gz',
+        'executable': 'Glowferry-Linux/Glowferry.x86_64',
+        'files': [
+          'Glowferry-Linux/Glowferry.pck',
+          'Glowferry-Linux/Ring.json',
+          'Glowferry-Linux/Lime-Quay.json',
+        ],
+      },
+    );
+  }
+
   Project get linuxReleaseProject {
     final revision = linuxX64?['publicRevision'];
     if (revision is! Map) return this;

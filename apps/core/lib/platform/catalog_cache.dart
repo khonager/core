@@ -5,4 +5,7 @@ abstract interface class CatalogCache {
   Future<void> replace(String data, void Function(String?) checkCurrent);
 }
 
-CatalogCache? openCatalogCache({bool windowsApps = false}) => null;
+CatalogCache? openCatalogCache({
+  bool windowsApps = false,
+  bool extra = false,
+}) => null;

@@ -4,7 +4,7 @@ Extract the Windows Core preview once and run core.exe. Choose Development in th
 
 ## Reviewed releases
 
-The Windows application feed is windows-v1.json on the catalog/development-v1 branch of khonager/core. Keep games.json independent for existing Linux and Windows releases. Only already approved public repositories and fixed Windows x64 executables are eligible here. The client derives the tag and filename locally. No URL, command, secret, key or private asset belongs in this feed.
+The Windows application feed is windows-v2.json on the catalog/development-v1 branch of khonager/core. Keep games.json independent for existing Linux and Windows releases. Only already approved public repositories and fixed Windows x64 executables are eligible here. The client derives the tag and filename locally. No URL, command, secret, key or private asset belongs in this feed.
 
 For an approved new release, download its official public GitHub release metadata and exact ZIP. From apps/core run the following with Python 3.11 or later.
 

@@ -30,6 +30,19 @@ Future<void> main() async {
       // The installed project catalog can still open without the optional feed.
     }
   }
+  GameCatalog? extra;
+  if (device.linux || device.windowsX64) {
+    try {
+      extra = GameCatalog.extra(
+        preferences,
+        github.client,
+        await rootBundle.loadString('assets/extra-v1.json'),
+        cache: openCatalogCache(extra: true),
+      );
+    } catch (_) {
+      /* Other catalogs remain usable. */
+    }
+  }
   WindowsCatalog? windows;
   if (device.windowsX64) {
     try {
@@ -49,6 +62,7 @@ Future<void> main() async {
     github: github,
     device: device,
     gameCatalog: catalog,
+    extraGames: extra,
   );
   runApp(CoreApp(library: library));
   await library.init();

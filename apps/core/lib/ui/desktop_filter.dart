@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../domain/project.dart';
+import '../data/library.dart';
 import '../platform/device.dart';
 import 'windows_install_stub.dart' if (dart.library.io) 'windows_install.dart';
 import 'linux_install.dart';
@@ -7,20 +8,27 @@ import 'linux_install.dart';
 enum CatalogGroup { all, games, apps, websites }
 
 class DesktopFilter {
+  DesktopFilter({this.library, this.linuxAvailable});
+  final Library? library;
+  final bool Function(Project)? linuxAvailable;
+  Set<String> installedWindows = {};
   CatalogGroup group = CatalogGroup.all;
   bool supported = true;
 
   bool known(Device d) => !d.android && (d.windows || d.linux);
-  bool native(Project p, Device d, {bool deck = false}) => deck
-      ? (p.linuxX64?['schema'] == 1 || p.id == 'core' || hasNixInstall(p))
-      : d.windows
-      ? d.windowsX64 &&
-            (p.id == 'core' || managedWindows(p.windowsReleaseProject))
-      : d.linux && hasNixInstall(p);
+  bool native(Project p, Device d, {bool deck = false}) {
+    if (deck) return linuxAvailable?.call(p) == true || hasNixInstall(p);
+    if (d.windows) {
+      return d.windowsX64 &&
+          (installedWindows.contains(p.id) ||
+              windowsBuildAvailable(library, p.windowsReleaseProject));
+    }
+    return d.linux && hasNixInstall(p);
+  }
 
   bool accepts(Project p, Device d, {bool deck = false}) {
     final here = native(p, d, deck: deck);
-    final web = p.website != null;
+    final web = p.safeWebsite != null;
     final game = p.category == 'Games' || p.linuxX64?['schema'] == 1;
     final scoped = supported && (deck || known(d));
     if (scoped && !here && !web) return false;
@@ -40,13 +48,14 @@ class DesktopFilter {
     if (native(p, d, deck: deck)) {
       return deck || !d.windows ? 'Linux' : 'Windows';
     }
-    if (p.website != null) return 'Website';
+    if (p.safeWebsite != null) return 'Website';
+    final windows = windowsBuildAvailable(library, p.windowsReleaseProject);
     return [
-      if (p.windowsAsset != null || managedWindows(p)) 'Windows',
+      if (windows) 'Windows',
       if (p.linuxX64 != null) 'Linux',
       if (p.packageId != null) 'Android',
-      if (p.windowsAsset == null && p.linuxX64 == null && p.packageId == null)
-        'No compatible build',
+      if (p.linuxX64 == null && p.packageId == null && !windows)
+        'No compatible build confirmed',
     ].join(' · ');
   }
 }

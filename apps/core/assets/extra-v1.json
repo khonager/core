@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "channel": "development",
+  "revision": 1,
+  "games": [
+    {
+      "id": "glowferry",
+      "sha": "352f99999f532e063c9eb3a19c5c2c5a19d44bdd",
+      "assets": [
+        {
+          "name": "Glowferry-0.1.1-Linux-x86_64.tar.gz",
+          "id": 954985935,
+          "size": 34280083,
+          "digest": "sha256:a511e9bdbd0a76366c8c69a0e1968edfe6c87f8548a6803a666792a9bc39160d"
+        }
+      ],
+      "version": "0.1.1",
+      "tag": "glowferry-0.1.1"
+    }
+  ],
+  "windows": [
+    {
+      "game": "glowferry",
+      "version": "0.1.1",
+      "tag": "glowferry-0.1.1",
+      "name": "Glowferry-0.1.1-Windows-x86_64.zip",
+      "id": 954986861,
+      "size": 41532264,
+      "digest": "sha256:75ef399ef251525a08b846f84e5c5567b8ae0afca537e1407eeb19c717eb877b",
+      "pack": "sha256:bc1eaae85da5b3f8d007a29f765ce9c0ef980c7982357a01d5deac7f9e8319c5"
+    }
+  ]
+}

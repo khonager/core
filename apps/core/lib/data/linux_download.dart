@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:async';
 import 'dart:io';
 
@@ -24,6 +25,65 @@ class LinuxBuild {
     this.sha,
     this.local,
   });
+
+  // Only the authenticated release response supplies the private asset ID.
+  static LinuxBuild? gram(
+    Project p,
+    Iterable<Release> releases, {
+    required bool windows,
+  }) {
+    if (p.repository != 'khonager/gram' || p.id != 'gram') return null;
+    final candidates = releases
+        .where((r) => r.json['tag_name'] == 'native-v0.1.1')
+        .toList();
+    if (candidates.length != 1) return null;
+    final r = candidates.single.json;
+    if (r['draft'] != false ||
+        r['prerelease'] != true ||
+        r['assets'] is! List ||
+        r['html_url'] != '${p.githubUrl}/releases/tag/native-v0.1.1') {
+      return null;
+    }
+    final name = windows
+        ? 'Gram-0.1.1-Windows-x86_64.zip'
+        : 'Gram-0.1.1-Linux-x86_64.tar.gz';
+    final assets = (r['assets'] as List)
+        .whereType<Map>()
+        .where((a) => a['name'] == name)
+        .toList();
+    if (assets.length != 1) return null;
+    final a = assets.single;
+    final sha = r['target_commitish'],
+        size = a['size'],
+        digest = a['digest'],
+        id = a['id'];
+    if (sha is! String ||
+        size is! int ||
+        id is! int ||
+        digest is! String ||
+        a['state'] != 'uploaded' ||
+        a['url'] !=
+            'https://api.github.com/repos/${p.repository}/releases/assets/$id') {
+      return null;
+    }
+    final key = sha256
+        .convert(utf8.encode('0.1.1|$sha|$name|$id|$size|$digest'))
+        .toString();
+    if (key !=
+        (windows
+            ? 'bb68742852f9d3b54638e53583b5298927288701a9a287e4e0785d7e8722a979'
+            : 'bcce105570c3a3cb0c9855b3c9037054ebe91a5b32557635c68315c8c2741fff')) {
+      return null;
+    }
+    return LinuxBuild(
+      version: '0.1.1',
+      dev: true,
+      assetId: id,
+      sha: sha,
+      digest: digest,
+      size: size,
+    );
+  }
 
   factory LinuxBuild.catalog(GameRecord game) {
     final archive = game.archive;

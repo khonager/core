@@ -36,6 +36,11 @@ void main() {
     );
     final lib = Library(
       gameCatalog: catalog,
+      extraGames: GameCatalog.extra(
+        await SharedPreferences.getInstance(),
+        client,
+        File('assets/extra-v1.json').readAsStringSync(),
+      ),
       windowsCatalog: WindowsCatalog(
         await SharedPreferences.getInstance(),
         client,
@@ -58,6 +63,8 @@ void main() {
     for (final pair in [
       (Item.tipstroke, 'tipstroke'),
       (Item.unai, 'unai'),
+      (Item.majika, 'majika'),
+      (Item.glowferry, 'glowferry'),
       (Item.elemental, 'elemental'),
     ]) {
       final project = lib.projects.singleWhere((p) => p.id == pair.$2);
@@ -122,11 +129,14 @@ void main() {
         expect(save.readAsStringSync(), 'keep');
         await expectLater(games.installLocal(project), throwsStateError);
       }
-      if (Platform.isWindows && pair.$1 == Item.elemental) {
-        final dir =
-            '${profile.path}/CoreManagedGames/elemental-0.32.0/Elemental-Crossing-v0.32-Windows';
+      if (Platform.isWindows &&
+          (pair.$1 == Item.elemental || pair.$1 == Item.glowferry)) {
+        final glow = pair.$1 == Item.glowferry;
+        final dir = glow
+            ? '${profile.path}/CoreManagedGames/Glowferry-0.1.1/Glowferry-Windows'
+            : '${profile.path}/CoreManagedGames/elemental-0.32.0/Elemental-Crossing-v0.32-Windows';
         final run = await Process.run(
-          '$dir/elemental.exe',
+          glow ? '$dir/Glowferry.exe' : '$dir/elemental.exe',
           ['--headless', '--fixed-fps', '60', '--quit-after', '300'],
           workingDirectory: dir,
           environment: {'APPDATA': profile.path, 'LOCALAPPDATA': profile.path},
@@ -134,7 +144,7 @@ void main() {
         expect(run.exitCode, 0, reason: run.stderr.toString());
       }
     }
-  }, timeout: const Timeout(Duration(minutes: 8)));
+  }, timeout: const Timeout(Duration(minutes: 13)));
 
   test(
     'Public Windows installs, cancellation, approved update and local validation',

@@ -32,14 +32,17 @@ class LinuxGame extends ChangeNotifier {
              '${Platform.environment['XDG_CACHE_HOME'] ?? '${Platform.environment['HOME']}/.cache'}/khonager-core-downloads',
            ),
        dev = library.prefersDevelopment(project) {
-    library.gameCatalog?.addListener(_catalogChanged);
+    library.gameFeedFor(project.id)?.addListener(_catalogChanged);
   }
 
   void _catalogChanged() {
     if (!_disposed &&
-        dev &&
         action == null &&
-        library.gameCatalog?.current.entries[project.id]?.supports(project) ==
+        library
+                .gameFeedFor(project.id)
+                ?.current
+                .entries[project.id]
+                ?.supports(project) ==
             true) {
       _choose();
     }
@@ -70,8 +73,12 @@ class LinuxGame extends ChangeNotifier {
   bool get needsAccess => isPrivate && !library.github.connected;
   bool get cachedCatalog =>
       dev &&
-      library.gameCatalog?.stale == true &&
-      library.gameCatalog?.current.entries[project.id]?.supports(project) ==
+      library.gameFeedFor(project.id)?.stale == true &&
+      library
+              .gameFeedFor(project.id)
+              ?.current
+              .entries[project.id]
+              ?.supports(project) ==
           true;
   bool get differentChannel => installed != null && installed!['dev'] != dev;
   bool get canInstall {
@@ -107,24 +114,42 @@ class LinuxGame extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
-  void _choose() {
+  // Resolve both channels on refresh without changing the user's selection.
+  bool _otherChannelAvailable = false;
+  bool get hasLocalRoute =>
+      installed != null || offer != null || _otherChannelAvailable;
+
+  LinuxBuild? _buildFor(bool development) {
+    if (project.id == 'gram') {
+      return development && library.github.connected
+          ? LinuxBuild.gram(project, _releases, windows: false)
+          : null;
+    }
     final home = Platform.environment['HOME'];
-    offer = LinuxBuild.latest(
+    final candidate = LinuxBuild.latest(
       _source,
       _releases,
-      dev,
+      development,
       offline,
       downloads: home != null && home.startsWith('/')
           ? Directory('$home/Downloads')
           : null,
     );
-    final game = library.gameCatalog?.current.entries[project.id];
-    if (dev &&
+    final game = library.gameFeedFor(project.id)?.current.entries[project.id];
+    if (development &&
         game != null &&
         game.supports(project) &&
-        !(cachedCatalog && offer?.local != null)) {
-      offer = LinuxBuild.catalog(game);
+        !(library.gameFeedFor(project.id)?.stale == true &&
+            candidate?.local != null)) {
+      return LinuxBuild.catalog(game);
     }
+    return candidate;
+  }
+
+  void _choose() {
+    offer = _buildFor(dev);
+    _otherChannelAvailable =
+        offer == null && installed == null && _buildFor(!dev) != null;
     _changed();
   }
 
@@ -185,7 +210,7 @@ class LinuxGame extends ChangeNotifier {
       await refreshLocal();
       if (_disposed) return;
       if (needsAccess) return;
-      final catalog = library.gameCatalog;
+      final catalog = library.gameFeedFor(project.id);
       if (catalog != null &&
           catalog.current.entries[project.id]?.supports(project) == true) {
         await catalog.refresh(force: force);
@@ -374,7 +399,7 @@ class LinuxGame extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    library.gameCatalog?.removeListener(_catalogChanged);
+    library.gameFeedFor(project.id)?.removeListener(_catalogChanged);
     _busyRetry?.cancel();
     cancel();
     super.dispose();

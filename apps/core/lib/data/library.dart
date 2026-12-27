@@ -20,6 +20,7 @@ class Library extends ChangeNotifier {
     required this.device,
     GitHubAuth? auth,
     this.gameCatalog,
+    this.extraGames,
     this.windowsCatalog,
   }) : auth =
            auth ??
@@ -27,7 +28,9 @@ class Library extends ChangeNotifier {
                ? GitHubDeviceFlow(client: github.client)
                : GitHubAuth(client: github.client));
 
-  final GameCatalog? gameCatalog;
+  final GameCatalog? gameCatalog, extraGames;
+  GameCatalog? gameFeedFor(String id) =>
+      id == 'glowferry' ? extraGames : gameCatalog;
   final WindowsCatalog? windowsCatalog;
 
   // Public games start anonymously and share only the HTTP transport.
@@ -82,6 +85,8 @@ class Library extends ChangeNotifier {
   Future<void> init() async {
     if (device.windowsX64) {
       gameCatalog?.addListener(changed);
+      extraGames?.addListener(changed);
+      unawaited(extraGames?.refresh());
       windowsCatalog?.addListener(changed);
       unawaited(windowsCatalog?.refresh());
       unawaited(gameCatalog?.refresh());
@@ -96,6 +101,8 @@ class Library extends ChangeNotifier {
           .map(
             (p) => device.host == TargetPlatform.windows
                 ? p.windowsReleaseProject
+                : device.linux
+                ? p.linuxLibraryProject
                 : p,
           )
           .toList();
@@ -200,6 +207,7 @@ class Library extends ChangeNotifier {
     if (refreshing) return;
     if (device.windowsX64) {
       unawaited(gameCatalog?.refresh(force: !automatic));
+      unawaited(extraGames?.refresh(force: !automatic));
       unawaited(windowsCatalog?.refresh(force: !automatic));
     }
     refreshing = true;
@@ -636,9 +644,9 @@ class Library extends ChangeNotifier {
           .where((b) => b.release.policy.project == p.id)
           .lastOrNull;
       if (app != null) return 'Latest ${app.release.version}';
-      final live = gameCatalog?.current.windows
-          .where((w) => w.game == p.id)
-          .lastOrNull;
+      final live = gameFeedFor(
+        p.id,
+      )?.current.windows.where((w) => w.game == p.id).lastOrNull;
       if (live != null) return 'Latest ${live.version}';
     }
     if (target == TargetPlatform.windows &&
@@ -1082,6 +1090,7 @@ class Library extends ChangeNotifier {
     _disposed = true;
     _timer?.cancel();
     gameCatalog?.dispose();
+    extraGames?.dispose();
     windowsCatalog?.dispose();
     github.dispose();
     super.dispose();

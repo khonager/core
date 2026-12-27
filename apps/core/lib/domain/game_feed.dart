@@ -55,6 +55,11 @@ class GameRecord {
 
   bool supports(Project project) {
     if (project.id != id) return false;
+    if (id == 'glowferry') {
+      return project.repository == _repository &&
+          project.linuxX64?['catalogDevelopment'] == true &&
+          project.linuxX64?['executable'] == 'Glowferry-Linux/Glowferry.x86_64';
+    }
     if (eos) return project.developmentFeed;
     if (id == 'shadow-strike-arena') {
       final pin = project.linuxX64?['publicRevision'];
@@ -73,7 +78,7 @@ class GameRecord {
     final id = row['id'] as String, version = row['version'] as String;
     final tag = row['tag'] as String, sha = row['sha'] as String;
     final eos = id == 'elemental', shadow = id == 'shadow-strike-arena';
-    final extra = !eos && !shadow;
+    final extra = !eos && !shadow && id != 'glowferry';
     _fields(row, {'id', 'version', 'tag', 'sha', 'assets', if (extra) 'title'});
     if (extra) {
       _check(
@@ -93,7 +98,11 @@ class GameRecord {
         ? version.substring(0, version.length - 2)
         : version;
     final stem = 'Elemental-Crossing-v$label';
-    final prefix = shadow ? 'ShadowStrikeArena' : id;
+    final prefix = shadow
+        ? 'ShadowStrikeArena'
+        : id == 'glowferry'
+        ? 'Glowferry'
+        : id;
     final archive = eos
         ? '$stem-Linux.tar.gz'
         : '$prefix-$version-Linux-x86_64.tar.gz';
@@ -201,14 +210,18 @@ class WindowsRecord {
     });
     final v = row['version'] as String;
     final short = v.endsWith('.0') ? v.substring(0, v.length - 2) : v;
-    final eos = current.eos;
+    final eos = current.eos, glow = current.id == 'glowferry';
     final name = eos
         ? 'Elemental-Crossing-v$short-Windows.zip'
-        : 'ShadowStrikeArena-$v-Windows-x86_64.zip';
-    final tag = eos ? 'elemental-$v-dev.1' : 'shadow-strike-arena-$v';
-    final base = eos ? '0.31.0' : '0.5.2';
+        : '${glow ? 'Glowferry' : 'ShadowStrikeArena'}-$v-Windows-x86_64.zip';
+    final tag = eos ? 'elemental-$v-dev.1' : '${current.id}-$v';
+    final base = eos
+        ? '0.31.0'
+        : glow
+        ? '0.1.0'
+        : '0.5.2';
     _check(
-      (eos || current.id == 'shadow-strike-arena') &&
+      (eos || glow || current.id == 'shadow-strike-arena') &&
           _version.hasMatch(v) &&
           compareAvailableVersion(base, v) == 1 &&
           [0, 1].contains(compareAvailableVersion(v, current.version)) &&
@@ -232,7 +245,11 @@ class GameFeed {
   final int revision;
   final Map<String, GameRecord> entries;
 
-  factory GameFeed.parse(String text, {GameFeed? previous}) {
+  factory GameFeed.parse(
+    String text, {
+    GameFeed? previous,
+    bool extra = false,
+  }) {
     _check(utf8.encode(text).length <= gameFeedLimit);
     final data = jsonDecode(text) as Map;
     _fields(data, {
@@ -263,8 +280,11 @@ class GameFeed {
       entries[record.id] = record;
     }
     _check(
-      entries.containsKey('elemental') &&
-          entries.containsKey('shadow-strike-arena'),
+      extra
+          ? entries.length == 1 && entries.containsKey('glowferry')
+          : !entries.containsKey('glowferry') &&
+                entries.containsKey('elemental') &&
+                entries.containsKey('shadow-strike-arena'),
     );
     final windows = <WindowsRecord>[];
     final last = <String, String>{};
