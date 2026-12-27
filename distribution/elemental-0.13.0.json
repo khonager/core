@@ -1,0 +1,10 @@
+{
+  "name": "Element of Survival",
+  "version": "0.13.0",
+  "channel": "Development",
+  "platform": "Linux x86_64",
+  "asset": "Elemental-Crossing-v0.13-Linux.tar.gz",
+  "size": 301865130,
+  "digest": "sha256:2c1d1cfe2cc3a925626e5a1ee801d341ac3e30b3fb9438278764105eaf3e42b8",
+  "verification": "25 exact packaged headless checks passed including real scanned rock climbs, 8m wall ledge launch and glide, ground travel 38.74m in 2s, original LOD restoration and older cooperative/survival tests. Accelerated swim teardown warning cleared by normal-time rerun. In-game Deck renderer A/B comparison added; actual graphical FPS and player feel remain unverified."
+}
