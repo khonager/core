@@ -1,0 +1,10 @@
+{
+  "name": "Element of Survival",
+  "version": "0.7.0",
+  "channel": "Development",
+  "platform": "Linux x86_64",
+  "asset": "Elemental-Crossing-v0.7-Linux.tar.gz",
+  "size": 300238198,
+  "digest": "sha256:0537e7c23f42c1e90fd9224c658a33c1a8b86b4c98fe42bb11cc18ffb8ebcccd",
+  "verification": "Nine exact packaged headless tests passed, including adaptive per-traveler movement, swimming, independent controller seat assignment, persistence, and cooperative crossing. Graphical and physical Deck performance not yet verified."
+}
