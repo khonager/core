@@ -1,0 +1,10 @@
+{
+  "name": "Element of Survival",
+  "version": "0.9.0",
+  "channel": "Development",
+  "platform": "Linux x86_64",
+  "asset": "Elemental-Crossing-v0.9-Linux.tar.gz",
+  "size": 301343192,
+  "digest": "sha256:4879e612bbe0ac24fd6327efa5b675a09c6b844f43a9d0b14c17dfdca3ba906a",
+  "verification": "Sixteen exact packaged headless tests passed, including wood gathering, nonmagic campfire, fall injury, cold exposure, rescue, harvest/eat/share, conditioning and cooperative traversal. Graphical and physical Deck performance not yet verified."
+}
