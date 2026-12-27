@@ -74,7 +74,7 @@ void main() {
       final oldFight = Platform.environment['CORE_TEST_FIGHT_BASE'];
       if (oldFight != null) {
         final folder = await Directory(
-          '$path/ShadowStrikeArena-0.5.0',
+          '$path/ShadowStrikeArena-0.5.1',
         ).create(recursive: true);
         await extractGame(
           archive: File(oldFight),
@@ -83,12 +83,12 @@ void main() {
             'ShadowStrikeArena-Windows/ShadowStrikeArena.exe',
             'ShadowStrikeArena-Windows/ShadowStrikeArena.pck',
           },
-          size: 43574983,
+          size: 43608109,
           digest:
-              'sha256:25fcbe83617de65208e51be768e6505b48795c975a323cc2457973605e43794e',
+              'sha256:0bb7b03fed2c16a5378e7d8e493d207d121a553558a94fffed320825d41495ee',
           cancelled: () => false,
         );
-        expect(await games.installed(Item.shadow), '0.5.0');
+        expect(await games.installed(Item.shadow), '0.5.1');
       }
       final a = await DeviceKeys.ephemeral(), b = await DeviceKeys.ephemeral();
       Future<Pairing> pair(DeviceKeys k, String code) async {
@@ -152,7 +152,7 @@ void main() {
         while (games.busy) {
           await Future<void>.delayed(const Duration(milliseconds: 100));
         }
-        final v = item == Item.odd ? '1.6.0' : '0.5.1';
+        final v = item == Item.odd ? '1.6.0' : '0.5.2';
         expect(await games.installed(item), v, reason: games.status);
         final title = windowsTitles[item]!;
         final dir = '$path/$title-$v/$title-Windows';

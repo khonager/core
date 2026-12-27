@@ -137,7 +137,7 @@ void main() {
   }
 
   test(
-    'Linux public revision updates the matching private base once',
+    'Linux public revision offers the pinned delta and updates the matching private base once',
     () async {
       final entries =
           jsonDecode(File('assets/catalog.json').readAsStringSync()) as List;
@@ -175,7 +175,7 @@ void main() {
         ..offer = select(true);
       addTearDown(game.dispose);
       expect(game.needsAccess, isFalse);
-      expect(LinuxGame.label(game.offer!.version), '0.5.1');
+      expect(LinuxGame.label(game.offer!.version), '0.5.2');
       game.installed = {
         'dev': true,
         'version': '0.4.1',
@@ -186,8 +186,13 @@ void main() {
       expect(game.canInstall, isTrue);
       game.installed!['version'] = '0.5.0';
       expect(game.canInstall, isTrue);
-      expect(game.offer!.deltaDigest, isNull);
+      expect(
+        game.offer!.deltaDigest,
+        'sha256:cfdd9a088c8e4bd30ce7e4cd68292ba1943992ba763265241d472a04ea2b22ad',
+      );
       game.installed!['version'] = '0.5.1';
+      expect(game.canInstall, isTrue);
+      game.installed!['version'] = '0.5.2';
       expect(game.canInstall, isFalse);
       game.installed!['version'] = '0.6.0';
       expect(game.canInstall, isFalse);

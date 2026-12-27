@@ -621,44 +621,44 @@ void main() {
           ),
         ],
       };
-      const publicTag = 'shadow-strike-arena-0.5.1';
+      const publicTag = 'shadow-strike-arena-0.5.2';
       const publicWeb = 'https://github.com/khonager/core/releases';
-      const publicWin = 'ShadowStrikeArena-0.5.1-Windows-x86_64.zip';
+      const publicWin = 'ShadowStrikeArena-0.5.2-Windows-x86_64.zip';
       final preview = {
         'tag_name': publicTag,
-        'name': 'ShadowStrikeArena 0.5.1',
+        'name': 'ShadowStrikeArena 0.5.2',
         'draft': false,
         'prerelease': true,
         'published_at': '2026-12-27T21:08:00Z',
-        'target_commitish': '12642b94c57d55eee56fb048bd48c123b46bb580',
+        'target_commitish': '4e9de1fc4da13efcf4811f860e6f2954c25601b4',
         'html_url': '$publicWeb/tag/$publicTag',
         'assets': [
           {
             ...{
-              "version": "0.5.1",
-              "tag": "shadow-strike-arena-0.5.1",
-              "name": "ShadowStrikeArena-0.5.1-Linux-x86_64.tar.gz",
-              "size": 36468059,
+              "version": "0.5.2",
+              "tag": "shadow-strike-arena-0.5.2",
+              "name": "ShadowStrikeArena-0.5.2-Linux-x86_64.tar.gz",
+              "size": 36463677,
               "digest":
-                  "sha256:e23965a94fa704d6a25ed447a4d35bcb6fff7183111ad0c4e8d1151d6f78ed77",
-              "id": 954440820,
-              "sha": "12642b94c57d55eee56fb048bd48c123b46bb580",
+                  "sha256:73f91227fa9942642be787e3ec32137ce5874bc4d563d88e5d202d56aaa5f416",
+              "id": 954609167,
+              "sha": "4e9de1fc4da13efcf4811f860e6f2954c25601b4",
             },
             'state': 'uploaded',
           },
           {
             ...{
-              "tag": "shadow-strike-arena-0.5.1",
-              "name": "ShadowStrikeArena-0.5.1-Windows-x86_64.zip",
-              "size": 43608109,
+              "tag": "shadow-strike-arena-0.5.2",
+              "name": "ShadowStrikeArena-0.5.2-Windows-x86_64.zip",
+              "size": 43610177,
               "digest":
-                  "sha256:0bb7b03fed2c16a5378e7d8e493d207d121a553558a94fffed320825d41495ee",
-              "id": 954440813,
-              "sha": "12642b94c57d55eee56fb048bd48c123b46bb580",
+                  "sha256:11ce2db87ac3b0500af877117cbf65ab7119f4899c5a84655e16fbb5aeb45869",
+              "id": 954609164,
+              "sha": "4e9de1fc4da13efcf4811f860e6f2954c25601b4",
             },
             'state': 'uploaded',
             'url':
-                'https://api.github.com/repos/khonager/core/releases/assets/954440813',
+                'https://api.github.com/repos/khonager/core/releases/assets/954609164',
             'browser_download_url': '$publicWeb/download/$publicTag/$publicWin',
           },
         ],
@@ -735,7 +735,7 @@ void main() {
             true,
             platform: TargetPlatform.windows,
           ),
-          'Latest 0.5.1',
+          'Latest 0.5.2',
         );
       } finally {
         debugDefaultTargetPlatformOverride = null;
@@ -780,7 +780,7 @@ void main() {
         expect(find.textContaining('Installed  0.4.1'), findsOneWidget);
         await tester.tap(find.text('Development'));
         await tester.pumpAndSettle();
-        expect(find.textContaining('Update to 0.5.1'), findsOneWidget);
+        expect(find.textContaining('Update to 0.5.2'), findsOneWidget);
         expect(find.text('Update'), findsOneWidget);
         expect(find.text('Play'), findsOneWidget);
         tester.view.resetPhysicalSize();

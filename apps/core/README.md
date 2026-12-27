@@ -22,7 +22,7 @@ catalog preview; installing/uninstalling apps and notifications require Android.
 
 ### Windows x64
 
-[Download the Windows preview](https://github.com/khonager/core/releases/tag/windows-v0.1.0-preview.4).
+[Download the Windows preview](https://github.com/khonager/core/releases/tag/windows-v0.1.0-preview.5).
 Extract the entire ZIP and open `core.exe`. In **Devices**, use the
 [temporary LAN pairing flow](docs/devices-lan.md) with an updated phone,
 tablet or Deck. Select **Stable** for Odd Shift or **Development** for
@@ -107,9 +107,9 @@ nix develop
    to Core. Steam's Stop command may close both. **Exit Core** returns to Steam.
 
 Choose **Stable** for Odd Shift 1.6.0 and **Development** for the
-[ShadowStrikeArena 0.5.1 training preview](https://github.com/khonager/core/releases/tag/shadow-strike-arena-0.5.1).
-Both LAN players should update. Linux and Windows need no sign-in. This
-release uses a full archive. The Windows ZIP is unsigned. Android and macOS remain on the private
+[ShadowStrikeArena 0.5.2 desktop preview](https://github.com/khonager/core/releases/tag/shadow-strike-arena-0.5.2).
+LAN matches work with 0.5.1. Linux uses a verified delta from 0.5.1 when
+available. Windows uses the full unsigned ZIP. Both are public downloads. Android and macOS remain on the private
 0.4.0 release. The macOS ZIP requires a signed-in browser and is ad-hoc
 signed without notarization. On Android, connect GitHub in Core and choose **Development**
 then **Install** on ARM64 or x86_64. This test APK has a temporary signing

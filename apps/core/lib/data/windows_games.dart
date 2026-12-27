@@ -29,6 +29,10 @@ const _builds = {
     ),
   },
   Item.shadow: {
+    '0.5.2': (
+      '11ce2db87ac3b0500af877117cbf65ab7119f4899c5a84655e16fbb5aeb45869',
+      'fc322376845cd9cd9d7bab4386768c4c27fdc43e3bc14ea0fa6da1418224d182',
+    ),
     '0.5.1': (
       '0bb7b03fed2c16a5378e7d8e493d207d121a553558a94fffed320825d41495ee',
       '8fcc7fa4f7178d2499c8233f847d7440a95a5b277ce284845582a6bbac151bc1',
@@ -104,7 +108,7 @@ class WindowsGames extends ChangeNotifier {
       ] else ...[
         'Barlow-OFL.txt',
         'Inter-OFL.txt',
-        if (version == '0.5.1') ...[
+        if (version == '0.5.1' || version == '0.5.2') ...[
           'COMBOS.md',
           'AUDIO.md',
           'MOVES.md',
