@@ -115,22 +115,50 @@ class LinuxGame extends ChangeNotifier {
     _changed();
   }
 
+  Timer? _busyRetry;
+  int _localRead = 0;
+
   Future<void> _readInstalled() async {
-    installed = await store.installed(project.id);
-    external = await store.running(project.id);
+    final serial = ++_localRead;
+    _busyRetry?.cancel();
+    final entry = await store.localEntry(project.id);
+    final busy = entry != null && await store.running(project.id);
+    if (_disposed || serial != _localRead) return;
+    installed = entry;
+    external = busy;
+    if (busy) {
+      // Steam can return focus before the external game drops its lock.
+      _busyRetry = Timer(const Duration(seconds: 2), refreshLocal);
+    }
+  }
+
+  Future<void> refreshLocal() async {
+    if (_disposed || action != null) return;
+    if (installed == null) {
+      action = GameAction.checking;
+      _changed();
+    }
+    try {
+      await _readInstalled();
+    } catch (_) {
+      installed = null;
+      external = false;
+      problem = 'Could not read installed files. Reinstall to repair.';
+    } finally {
+      if (action == GameAction.checking) action = null;
+      if (!_disposed && action == null) _choose();
+    }
   }
 
   Future<void> refresh({bool force = true}) async {
-    if (checking || action != null) return;
+    if (_disposed || action != null) return;
+    if (checking) return refreshLocal();
     checking = true;
-    action = GameAction.checking;
     problem = notice = null;
-    _changed();
+    if (isPrivate) _releases = [];
     try {
-      await _readInstalled();
-      if (isPrivate) _releases = [];
-      action = null;
-      _choose();
+      await refreshLocal();
+      if (_disposed) return;
       if (needsAccess) return;
       final source = library.releaseSource(_source);
       if (isPrivate) await library.ensureAuth();
@@ -152,28 +180,19 @@ class LinuxGame extends ChangeNotifier {
       if (action != null) return;
       _choose();
     } catch (e) {
-      if (action == GameAction.checking) {
-        installed = null;
-        problem = 'Could not verify installed files. Reinstall to repair.';
-      } else {
-        notice = switch (e) {
-          GitHubException(statusCode: 429) || GitHubException(statusCode: 403)
-              when library.releaseSource(_source).rateLimited ||
-                  e.statusCode == 429 =>
-            'GitHub is limiting update checks. Try again later. Installed games work offline.',
-          GitHubAuthException() || GitHubException(statusCode: 401)
-              when isPrivate =>
-            'GitHub access expired. Reconnect in GitHub access.',
-          _ when isPrivate =>
-            'Update check failed. Check your network and GitHub access.',
-          _ => 'Could not check for updates. Try again when online.',
-        };
-      }
+      notice = switch (e) {
+        GitHubException(statusCode: 429) || GitHubException(statusCode: 403)
+            when library.releaseSource(_source).rateLimited ||
+                e.statusCode == 429 =>
+          'GitHub is limiting update checks. Try again later. Installed games work offline.',
+        GitHubAuthException() || GitHubException(statusCode: 401)
+            when isPrivate =>
+          'GitHub access expired. Reconnect in GitHub access.',
+        _ when isPrivate =>
+          'Update check failed. Check your network and GitHub access.',
+        _ => 'Could not check for updates. Try again when online.',
+      };
     } finally {
-      if (action == GameAction.checking) {
-        action = null;
-        _choose();
-      }
       checking = false;
       _changed();
     }
@@ -320,6 +339,7 @@ class LinuxGame extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _busyRetry?.cancel();
     cancel();
     super.dispose();
   }

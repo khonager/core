@@ -41,13 +41,14 @@ class _Installed extends LinuxStore {
   final Completer<int>? exited;
 
   @override
-  Future<Map<String, dynamic>?> installed(String id) async => {
+  Future<Map<String, dynamic>?> localEntry(String id) async => {
     'version': '1.0.0',
     'dev': false,
     'digest': 'sha256:${'0' * 64}',
   };
+  bool busy = false;
   @override
-  Future<bool> running(String id) async => false;
+  Future<bool> running(String id) async => busy;
   int plays = 0;
   @override
   Future<int> launch(String id, String executable) async {
@@ -316,6 +317,76 @@ void main() {
       expect(restarted.installed, isNull);
       restarted.dispose();
       offline = false;
+    },
+  );
+
+  testWidgets('Play survives a held release check and a late Steam unlock', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final response = Completer<http.Response>();
+    final exited = Completer<int>();
+    final store = _Installed(exited: exited)..busy = true;
+    SharedPreferences.setMockInitialValues({});
+    final github = GitHub(client: MockClient((_) => response.future))
+      ..token = 'fixture';
+    final lib = Library(
+      preferences: await SharedPreferences.getInstance(),
+      github: github,
+      device: Device(),
+    );
+    addTearDown(lib.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GameLibrary(
+          library: lib,
+          projects: const [project],
+          store: store,
+          updater: _Update(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Play'), findsNothing);
+    store.busy = false;
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(find.text('Play'), findsOneWidget);
+    await tester.tap(find.text('Play'));
+    await tester.pump();
+    expect(store.plays, 1);
+    expect(response.isCompleted, isFalse);
+    exited.complete(0);
+    await tester.pumpAndSettle();
+    expect(find.text('Play'), findsOneWidget);
+    response.complete(http.Response('rate limited', 429));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(store.plays, 2);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  test(
+    'Offline and stale metadata never replace the local Play target',
+    () async {
+      offline = true;
+      addTearDown(() => offline = false);
+      final lib = await library();
+      addTearDown(lib.dispose);
+      final store = _Installed();
+      final game = LinuxGame(lib, project, store: store);
+      addTearDown(game.dispose);
+      game.installed = {'version': '9.0.0', 'dev': true, 'digest': 'stale'};
+      await game.refresh();
+      expect(game.installed?['version'], '1.0.0');
+      expect(game.locked, isFalse);
+      await game.play();
+      expect(store.plays, 1);
+      expect(game.locked, isFalse);
     },
   );
 

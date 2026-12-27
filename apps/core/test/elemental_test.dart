@@ -15,7 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class _Installed extends LinuxStore {
   @override
-  Future<Map<String, dynamic>> installed(String id) async => {
+  Future<Map<String, dynamic>> localEntry(String id) async => {
     'version': '0.3.0',
     'dev': true,
     'digest': 'sha256:${'a' * 64}',

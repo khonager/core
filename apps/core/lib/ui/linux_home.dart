@@ -165,7 +165,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
       gamepad.dispose();
     } else if (!playing) {
       gamepad.start();
-      if (game.external) game.refresh();
+      unawaited(game.refreshLocal());
       if (FocusManager.instance.primaryFocus is FocusScopeNode) focusAction();
     }
   }

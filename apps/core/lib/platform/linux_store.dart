@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:ffi' show Abi;
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
@@ -178,6 +179,19 @@ class LinuxStore {
   static Future<bool> _matches(File file, String hash) async =>
       'sha256:${await sha256.bind(file.openRead()).single}' == hash;
 
+  // Fast local inventory for the Play button only. Never use this as
+  // proof of installed bytes for a launch, transfer or patch.
+  Future<Map<String, dynamic>?> localEntry(String id) async {
+    final active = _active(_root(id));
+    if (active == null) return null;
+    final data = await _receipt(active);
+    for (final path in (data['files'] as Map).keys) {
+      _file(active, 'files/$path');
+    }
+    await _validateBinary(_file(active, 'files/${data['executable']}'));
+    return data;
+  }
+
   Future<Map<String, dynamic>?> installed(String id) async {
     final active = _active(_root(id));
     if (active == null) return null;
@@ -244,7 +258,9 @@ class LinuxStore {
     final root = _root(id);
     final active = _active(root);
     if (active == null ||
-        (await _verified(active))['executable'] != executable) {
+        (await Isolate.run(() => _verified(active)))['executable'] !=
+            executable ||
+        _active(root)?.path != active.path) {
       throw StateError('Game is missing or the catalog entry changed.');
     }
     await _validateBinary(_file(active, 'files/$executable'));

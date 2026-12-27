@@ -22,7 +22,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class _EmptyStore extends LinuxStore {
   @override
-  Future<Map<String, dynamic>?> installed(String id) async => null;
+  Future<Map<String, dynamic>?> localEntry(String id) async => null;
   @override
   Future<bool> running(String id) async => false;
 }

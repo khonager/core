@@ -26,7 +26,7 @@ import 'github_test.dart' show release, run;
 
 class _PreviousPreview extends LinuxStore {
   @override
-  Future<Map<String, dynamic>?> installed(String id) async =>
+  Future<Map<String, dynamic>?> localEntry(String id) async =>
       id == 'shadow-strike-arena'
       ? {
           'version': '0.4.1',
