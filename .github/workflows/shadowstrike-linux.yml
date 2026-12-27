@@ -1,15 +1,15 @@
 name: ShadowStrikeArena desktop preview
 on:
   push:
-    branches: [distribution/shadow-strike-arena-0.5.1]
+    branches: [distribution/shadow-strike-arena-0.5.2]
 permissions:
   contents: read
 concurrency:
-  group: shadow-strike-arena-0.5.1
+  group: shadow-strike-arena-0.5.2
   cancel-in-progress: false
 jobs:
   verify:
-    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/distribution/shadow-strike-arena-0.5.1' && !github.event.deleted
+    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/distribution/shadow-strike-arena-0.5.2' && !github.event.deleted
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -20,16 +20,47 @@ jobs:
         run: |
           set -euo pipefail
           mkdir out
-          cat build/0/*.bin > out/ShadowStrikeArena-0.5.1-Linux-x86_64.tar.gz
-          echo "e23965a94fa704d6a25ed447a4d35bcb6fff7183111ad0c4e8d1151d6f78ed77  out/ShadowStrikeArena-0.5.1-Linux-x86_64.tar.gz" | sha256sum -c -
-          cat build/1/*.bin > out/ShadowStrikeArena-0.5.1-Windows-x86_64.zip
-          echo "0bb7b03fed2c16a5378e7d8e493d207d121a553558a94fffed320825d41495ee  out/ShadowStrikeArena-0.5.1-Windows-x86_64.zip" | sha256sum -c -
+          cat build/0/*.bin > out/ShadowStrikeArena-0.5.2-Linux-x86_64.tar.gz
+          echo "73f91227fa9942642be787e3ec32137ce5874bc4d563d88e5d202d56aaa5f416  out/ShadowStrikeArena-0.5.2-Linux-x86_64.tar.gz" | sha256sum -c -
+          cat build/1/*.bin > out/ShadowStrikeArena-0.5.2-Windows-x86_64.zip
+          echo "11ce2db87ac3b0500af877117cbf65ab7119f4899c5a84655e16fbb5aeb45869  out/ShadowStrikeArena-0.5.2-Windows-x86_64.zip" | sha256sum -c -
+          cat build/2/*.bin > out/shadow-strike-arena-10.coredelta
+          echo "e0b2a16b7e98bcdbd2f98603b1fdc6bc5cb56e35089c3292dc3711a1974c2350  out/shadow-strike-arena-10.coredelta" | sha256sum -c -
+          cat build/3/*.bin > out/shadow-strike-arena-11.coredelta
+          echo "bdecf929b74974d2153e021eec7db8c0af4af85eb87194c487f4c30a6ab5c198  out/shadow-strike-arena-11.coredelta" | sha256sum -c -
+          cat build/4/*.bin > out/shadow-strike-arena-13.coredelta
+          echo "e0b2a16b7e98bcdbd2f98603b1fdc6bc5cb56e35089c3292dc3711a1974c2350  out/shadow-strike-arena-13.coredelta" | sha256sum -c -
+          cat build/5/*.bin > out/shadow-strike-arena.delta.json
+          echo "cfdd9a088c8e4bd30ce7e4cd68292ba1943992ba763265241d472a04ea2b22ad  out/shadow-strike-arena.delta.json" | sha256sum -c -
           unzip -tq out/*.zip
           tar xzf out/*.tar.gz
           cd ShadowStrikeArena-Linux
           timeout 60 ./ShadowStrikeArena.x86_64 --headless --fixed-fps 60 -- --verify
+  verify-windows:
+    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/distribution/shadow-strike-arena-0.5.2' && !github.event.deleted
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify Windows package
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat build/1/*.bin > game.zip
+          echo "11ce2db87ac3b0500af877117cbf65ab7119f4899c5a84655e16fbb5aeb45869  game.zip" | sha256sum -c -
+      - name: Extract and run the native Windows executable
+        shell: pwsh
+        run: |
+          Expand-Archive -Path game.zip -DestinationPath install
+          Set-Location install/ShadowStrikeArena-Windows
+          $game = Start-Process -FilePath .\ShadowStrikeArena.exe -ArgumentList @('--headless','--fixed-fps','60','--log-file',"$PWD\game.log",'--','--verify') -PassThru -Wait
+          if ($game.ExitCode -ne 0) { throw "Windows game exited with $($game.ExitCode)" }
+          Get-Content game.log
+          if (-not (Select-String -Path game.log -SimpleMatch 'SSA_VERIFY PASS tick=300')) { throw "Windows boot verification missing" }
   publish:
-    needs: verify
+    needs: [verify, verify-windows]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -44,12 +75,20 @@ jobs:
         run: |
           set -euo pipefail
           mkdir out
-          cat build/0/*.bin > out/ShadowStrikeArena-0.5.1-Linux-x86_64.tar.gz
-          echo "e23965a94fa704d6a25ed447a4d35bcb6fff7183111ad0c4e8d1151d6f78ed77  out/ShadowStrikeArena-0.5.1-Linux-x86_64.tar.gz" | sha256sum -c -
-          cat build/1/*.bin > out/ShadowStrikeArena-0.5.1-Windows-x86_64.zip
-          echo "0bb7b03fed2c16a5378e7d8e493d207d121a553558a94fffed320825d41495ee  out/ShadowStrikeArena-0.5.1-Windows-x86_64.zip" | sha256sum -c -
+          cat build/0/*.bin > out/ShadowStrikeArena-0.5.2-Linux-x86_64.tar.gz
+          echo "73f91227fa9942642be787e3ec32137ce5874bc4d563d88e5d202d56aaa5f416  out/ShadowStrikeArena-0.5.2-Linux-x86_64.tar.gz" | sha256sum -c -
+          cat build/1/*.bin > out/ShadowStrikeArena-0.5.2-Windows-x86_64.zip
+          echo "11ce2db87ac3b0500af877117cbf65ab7119f4899c5a84655e16fbb5aeb45869  out/ShadowStrikeArena-0.5.2-Windows-x86_64.zip" | sha256sum -c -
+          cat build/2/*.bin > out/shadow-strike-arena-10.coredelta
+          echo "e0b2a16b7e98bcdbd2f98603b1fdc6bc5cb56e35089c3292dc3711a1974c2350  out/shadow-strike-arena-10.coredelta" | sha256sum -c -
+          cat build/3/*.bin > out/shadow-strike-arena-11.coredelta
+          echo "bdecf929b74974d2153e021eec7db8c0af4af85eb87194c487f4c30a6ab5c198  out/shadow-strike-arena-11.coredelta" | sha256sum -c -
+          cat build/4/*.bin > out/shadow-strike-arena-13.coredelta
+          echo "e0b2a16b7e98bcdbd2f98603b1fdc6bc5cb56e35089c3292dc3711a1974c2350  out/shadow-strike-arena-13.coredelta" | sha256sum -c -
+          cat build/5/*.bin > out/shadow-strike-arena.delta.json
+          echo "cfdd9a088c8e4bd30ce7e4cd68292ba1943992ba763265241d472a04ea2b22ad  out/shadow-strike-arena.delta.json" | sha256sum -c -
           repo="repos/$GITHUB_REPOSITORY"
-          tag=shadow-strike-arena-0.5.1
+          tag=shadow-strike-arena-0.5.2
           test "$(gh api "$repo/git/ref/heads/distribution/$tag" --jq '.object.sha')" = "$GITHUB_SHA"
           gh api --silent -X POST "$repo/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
-          gh release create "$tag" out/* --verify-tag --target "$GITHUB_SHA" --prerelease --latest=false --title 'ShadowStrikeArena 0.5.1' --notes 'Development preview for Linux and Windows x86-64. Training adds five weapon spacing drills, Aegis return and catch feedback, and a combo input window. LAN protocol 5 works with 0.5.0. Full downloads only. Linux tested headlessly. Windows archive checked but not run on Windows.'
+          gh release create "$tag" out/* --verify-tag --target "$GITHUB_SHA" --prerelease --latest=false --title 'ShadowStrikeArena 0.5.2' --notes 'Development preview. Highlight Face in Loadout to compare eight expressions, see match scale and select a portrait. Existing face IDs, combat and LAN protocol 5 are preserved. Both desktop executables verified headlessly. Linux delta from 0.5.1 included.'
