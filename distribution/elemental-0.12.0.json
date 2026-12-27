@@ -1,0 +1,10 @@
+{
+  "name": "Element of Survival",
+  "version": "0.12.0",
+  "channel": "Development",
+  "platform": "Linux x86_64",
+  "asset": "Elemental-Crossing-v0.12-Linux.tar.gz",
+  "size": 301793227,
+  "digest": "sha256:0e46d00cb0a2f044bec7b9d1ae77662c9dd8e1974308670bf7eb263f08118c25",
+  "verification": "Headless tests check Deck LOD restore, second viewport disabled in solo, all 13 rock mesh collider types, settings pause/resume, sustained wind travel (33 m in 2 s), and crossing/survival regressions. Real v0.11 Steam Deck FPS baseline: PC 8–10 / Balanced 20–23 / Performance 35–40. New graphical performance unmeasured."
+}
