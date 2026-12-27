@@ -1,0 +1,17 @@
+{
+  "name": "Element of Survival",
+  "version": "0.17.0",
+  "channel": "Development",
+  "platform": "Linux x86_64",
+  "asset": "Elemental-Crossing-v0.17-Linux.tar.gz",
+  "size": 323694352,
+  "digest": "sha256:165a8651fd589bf05522fee76cfd9e24d972346d75dfa16e20b1532f81574a1c",
+  "windows": {
+    "platform": "Windows x86_64",
+    "asset": "Elemental-Crossing-v0.17-Windows.zip",
+    "size": 294044620,
+    "digest": "sha256:c44984fd3c33dc9542543d8c45865b66c1492c8d7f815e77308d9d56d140917a",
+    "verification": "Official verified Windows runner, identical Linux-tested resource pack; Windows execution unverified."
+  },
+  "verification": "60 packaged Linux checks/processes; deterministic cold route passed after a normal-time test assertion failed; fitness teardown warning cleared on rerun. Actual tracked camera yaw, fixed HUD and owner settings, cold warning and heat recovery, fit checks, wheel repair/crops/save and LAN replication. Source and binary hashes recorded. Real 0.17 Deck graphics, human motion comfort and Windows execution unverified. LAN protocol v2 requires same version."
+}
