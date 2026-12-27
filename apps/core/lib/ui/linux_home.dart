@@ -596,9 +596,8 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     );
     if (!mounted) return;
     if (project != null) {
-      setState(
-        () => index = games.indexWhere((g) => g.project.id == project.id),
-      );
+      final next = games.indexWhere((g) => g.project.id == project.id);
+      if (next >= 0) setState(() => index = next);
     }
     for (final item in games) {
       item.select(widget.library.prefersDevelopment(item.project));

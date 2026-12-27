@@ -1,0 +1,129 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:core_app/data/github.dart';
+import 'package:core_app/data/library.dart';
+import 'package:core_app/data/windows_games.dart';
+import 'package:core_app/domain/project.dart';
+import 'package:core_app/platform/catalog_link.dart' show Item;
+import 'package:core_app/platform/device.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _Windows extends Device {
+  @override
+  bool get windows => true;
+  @override
+  bool get windowsX64 => x64;
+  bool x64 = true;
+  @override
+  bool get linux => false;
+  @override
+  bool get android => false;
+}
+
+// Exercise the normal (no test profile) gate without touching a host folder.
+class _BeforeDisk extends WindowsGames {
+  _BeforeDisk(super.library);
+
+  @override
+  Future<String?> installed(Item item) {
+    throw UnsupportedError('Unexpected local file inspection');
+  }
+}
+
+void main() {
+  late Directory profile;
+  late Library library;
+  late WindowsGames games;
+  late List<http.Request> requests;
+  Project app(String id) => library.projects.singleWhere((p) => p.id == id);
+
+  setUp(() async {
+    profile = await Directory.systemTemp.createTemp('core-local-win-');
+    addTearDown(() => profile.delete(recursive: true));
+    requests = [];
+    final client = MockClient((request) async {
+      requests.add(request);
+      return http.Response.bytes([80, 75, 3, 4], 200);
+    });
+    SharedPreferences.setMockInitialValues({});
+    library = Library(
+      preferences: await SharedPreferences.getInstance(),
+      github: GitHub(client: client)..token = 'synthetic-test-only',
+      device: _Windows(),
+    );
+    addTearDown(library.dispose);
+    library.projects =
+        (jsonDecode(File('assets/catalog.json').readAsStringSync()) as List)
+            .cast<Map<String, dynamic>>()
+            .map(Project.fromJson)
+            .map((p) => p.windowsReleaseProject)
+            .toList();
+    games = WindowsGames(library, profile: profile);
+    addTearDown(games.dispose);
+  });
+
+  test('local pins stay on their own channels without extending LAN', () {
+    Set<String> offers(bool dev) => {
+      for (final p in library.projects)
+        if (WindowsGames.offer(p, dev) != null) p.id,
+    };
+    expect(offers(false), {'odd-shift'});
+    expect(offers(true), {'shadow-strike-arena', 'elemental', 'tipstroke'});
+    expect(windowsTitles.keys.toSet(), {Item.odd, Item.shadow});
+    final odd = app('odd-shift');
+    odd.gameDelivery!['windowsX64']['digest'] = 'sha256:${'0' * 64}';
+    expect(WindowsGames.offer(odd, false), isNull);
+  });
+
+  test('unsupported Windows ABI stops before files or network', () async {
+    (library.device as _Windows).x64 = false;
+    final game = app('odd-shift');
+    final native = _BeforeDisk(library);
+    addTearDown(native.dispose);
+    await expectLater(native.installLocal(game), throwsStateError);
+    await expectLater(games.launchLocal(game, '1.6.0'), throwsStateError);
+    expect(requests, isEmpty);
+    expect(profile.listSync(), isEmpty);
+  });
+
+  test('truncated public ZIP leaves saved data intact', () async {
+    final save = await File('${profile.path}/save.txt').writeAsString('test');
+    for (final p in library.projects) {
+      final item = WindowsGames.localItem(p);
+      if (item == null) continue;
+      final dev = item != Item.odd;
+      await library.rememberChannel(p, dev);
+      final offer = WindowsGames.offer(p, dev)!;
+      await games.installLocal(p);
+      expect(requests.last.url, offer.publicDownload);
+      expect(games.status, contains('Previous files kept'));
+      expect(games.busy, isFalse);
+      expect(await games.installed(item), isNull);
+    }
+    expect(requests, hasLength(4));
+    expect(requests.any((r) => r.headers['authorization'] != null), isFalse);
+    expect(await save.readAsString(), 'test');
+  });
+
+  test('unexpected files block updates before any download', () async {
+    final root = '${profile.path}/CoreManagedGames';
+    for (final (id, dir) in [
+      ('odd-shift', 'OddShift-1.5.0/OddShift-Windows'),
+      ('tipstroke', 'TipStroke-0.1.2-preview.1'),
+    ]) {
+      final p = app(id);
+      await library.rememberChannel(p, id == 'tipstroke');
+      final file = File('$root/$dir/unexpected.dll');
+      await file.create(recursive: true);
+      final item = WindowsGames.localItem(p)!;
+      await expectLater(games.installed(item), throwsStateError);
+      await expectLater(games.installLocal(p), throwsStateError);
+      expect(await file.exists(), isTrue);
+    }
+    expect(requests, isEmpty);
+  });
+}
