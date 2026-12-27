@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 
 part 'linux_zip.dart';
+part 'linux_delta.dart';
 
 const _mib = 1024 * 1024;
 final _component = RegExp(r'^[A-Za-z0-9_][A-Za-z0-9_.+ -]{0,127}$');

@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 
 import '../domain/project.dart';
 import '../platform/linux_store.dart';
+import '../platform/linux_archive.dart';
+import 'eos_update.dart';
 import 'github.dart';
 import 'github_auth.dart';
 import 'library.dart';
@@ -47,6 +49,7 @@ class LinuxGame extends ChangeNotifier {
   GameAction? action;
   bool checking = false, external = false;
   int bytes = 0;
+  bool tryingDelta = false;
   String? problem, notice;
 
   bool get locked => action != null || external;
@@ -193,34 +196,66 @@ class LinuxGame extends ChangeNotifier {
     _changed();
     try {
       if (isPrivate && build.local == null) await library.ensureAuth();
+      final before = installed;
+      final expected = project.developmentFeed && before?['dev'] == true
+          ? (
+              version: before!['version'] as String,
+              digest: before['digest'] as String,
+            )
+          : null;
+      Future<void> commit(File file, {EosDelta? delta}) async {
+        if (transfer.cancelled) return;
+        action = GameAction.installing;
+        _changed();
+        await store.install(
+          id: project.id,
+          name: project.name,
+          executable: project.linuxPath(
+            project.linuxX64!['executable'],
+            build.version,
+          ),
+          requiredFiles: (project.linuxX64!['files'] as List)
+              .cast<String>()
+              .map((path) => project.linuxPath(path, build.version))
+              .toList(),
+          archive: file,
+          delta: delta,
+          expectedDevelopment: expected,
+          digest: build.digest,
+          size: build.size,
+          version: build.version,
+          dev: build.dev,
+          sha: build.sha,
+          cancelled: () => transfer.cancelled,
+        );
+      }
+
+      if (expected != null) {
+        tryingDelta = true;
+        _changed();
+        try {
+          final update = await eosUpdate(_source, build, before, transfer);
+          if (update != null) {
+            await commit(update.patch, delta: update.delta);
+            return;
+          }
+        } catch (_) {
+          if (transfer.cancelled) return;
+          action = GameAction.downloading;
+        } finally {
+          tryingDelta = false;
+          _changed();
+        }
+      }
+      if (transfer.cancelled) return;
       final file = await transfer.fetch(_source, build, (value) {
         if (value - bytes >= 131072 || value == build.size) {
           bytes = value;
           _changed();
         }
       });
+      await commit(file);
       if (transfer.cancelled) return;
-      action = GameAction.installing;
-      _changed();
-      await store.install(
-        id: project.id,
-        name: project.name,
-        executable: project.linuxPath(
-          project.linuxX64!['executable'],
-          build.version,
-        ),
-        requiredFiles: (project.linuxX64!['files'] as List)
-            .cast<String>()
-            .map((path) => project.linuxPath(path, build.version))
-            .toList(),
-        archive: file,
-        digest: build.digest,
-        size: build.size,
-        version: build.version,
-        dev: build.dev,
-        sha: build.sha,
-        cancelled: () => transfer.cancelled,
-      );
       if (build.local == null) {
         try {
           await file.delete();

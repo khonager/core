@@ -492,7 +492,8 @@ int? compareAvailableVersion(String installed, String available) {
 }
 
 class Release {
-  Release(this.json, {this.previewVersion});
+  Release(this.json, {this.previewVersion, this.deltaDigest});
+  final String? deltaDigest;
   final String? previewVersion;
   final Map<String, dynamic> json;
   String get tag => json['tag_name'] as String;

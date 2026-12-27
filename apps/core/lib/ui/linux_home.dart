@@ -715,8 +715,12 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     final canCancel =
         busy == GameAction.downloading || busy == GameAction.installing;
     final state = switch (busy) {
+      GameAction.downloading when g.tryingDelta =>
+        'Checking for a smaller update…',
       GameAction.downloading =>
         'Downloading ${(g.bytes / 1000000).toStringAsFixed(1)} / ${(build!.size / 1000000).toStringAsFixed(1)} MB',
+      GameAction.installing when g.tryingDelta =>
+        'Applying and verifying the smaller update…',
       GameAction.installing => 'Verifying and installing…',
       GameAction.removing => 'Removing game files…',
       GameAction.checking => 'Checking installed files…',
@@ -728,7 +732,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
             ? 'Switch to'
             : installed == null
             ? 'Available'
-            : 'Update to'} ${LinuxGame.label(build!.version)}  ·  ${(build.size / 1000000).toStringAsFixed(1)} MB${build.local != null ? '  ·  Included offline' : ''}',
+            : 'Update to'} ${LinuxGame.label(build!.version)}  ·  ${(build.size / 1000000).toStringAsFixed(1)} MB${g.project.developmentFeed && installed != null ? ' full download' : ''}${build.local != null ? '  ·  Included offline' : ''}',
       null when installed != null && !g.differentChannel =>
         'Ready to play offline',
       _ when g.checking => 'Checking releases…',
@@ -754,7 +758,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
         const SizedBox(height: 16),
         if (canCancel) ...[
           LinearProgressIndicator(
-            value: busy == GameAction.downloading
+            value: busy == GameAction.downloading && !g.tryingDelta
                 ? g.bytes / build!.size
                 : null,
             color: CoreColors.blue,

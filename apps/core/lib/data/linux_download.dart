@@ -14,6 +14,7 @@ class LinuxBuild {
     required this.dev,
     required this.digest,
     required this.size,
+    this.preview,
     this.assetId,
     this.publicDownload,
     this.sha,
@@ -23,6 +24,7 @@ class LinuxBuild {
   final String version, digest;
   final bool dev;
   final int size;
+  final Release? preview;
   final int? assetId;
   final Uri? publicDownload;
   final String? sha;
@@ -282,6 +284,7 @@ class LinuxBuild {
         dev: dev,
         digest: digest,
         size: size,
+        preview: feed == null ? null : release,
         assetId: id,
         publicDownload: feed == null
             ? null

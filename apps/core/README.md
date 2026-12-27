@@ -142,6 +142,20 @@ Upload one matching `Elemental-Crossing-vX.Y.Z-Linux.tar.gz`, omitting a zero
 patch in the filename and folder, e.g. `Elemental-Crossing-v0.5-Linux.tar.gz`.
 Preserve the executable, pack and credit filenames. No EOS build is offered on Stable.
 
+Linux and Steam Deck automatically try a smaller update on compatible EOS
+installations. Core verifies the installed game, copies unchanged files, and
+reconstructs the pack in a fresh directory before switching the launcher.
+Keep enough space for both installations. If the patch cannot be verified,
+Core downloads the full build. Cancelling stops both paths.
+
+For future updates, include `deltaDigest` (the `sha256:…` digest of the
+`.delta.json` asset) in the tagged Linux distribution manifest. Publish that
+JSON, the matching `.coredelta` patch and the `-LAB.md` file alongside the
+required full archive. Use the 0.23 release's core-delta-1 layout. The original
+0.22 → 0.23 transition is pinned in Core by both archive hashes and the
+manifest hash. The release tag uniquely identifies the Development version.
+Only the managed Linux files are reconstructed. Core never runs launch.sh.
+
 Other games distributed from Core use a versioned `distribution/<project-id>-<version>`
 branch and matching `<project-id>-<version>` tag. Pin the release commit,
 asset IDs, names, sizes and SHA-256 digests in the catalog before enabling a

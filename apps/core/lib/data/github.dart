@@ -328,7 +328,12 @@ class GitHub {
     }
     // Leave the cached API row intact. LinuxBuild validates the asset URLs,
     // identity, channel, limits and digest as for an immutable release.
-    return Release({...row, 'target_commitish': sha});
+    return Release(
+      {...row, 'target_commitish': sha},
+      deltaDigest: manifest['deltaDigest'] is String
+          ? manifest['deltaDigest']
+          : null,
+    );
   }
 
   Future<List<Release>> releases(Project p, {bool revalidate = false}) async {

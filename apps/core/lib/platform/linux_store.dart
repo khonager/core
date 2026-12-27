@@ -263,6 +263,7 @@ class LinuxStore {
     required String executable,
     required List<String> requiredFiles,
     required File archive,
+    EosDelta? delta,
     required String digest,
     required int size,
     required String version,
@@ -285,8 +286,22 @@ class LinuxStore {
       if (requireEmpty && previous != null) {
         throw StateError('Already installed');
       }
+      Map<String, dynamic>? deltaReceipt;
+      if (delta != null) {
+        if (id != 'elemental' ||
+            !dev ||
+            previous == null ||
+            expectedDevelopment == null ||
+            delta.targetVersion != version ||
+            delta.baseVersion != expectedDevelopment.version) {
+          throw StateError('Invalid EOS installation');
+        }
+        deltaReceipt = await _receipt(previous);
+      }
       if (expectedDevelopment != null) {
-        final before = previous == null ? null : await _verified(previous);
+        final before = previous == null
+            ? null
+            : deltaReceipt ?? await _verified(previous);
         if (before == null ||
             before['dev'] != true ||
             before['version'] != expectedDevelopment.version ||
@@ -303,14 +318,26 @@ class LinuxStore {
       var created = false;
       File? renamedShortcut;
       try {
-        final files = await extractGame(
-          archive: archive,
-          target: Directory('${stage.path}/files'),
-          files: paths,
-          size: size,
-          digest: digest,
-          cancelled: cancelled,
-        );
+        final files = delta != null
+            ? await delta.stage(
+                patch: archive,
+                target: Directory('${stage.path}/files'),
+                source: (path) => _file(previous!, 'files/$path'),
+                receipt: deltaReceipt!,
+                executable: executable,
+                cancelled: cancelled,
+              )
+            : await extractGame(
+                archive: archive,
+                target: Directory('${stage.path}/files'),
+                files: paths,
+                size: size,
+                digest: digest,
+                cancelled: cancelled,
+              );
+        if (!files.keys.toSet().containsAll(paths)) {
+          throw const FormatException('Incomplete game');
+        }
         final binary = _file(stage, 'files/$executable');
         await _validateBinary(binary);
         for (final path in requiredFiles.where((p) => p.endsWith('.pck'))) {
