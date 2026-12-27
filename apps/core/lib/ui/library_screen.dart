@@ -217,7 +217,7 @@ class _LibraryScreenState extends State<LibraryScreen>
                             onOpen: appLauncher(context, widget.library, p),
                             onTap: () {
                               if (widget.onGames != null &&
-                                  p.linuxX64 != null) {
+                                  p.linuxX64?['schema'] == 1) {
                                 widget.onGames!(p);
                               } else if (wide) {
                                 setState(() => selected = p);

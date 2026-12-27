@@ -109,9 +109,8 @@ class Device {
     String? releaseTag,
     Map<String, dynamic>? asset,
   }) async {
-    if (!android) {
-      await open(url);
-      return;
+    if (!android || !name.toLowerCase().endsWith('.apk')) {
+      throw StateError('APK downloads require Android.');
     }
     await channel.invokeMethod('download', {
       'id': id,
@@ -128,8 +127,11 @@ class Device {
   Future<void> renewDownload(String id, String job, String url) =>
       channel.invokeMethod('renewDownload', {'id': id, 'job': job, 'url': url});
 
-  Future<void> install(String id) =>
-      channel.invokeMethod('install', {'id': id});
+  Future<void> install(String id) async {
+    if (!android) throw StateError('APK installation requires Android.');
+    await channel.invokeMethod('install', {'id': id});
+  }
+
   Future<void> cancel(String id) => channel.invokeMethod('cancel', {'id': id});
   Future<void> uninstall(String packageId) =>
       channel.invokeMethod('uninstall', {'package': packageId});

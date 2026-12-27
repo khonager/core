@@ -605,14 +605,12 @@ class Release {
         final abi => abi,
       };
       final rank = switch (abi) {
-        final abi? when supportedAbis.isNotEmpty => supportedAbis.indexOf(abi),
+        // A missing ABI list cannot make an explicitly targeted APK universal.
+        final abi? => supportedAbis.indexOf(abi),
         null when _universalApk.hasMatch(name) => supportedAbis.length,
         // A catalog entry can declare the ABIs bundled in a single APK.
         // Never apply it to a split release or override an explicit ABI.
-        null
-            when files.length == 1 &&
-                singleApkAbis.isNotEmpty &&
-                supportedAbis.isNotEmpty =>
+        null when files.length == 1 && singleApkAbis.isNotEmpty =>
           supportedAbis.any(singleApkAbis.contains) ? supportedAbis.length : -1,
         _ when allowUnknown => supportedAbis.length + 1,
         _ => -1,

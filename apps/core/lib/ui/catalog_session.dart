@@ -53,6 +53,11 @@ class _CatalogSessionState extends State<CatalogSession>
         i,
   ];
   String channel(bool dev) => dev ? 'Development' : 'Stable';
+  String platformName(System system) => switch (system) {
+    System.android => 'Android',
+    System.windows => 'Windows',
+    System.linux => 'Linux',
+  };
   String action(Permission p, System system) =>
       system == System.android &&
           p != Permission.launch &&
@@ -332,7 +337,7 @@ class _CatalogSessionState extends State<CatalogSession>
       );
       final selected = await ask(
         n,
-        '${title(menu.first.item)} · ${channel(dev)} · ${sys.name}',
+        'On paired ${platformName(sys)} · ${title(menu.first.item)} · ${channel(dev)}',
         [
           for (final o in menu)
             ('${action(o.action, sys)} · ${o.version ?? "absent"}', o),
@@ -394,6 +399,9 @@ class _CatalogSessionState extends State<CatalogSession>
                 ),
                 const SizedBox(height: 12),
                 Text(status, style: Theme.of(context).textTheme.titleLarge),
+                Text(
+                  'This device · ${platformName(localSystem)}. Choose Receive once on the device to update.',
+                ),
                 if (windows case final transfer?)
                   ListenableBuilder(
                     listenable: transfer,

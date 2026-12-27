@@ -784,7 +784,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
               dev,
             );
       final packageId = dev ? p.devPackageId ?? p.packageId : p.packageId;
-      final installed = lib.installed[packageId];
+      final installed = showAndroid ? lib.installed[packageId] : null;
       final rows = lib.commits
           .where(
             (entry) =>

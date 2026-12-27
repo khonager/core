@@ -591,16 +591,16 @@ class Library extends ChangeNotifier {
   }
 
   List<Map<String, dynamic>> downloadApks(Release release, {Project? project}) {
-    if (!_approvedApk(project, release) || !supportsAndroidVersion(project)) {
+    if (!device.android ||
+        !_approvedApk(project, release) ||
+        !supportsAndroidVersion(project)) {
       return const [];
     }
-    return device.android
-        ? release.matchingApks(
-            _supportedAbis,
-            allowUnknown: project?.gameDelivery?['androidPreview'] == null,
-            singleApkAbis: project?.apkAbisFor(release) ?? const [],
-          )
-        : release.apks;
+    return release.matchingApks(
+      _supportedAbis,
+      allowUnknown: project?.gameDelivery?['androidPreview'] == null,
+      singleApkAbis: project?.apkAbisFor(release) ?? const [],
+    );
   }
 
   bool supportsAndroidVersion(Project? project) {
@@ -611,6 +611,7 @@ class Library extends ChangeNotifier {
   Iterable<Release> compatibleReleases(Project p, bool dev) =>
       states[p.id]!.releases.where(
         (r) =>
+            device.android &&
             r.dev == dev &&
             supportsAndroidVersion(p) &&
             _approvedApk(p, r) &&

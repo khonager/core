@@ -249,6 +249,7 @@ class WindowsGames extends ChangeNotifier {
   }
 
   Future<void> launchLocal(Project p, String version) async {
+    require(library.device.windowsX64 && !library.device.android);
     final item = localItem(p)!;
     final exe = await _verify(_release(item, version), item, version);
     require(
