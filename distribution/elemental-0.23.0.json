@@ -1,0 +1,23 @@
+{
+  "name": "Element of Survival",
+  "version": "0.23.0",
+  "channel": "Development",
+  "platform": "Linux x86_64",
+  "asset": "Elemental-Crossing-v0.23-Linux.tar.gz",
+  "size": 323856359,
+  "digest": "sha256:424c1bafa4878a56d65dee840199755806b0d419135f7017a786a5dc97584336",
+  "windows": {
+    "platform": "Windows x86_64",
+    "asset": "Elemental-Crossing-v0.23-Windows.zip",
+    "size": 294202160,
+    "digest": "sha256:a3d8687845a49424498c2b5d9443224d504efdf8ed4da7c76f970a344d7258e0",
+    "verification": "Official verified Windows runner, identical Linux-tested resource pack; Windows execution unverified."
+  },
+  "delta": {
+    "manifest": "Elemental-Crossing-v0.23.delta.json",
+    "size": 3732,
+    "digest": "sha256:5c8c2214d2b1666fa14ca643aab372b9d1111e7020bd903fdabe5cb079bb0eb2",
+    "verification": "Exact 0.22 PCK to 0.23 PCK byte-for-byte reconstruction; optional fixtures, Core integration not yet shipped. Full archives remain available."
+  },
+  "verification": "88 successful exact packaged headless Linux processes (62 local and 26 LAN/discovery). Shared wind consent with asymmetric roles, actual 17.80/17.55m travel, lift 4.81m, release and occlusion, actual LAN keyboard/role/save; optional packet state shrink to max938 bytes. No physical GPU, display FPS, actual visuals or native Windows execution verification. LAN protocol v5."
+}
