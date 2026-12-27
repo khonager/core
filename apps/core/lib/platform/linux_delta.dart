@@ -1,7 +1,7 @@
 part of 'linux_archive.dart';
 
 void _requireDelta(bool ok) {
-  if (!ok) throw const FormatException('Invalid EOS update.');
+  if (!ok) throw const FormatException('Invalid game update.');
 }
 
 /// The caller owns a fresh staging directory. No patch instruction names files.
@@ -101,10 +101,30 @@ Future<void> reconstructPack({
   }
 }
 
-class EosDelta {
+sealed class LinuxDelta {
+  String get projectId;
+  String get baseVersion;
+  String get targetVersion;
+  bool get development;
+  Future<Map<String, String>> stage({
+    required File patch,
+    required Directory target,
+    required File Function(String) source,
+    required Map receipt,
+    required String executable,
+    required bool Function() cancelled,
+  });
+}
+
+class EosDelta extends LinuxDelta {
+  @override
+  String get projectId => 'elemental';
+  @override
+  bool get development => true;
   EosDelta(this.manifest, this.readme, this.baseVersion, this.targetVersion);
   final Map manifest;
   final File readme;
+  @override
   final String baseVersion, targetVersion;
   static const kept = {
     'elemental',
@@ -115,6 +135,7 @@ class EosDelta {
     'TRAVELER-CREDITS.txt',
   };
 
+  @override
   Future<Map<String, String>> stage({
     required File patch,
     required Directory target,
@@ -194,5 +215,86 @@ class EosDelta {
     );
     result['$next/$pack'] = after['digest'];
     return result;
+  }
+}
+
+/// File membership comes from the verified installation. A patch may change
+/// data, never the executable, name a new file or redirect an existing one.
+final class FileDelta extends LinuxDelta {
+  FileDelta(
+    this.projectId,
+    this.development,
+    this.baseVersion,
+    this.targetVersion,
+    this.baseDigest,
+    this.archiveDigest,
+    this.rows,
+    this.patches,
+  );
+  @override
+  final String projectId;
+  @override
+  final bool development;
+  @override
+  final String baseVersion, targetVersion;
+  final String baseDigest, archiveDigest;
+  final List<Map> rows;
+  final Map<String, File> patches;
+
+  @override
+  Future<Map<String, String>> stage({
+    required File patch,
+    required Directory target,
+    required File Function(String) source,
+    required Map receipt,
+    required String executable,
+    required bool Function() cancelled,
+  }) async {
+    final inventory = receipt['files'] as Map;
+    _requireDelta(
+      receipt['digest'] == baseDigest &&
+          receipt['executable'] == executable &&
+          inventory.length == rows.length,
+    );
+    final hashes = <String, String>{};
+    for (final row in rows) {
+      if (cancelled()) throw StateError('Installation cancelled.');
+      final path = row['path'] as String;
+      checkGamePath(path);
+      final before = row['base'], after = row['target'];
+      _requireDelta(
+        !hashes.containsKey(path) && inventory[path] == before['digest'],
+      );
+      final old = source(path);
+      _requireDelta(await old.length() == before['size']);
+      final output = File('${target.path}/$path');
+      await output.parent.create(recursive: true);
+      final delta = patches[path];
+      if (delta == null) {
+        _requireDelta(
+          before['size'] == after['size'] &&
+              before['digest'] == after['digest'],
+        );
+        await old.copy(output.path);
+        _requireDelta(
+          'sha256:${await sha256.bind(output.openRead()).single}' ==
+              after['digest'],
+        );
+      } else {
+        _requireDelta(path != executable);
+        await reconstructPack(
+          base: old,
+          patch: delta,
+          output: output,
+          baseSize: before['size'],
+          targetSize: after['size'],
+          baseDigest: before['digest'],
+          targetDigest: after['digest'],
+          cancelled: cancelled,
+        );
+      }
+      hashes[path] = after['digest'];
+    }
+    return hashes;
   }
 }

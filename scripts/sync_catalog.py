@@ -42,6 +42,10 @@ for project in projects:
             assert isinstance(linux['files'], list)
             for path in [linux['executable'], *linux['files']]:
                 assert re.fullmatch(r'[A-Za-z0-9_-][\w.-]*/[A-Za-z0-9_-][\w.-]*', path), 'Invalid Linux path'
+        for release_key in ('distribution', 'publicRevision', 'nativeTar'):
+            release = linux.get(release_key, {})
+            if 'deltaDigest' in release:
+                assert re.fullmatch(r'sha256:[0-9a-f]{64}', release['deltaDigest'])
         if 'iconDigest' in linux:
             assert re.fullmatch(r'sha256:[0-9a-f]{64}', linux['iconDigest'])
         if 'distribution' in linux or 'publicRevision' in linux:

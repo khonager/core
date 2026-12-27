@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../domain/project.dart';
 import '../platform/linux_store.dart';
 import '../platform/linux_archive.dart';
-import 'eos_update.dart';
+import 'linux_updates.dart';
 import 'github.dart';
 import 'github_auth.dart';
 import 'library.dart';
@@ -203,7 +203,7 @@ class LinuxGame extends ChangeNotifier {
               digest: before['digest'] as String,
             )
           : null;
-      Future<void> commit(File file, {EosDelta? delta}) async {
+      Future<void> commit(File file, {LinuxDelta? delta}) async {
         if (transfer.cancelled) return;
         action = GameAction.installing;
         _changed();
@@ -220,6 +220,9 @@ class LinuxGame extends ChangeNotifier {
               .toList(),
           archive: file,
           delta: delta,
+          expectedBaseDigest: build.deltaDigest != null
+              ? (before?['digest'] as String?)
+              : null,
           expectedDevelopment: expected,
           digest: build.digest,
           size: build.size,
@@ -230,11 +233,11 @@ class LinuxGame extends ChangeNotifier {
         );
       }
 
-      if (expected != null) {
+      if (expected != null || (before != null && build.deltaDigest != null)) {
         tryingDelta = true;
         _changed();
         try {
-          final update = await eosUpdate(_source, build, before, transfer);
+          final update = await linuxUpdate(_source, build, before, transfer);
           if (update != null) {
             await commit(update.patch, delta: update.delta);
             return;

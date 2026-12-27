@@ -263,7 +263,8 @@ class LinuxStore {
     required String executable,
     required List<String> requiredFiles,
     required File archive,
-    EosDelta? delta,
+    LinuxDelta? delta,
+    String? expectedBaseDigest,
     required String digest,
     required int size,
     required String version,
@@ -286,17 +287,27 @@ class LinuxStore {
       if (requireEmpty && previous != null) {
         throw StateError('Already installed');
       }
+      // A fallback download may outlive the base that was reviewed.
+      if (expectedBaseDigest != null &&
+          (previous == null ||
+              (await _receipt(previous))['digest'] != expectedBaseDigest)) {
+        throw StateError('Installed game changed during transfer.');
+      }
       Map<String, dynamic>? deltaReceipt;
       if (delta != null) {
-        if (id != 'elemental' ||
-            !dev ||
+        if (id != delta.projectId ||
+            dev != delta.development ||
             previous == null ||
-            expectedDevelopment == null ||
-            delta.targetVersion != version ||
-            delta.baseVersion != expectedDevelopment.version) {
-          throw StateError('Invalid EOS installation');
+            delta.targetVersion != version) {
+          throw StateError('Invalid game update');
         }
         deltaReceipt = await _receipt(previous);
+        if (deltaReceipt['version'] != delta.baseVersion ||
+            deltaReceipt['dev'] != dev ||
+            (delta is EosDelta && expectedDevelopment == null) ||
+            (delta is FileDelta && delta.archiveDigest != digest)) {
+          throw StateError('Game changed since review.');
+        }
       }
       if (expectedDevelopment != null) {
         final before = previous == null

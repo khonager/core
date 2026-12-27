@@ -156,6 +156,40 @@ required full archive. Use the 0.23 release's core-delta-1 layout. The original
 manifest hash. The release tag uniquely identifies the Development version.
 Only the managed Linux files are reconstructed. Core never runs launch.sh.
 
+### Optional file deltas for Linux games
+
+A publisher can opt in a catalog-pinned Linux tarball with a fixed runner path.
+The same runner and managed file set must exist in both archives. Data files
+may change together. A changed runner, a new file set or a patch with no savings
+requires the ordinary full release. Never publish private game data in a public
+patch. A patch may contain literal bytes from the new build.
+
+Run the publisher on the two exact release archives with Python 3.11 or later.
+For example, this command reproduces the ShadowStrikeArena test locally.
+
+```sh
+python3 scripts/build_linux_delta.py shadow-strike-arena \
+  0.4.1+p2.1 0.4.1+fx.1 shadow-strike-arena-0.4.1-fx.1 \
+  p2.tar.gz fx.tar.gz new-assets
+```
+
+Use receipt versions, the target GitHub tag and a new output directory.
+Development is the default. Use `--channel stable` for a stable release.
+After a successful run, test the result before publishing. Attach the generated
+`<project>.delta.json` and `<project>-<index>.coredelta` files to the same
+release as the full archive. Put the printed `deltaDigest` in the corresponding
+`linuxX64.distribution`, `publicRevision` or `nativeTar` catalog pin, run
+`python3 scripts/sync_catalog.py`, and ship the reviewed catalog. No pin means
+the game keeps downloading full archives. The test above does not change an
+existing release.
+
+Core checks the pin, release asset identities, exact base archive digest and
+version, channel, target archive digest, size and tag, plus each file hash.
+The manifest cannot add a path to the installed inventory or replace the runner.
+Core limits updates to 64 files, 32 MiB of patches, 512 MiB per file and
+1 GiB total output. Updates use the existing installation lock and atomic
+switch. Keep the full installer available for fallback and first installs.
+
 Other games distributed from Core use a versioned `distribution/<project-id>-<version>`
 branch and matching `<project-id>-<version>` tag. Pin the release commit,
 asset IDs, names, sizes and SHA-256 digests in the catalog before enabling a

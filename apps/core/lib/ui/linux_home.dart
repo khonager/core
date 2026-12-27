@@ -732,7 +732,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
             ? 'Switch to'
             : installed == null
             ? 'Available'
-            : 'Update to'} ${LinuxGame.label(build!.version)}  ·  ${(build.size / 1000000).toStringAsFixed(1)} MB${g.project.developmentFeed && installed != null ? ' full download' : ''}${build.local != null ? '  ·  Included offline' : ''}',
+            : 'Update to'} ${LinuxGame.label(build!.version)}  ·  ${(build.size / 1000000).toStringAsFixed(1)} MB${(g.project.developmentFeed || build.deltaDigest != null) && installed != null ? ' full download' : ''}${build.local != null ? '  ·  Included offline' : ''}',
       null when installed != null && !g.differentChannel =>
         'Ready to play offline',
       _ when g.checking => 'Checking releases…',

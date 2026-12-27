@@ -15,6 +15,7 @@ class LinuxBuild {
     required this.digest,
     required this.size,
     this.preview,
+    this.deltaDigest,
     this.assetId,
     this.publicDownload,
     this.sha,
@@ -25,6 +26,7 @@ class LinuxBuild {
   final bool dev;
   final int size;
   final Release? preview;
+  final String? deltaDigest;
   final int? assetId;
   final Uri? publicDownload;
   final String? sha;
@@ -284,7 +286,8 @@ class LinuxBuild {
         dev: dev,
         digest: digest,
         size: size,
-        preview: feed == null ? null : release,
+        preview: feed != null || pin?['deltaDigest'] is String ? release : null,
+        deltaDigest: pin?['deltaDigest'] is String ? pin!['deltaDigest'] : null,
         assetId: id,
         publicDownload: feed == null
             ? null
