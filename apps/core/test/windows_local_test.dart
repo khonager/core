@@ -173,7 +173,13 @@ void main() {
       expect(games.busy, isFalse);
       expect(await games.installed(item), isNull);
     }
-    expect(requests, hasLength(7));
+    expect(requests, hasLength(8));
+    expect(
+      requests.where(
+        (r) => r.url.path.contains('/dev-windows-424-1-desktop-1/'),
+      ),
+      hasLength(1),
+    );
     expect(requests.any((r) => r.headers['authorization'] != null), isFalse);
     expect(await save.readAsString(), 'test');
   });
