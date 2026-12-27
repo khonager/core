@@ -14,6 +14,7 @@ import '../data/linux_game.dart';
 import '../domain/project.dart';
 import '../platform/linux_gamepad.dart';
 import '../platform/linux_store.dart';
+import '../platform/steam_library.dart';
 import 'details_screen.dart';
 import 'github_device_dialog.dart';
 import 'theme.dart';
@@ -102,12 +103,14 @@ class GameLibrary extends StatefulWidget {
     this.store,
     this.cache,
     this.updater,
+    this.steam,
   });
   final Library library;
   final List<Project> projects;
   final Directory? offline, cache;
   final LinuxStore? store;
   final CoreUpdater? updater;
+  final SteamLibrary? steam;
   @override
   State<GameLibrary> createState() => _GameLibraryState();
 }
@@ -160,6 +163,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
       oldHighlight = manager.highlightStrategy;
       manager.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
       unawaited(core.start());
+      unawaited(syncSteam(quiet: true));
     });
   }
 
@@ -337,6 +341,103 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     }
   }
 
+  late final steam = widget.steam ?? SteamLibrary(store: widget.store);
+  bool steamSaving = false;
+  String? get steamAccount {
+    final value = widget.library.preferences.get(SteamLibrary.preference);
+    return value is String ? value : null;
+  }
+
+  Future<void> syncSteam({bool quiet = false}) async {
+    final account = steamAccount;
+    if (account == null || steamSaving || !mounted) return;
+    setState(() => steamSaving = true);
+    try {
+      final status = await steam.sync(account, widget.projects);
+      if (!quiet || status.startsWith('Added ')) message(status);
+    } catch (_) {
+      message(SteamLibrary.failed);
+    } finally {
+      if (mounted) setState(() => steamSaving = false);
+    }
+  }
+
+  Future<void> steamSettings() async {
+    if (steamSaving) {
+      message('Checking installed Steam shortcuts…');
+      return;
+    }
+    try {
+      final accounts = steam.accounts();
+      final saved = steamAccount;
+      final picked = await showDialog<String>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Steam library'),
+          content: SizedBox(
+            width: 480,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Auto-add installed Core games to one Steam account. Updates keep the same shortcuts. Existing shortcuts stay in place.',
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'While Steam is running, additions wait. In Desktop Mode, exit Steam fully and open Core outside Steam. Start Steam again after sync.',
+                  ),
+                  const SizedBox(height: 14),
+                  if (accounts.isEmpty)
+                    const Text(
+                      'No native Steam account found. Sign in to Steam on this device first.',
+                    ),
+                  for (final id in accounts)
+                    FilledButton(
+                      onPressed: () => Navigator.pop(context, id),
+                      child: Text(
+                        id == saved
+                            ? 'Sync account $id'
+                            : 'Enable for account $id',
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            if (saved != null)
+              TextButton(
+                onPressed: () => Navigator.pop(context, ''),
+                child: const Text('Turn off auto-add'),
+              ),
+            TextButton(
+              autofocus: true,
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Close'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || picked == null) return;
+      final prefs = widget.library.preferences;
+      if (picked.isEmpty) {
+        if (!await prefs.remove(SteamLibrary.preference)) {
+          throw StateError('Could not save');
+        }
+        message('Auto-add off. Existing Steam shortcuts are unchanged.');
+      } else {
+        if (!await prefs.setString(SteamLibrary.preference, picked)) {
+          throw StateError('Could not save');
+        }
+        await syncSteam();
+      }
+    } catch (_) {
+      message(SteamLibrary.failed);
+    }
+  }
+
   Future<void> access() async {
     final lib = widget.library;
     final auth = lib.auth;
@@ -503,7 +604,9 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
       return;
     }
     if (!mounted) return;
+    final adding = item.installed == null;
     await item.install();
+    if (adding && item.installed != null) unawaited(syncSteam());
     focusAction();
   }
 
@@ -1066,6 +1169,12 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
       Text('My games', style: textTheme.titleMedium),
       const SizedBox(height: 12),
       for (var i = 0; i < games.length; i++) chooser(i),
+      const SizedBox(height: 16),
+      button(
+        steamSaving ? 'Syncing shortcuts…' : 'Steam library',
+        Icons.sports_esports_outlined,
+        steamSettings,
+      ),
     ],
   );
 

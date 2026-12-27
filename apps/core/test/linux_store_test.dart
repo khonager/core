@@ -1,4 +1,9 @@
 import 'dart:io';
+import 'dart:convert';
+import 'dart:typed_data';
+import 'package:core_app/domain/project.dart';
+import 'package:core_app/platform/steam_library.dart';
+import 'package:core_app/platform/steam_shortcuts.dart';
 
 import 'package:core_app/platform/linux_store.dart';
 import 'package:crypto/crypto.dart';
@@ -72,6 +77,117 @@ void main() {
       cancelled: cancelled ?? () => false,
     );
   }
+
+  const steamProject = Project(
+    id: id,
+    name: 'Demo Game',
+    description: '',
+    repository: 'example/demo',
+    linuxX64: {'executable': binary},
+  );
+  Future<File> shortcuts(String account) async {
+    final config = Directory(
+      '${tmp.path}/.local/share/Steam/userdata/$account/config',
+    );
+    await config.create(recursive: true);
+    return File('${config.path}/shortcuts.vdf');
+  }
+
+  test(
+    'Steam receives one verified shortcut across updates and other accounts stay untouched',
+    () async {
+      await install();
+      final primary = await shortcuts('123'), other = await shortcuts('456');
+      await other.writeAsString('untouched');
+      final existing = SteamShortcuts.append(SteamShortcuts.empty, [
+        (name: 'Separate', launcher: '/tmp/Separate/current/launch'),
+      ]).data;
+      await primary.writeAsBytes(existing);
+      final pending = SteamLibrary(
+        home: tmp.path,
+        store: store,
+        busy: () => true,
+      );
+      expect(await pending.sync('123', [steamProject]), SteamLibrary.deferred);
+      expect(primary.readAsBytesSync(), existing);
+      final service = SteamLibrary(
+        home: tmp.path,
+        store: store,
+        busy: () => false,
+      );
+      expect(service.accounts(), ['123', '456']);
+      expect(await service.sync('123', [steamProject]), startsWith('Added 1'));
+      final updated = primary.readAsBytesSync();
+      expect(
+        updated.take(existing.length - 2),
+        existing.take(existing.length - 2),
+      );
+      expect(latin1.decode(updated), contains('"$root/current/launch"'));
+      final backup = primary.parent
+          .listSync(recursive: true)
+          .whereType<File>()
+          .singleWhere((f) => f.path.endsWith('.original'));
+      expect(backup.readAsBytesSync(), existing);
+      await install(version: '2.0');
+      expect(await service.sync('123', [steamProject]), contains('already'));
+      expect(primary.readAsBytesSync(), updated);
+      expect(other.readAsStringSync(), 'untouched');
+      expect((await Process.run('$root/current/launch', [])).exitCode, 0);
+    },
+  );
+  test(
+    'Steam refuses a redirected account, changed launcher and malformed files',
+    () async {
+      await install();
+      final primary = await shortcuts('123');
+      final service = SteamLibrary(
+        home: tmp.path,
+        store: store,
+        busy: () => false,
+      );
+      expect(
+        await service.sync('../123', [steamProject]),
+        startsWith('Select'),
+      );
+      await primary.writeAsString('malformed');
+      await expectLater(
+        service.sync('123', [steamProject]),
+        throwsFormatException,
+      );
+      expect(primary.readAsStringSync(), 'malformed');
+      await primary.delete();
+      final outside = await shortcuts('234');
+      await outside.writeAsBytes(SteamShortcuts.empty);
+      await Link(primary.path).create(outside.path);
+      await expectLater(service.sync('123', [steamProject]), throwsStateError);
+      expect(outside.readAsBytesSync(), SteamShortcuts.empty);
+      await Link(primary.path).delete();
+      await File('$root/current/launch').writeAsString('unexpected');
+      await expectLater(service.sync('123', [steamProject]), throwsStateError);
+      expect(primary.existsSync(), false);
+    },
+  );
+  test(
+    'Empty Steam account gets one file, incomplete binary lists fail closed',
+    () async {
+      await install();
+      final primary = await shortcuts('123');
+      final service = SteamLibrary(
+        home: tmp.path,
+        store: store,
+        busy: () => false,
+      );
+      expect(await service.sync('123', [steamProject]), startsWith('Added 1'));
+      final data = primary.readAsBytesSync();
+      for (var i = 0; i < data.length; i++) {
+        expect(
+          () => SteamShortcuts.append(Uint8List.sublistView(data, 0, i), []),
+          throwsFormatException,
+        );
+      }
+      expect(SteamShortcuts.append(data, []).data, data);
+    },
+  );
 
   test('pilot seed never replaces an existing version', () async {
     await install(version: '2.0');

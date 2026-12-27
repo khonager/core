@@ -13,6 +13,7 @@ import 'package:core_app/data/linux_game.dart';
 import 'package:core_app/domain/project.dart';
 import 'package:core_app/platform/device.dart';
 import 'package:core_app/platform/linux_store.dart';
+import 'package:core_app/platform/steam_library.dart';
 import 'package:core_app/ui/linux_home.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
@@ -37,6 +38,17 @@ const project = Project(
     'private': true,
   },
 );
+
+class _Steam extends SteamLibrary {
+  final requests = <String>[];
+  @override
+  List<String> accounts() => ['123', '456'];
+  @override
+  Future<String> sync(String account, List<Project> projects) async {
+    requests.add(account);
+    return SteamLibrary.deferred;
+  }
+}
 
 class _Installed extends LinuxStore {
   _Installed({this.exited});
@@ -495,6 +507,51 @@ void main() {
       await game.play();
       expect(store.plays, 1);
       expect(game.locked, isFalse);
+    },
+  );
+
+  testWidgets(
+    'Steam registration waits for account choice and remembers it on restart',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final lib = await library();
+      addTearDown(lib.dispose);
+      final steam = _Steam();
+      Future<void> open() async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: GameLibrary(
+              library: lib,
+              projects: const [project],
+              store: _Installed(),
+              updater: _Update(),
+              steam: steam,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await open();
+      expect(steam.requests, isEmpty);
+      await tester.tap(find.text('Steam library'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Enable for account 456'));
+      await tester.pumpAndSettle();
+      expect(find.text(SteamLibrary.deferred), findsOneWidget);
+      expect(steam.requests, ['456']);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await open();
+      expect(steam.requests, ['456', '456']);
+      await tester.tap(find.text('Steam library'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Turn off auto-add'));
+      await tester.pumpAndSettle();
+      expect(lib.preferences.get(SteamLibrary.preference), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
     },
   );
 

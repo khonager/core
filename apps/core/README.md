@@ -239,9 +239,27 @@ Core uses `~/.local/share/khonager/core-deck` for its own bundles and
 `${XDG_DATA_HOME:-$HOME/.local/share}/khonager-core/games/<id>` for games.
 Each game has a stable `current/launch` shortcut and a per-user desktop entry.
 Staging, validation and an atomic link switch protect the previous build on
-failure. No Steam configuration files are edited. This requires x86_64 Linux,
+failure. This requires x86_64 Linux,
 GTK 3, libsecret, GNU coreutils and util-linux flock. Direct controller support
 uses the optional SDL2 runtime. Nothing is installed into SteamOS itself.
+
+#### Add installed games to Steam
+
+In Core choose **Steam library** and enable auto-add for your local Steam
+account number. Core adds all installed games, including future installs, to
+that account. A shortcut points at the same managed launcher across updates.
+
+Steam rewrites its list when it exits. In Gaming Mode the selection is saved
+and nothing is written to Steam. For new titles, switch to Desktop Mode, fully
+exit Steam and open `~/.local/share/khonager/core-deck/launch` outside Steam.
+Wait for sync to finish, then start Steam and check **Non-Steam**. You can
+batch several games this way. Ordinary updates need no extra steps.
+
+This supports native Linux Steam at `~/.local/share/Steam`. Core appends only
+missing launchers and keeps a backup beside the existing list under
+`userdata/<account>/config/.core-*/shortcuts.vdf.original`. Unsupported
+lists and redirected accounts are skipped. Turn off auto-add to stop syncing.
+If you remove a game, remove its shortcut manually in Steam if desired.
 
 #### Devices on a trusted local network
 

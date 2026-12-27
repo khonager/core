@@ -254,6 +254,21 @@ class LinuxStore {
     return '#!/bin/sh\nexec /usr/bin/flock $args\n';
   }
 
+  Future<String?> verifiedShortcut(String id, String executable) async {
+    final root = _root(id);
+    final active = _active(root);
+    if (active == null) return null;
+    final file = _file(active, 'launch');
+    if (await file.length() > 8192 ||
+        await file.readAsString() != _launcher(root, executable) ||
+        (await file.stat()).mode & 64 == 0 ||
+        (await _verified(active))['executable'] != executable ||
+        _active(root)?.path != active.path) {
+      throw StateError('Unverified game shortcut.');
+    }
+    return '${root.path}/current/launch';
+  }
+
   Future<int> launch(String id, String executable) async {
     final root = _root(id);
     final active = _active(root);
