@@ -1,6 +1,6 @@
-extends SceneTree
+extends Node
 
-func _initialize():
+func _ready():
     call_deferred("check_game")
 
 func key(code: Key, press: bool):
@@ -9,38 +9,41 @@ func key(code: Key, press: bool):
     event.physical_keycode = code
     event.pressed = press
     Input.parse_input_event(event)
-    await process_frame
-    await process_frame
+    await get_tree().process_frame
+    await get_tree().process_frame
 
 func check_game():
     if OS.get_user_data_dir().get_file() != "org.khonager.gramwitness":
-        quit(10)
+        get_tree().quit(10)
         return
-    change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
-    for i in 90: await process_frame
-    if root.gui_get_focus_owner() == null or root.gui_get_focus_owner().name != "TollButton":
-        quit(11)
+    for i in 90: await get_tree().process_frame
+    if get_tree().root.gui_get_focus_owner() == null or get_tree().root.gui_get_focus_owner().name != "TollButton":
+        get_tree().quit(11)
         return
     for i in 2:
         await key(KEY_DOWN,true)
         await key(KEY_DOWN,false)
-    if root.gui_get_focus_owner() == null or root.gui_get_focus_owner().name != "PracticeButton":
-        quit(12)
+    if get_tree().root.gui_get_focus_owner() == null or get_tree().root.gui_get_focus_owner().name != "PracticeButton":
+        get_tree().quit(12)
         return
     for i in 2:
         await key(KEY_ENTER,true)
         await key(KEY_ENTER,false)
-        for frame in 90: await process_frame
-    var player = current_scene.get_node("Player")
+        for frame in 90: await get_tree().process_frame
+    var player = get_tree().current_scene.get_node("Player")
     var start: Vector3 = player.global_position
     await key(KEY_W, true)
-    for i in 45: await process_frame
+    for i in 45: await get_tree().process_frame
     await key(KEY_W, false)
     var distance: float = start.distance_to(player.global_position)
     if distance < 2:
-        quit(13)
+        get_tree().quit(13)
         return
     print("WITNESS PASS: isolated profile, title, keyboard, practice and movement ",distance)
-    unload_current_scene()
-    for i in 10: await process_frame
-    quit()
+    # Fixed-step frames run faster than the real-time audio thread. Let
+    # that thread release playback objects before terminating the test.
+    get_tree().unload_current_scene()
+    for i in 60:
+        OS.delay_msec(10)
+        await get_tree().process_frame
+    get_tree().quit()

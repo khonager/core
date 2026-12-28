@@ -12,7 +12,7 @@ def require(condition):
         raise ValueError('Unexpected public Witness preview payload')
 
 
-def convert(archive, target):
+def convert(archive, target, *, test_only=False):
     require(archive.stat().st_size == 32392366)
     require(hashlib.sha256(archive.read_bytes()).hexdigest() ==
             '10d5517f1b709bead4434752fba4a536de4bf8d5cf0921560870d62b620b0bf8')
@@ -50,6 +50,10 @@ openxr/enabled=false
 [rendering]
 renderer/rendering_method="gl_compatibility"
 '''
+    # Only an independently signed, disposable CI copy gets the input driver.
+    if test_only:
+        files['override.cfg'] += b'[autoload]\nWitnessCheck="*res://witness_check.gd"\n'
+        files['witness_check.gd'] = Path(__file__).with_name('test.gd').read_bytes()
     with target.open('xb') as out:
         out.write(struct.pack('<4sIIIIIQQ', b'GDPC', 3, 4, 6, 3, 2, 112, 0))
         out.write(bytes(72))

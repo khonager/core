@@ -139,16 +139,31 @@ def verify(game, packed):
         run("plutil", "-lint", app / "Contents" / "Info.plist")
         run("lipo", exe, "-verify_arch", "arm64", "x86_64")
         run("codesign", "--verify", "--strict", "--all-architectures", "--deep", app)
-        marker = "Godot Engine v4.6.3.stable"
-        for args in (["--quit-after", "120"], ["--script", str(Path(__file__).with_name("test.gd").resolve())]):
-            result = subprocess.run([exe, "--headless", "--fixed-fps", "60", *args],
+        # First launch the exact final archive. Exported Godot apps need not
+        # allow an external --script, so drive the menu from a disposable
+        # copy with one additional autoload. Do not edit the archive itself.
+        def check_launch(binary, frames, marker):
+            result = subprocess.run([binary, "--headless", "--fixed-fps", "60",
+                                     "--quit-after", str(frames)],
                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                    text=True, timeout=100, cwd=folder)
+                                    text=True, timeout=155, cwd=folder)
             print(result.stdout[-3000:], flush=True)
             check(result.returncode == 0 and marker in result.stdout and
                   "ERROR:" not in result.stdout and "Failed to load" not in result.stdout,
                   "Mac smoke failed for " + game["name"])
-            marker = "WITNESS PASS:"
+
+        check_launch(exe, 120, "Godot Engine v4.6.3.stable")
+        with tempfile.TemporaryDirectory() as checkdir:
+            copy = Path(checkdir) / app.name
+            shutil.copytree(app, copy)
+            pack = copy / "Contents" / "Resources" / (game["name"] + ".pck")
+            pack.unlink()
+            convert(CACHE / game["asset"], pack, test_only=True)
+            run("codesign", "--force", "--timestamp=none", "--sign", "-", copy)
+            run("codesign", "--verify", "--strict", "--all-architectures", "--deep", copy)
+            check_launch(copy / "Contents" / "MacOS" / game["name"], 490, "WITNESS PASS:")
+        check(digest(app / "Contents" / "Resources" / (game["name"] + ".pck")) == game["packSha256"],
+              "Final pack changed")
 
 
 def main():
