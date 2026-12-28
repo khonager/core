@@ -1,55 +1,55 @@
 {
   "schema": 1,
   "channel": "development",
-  "revision": 12,
+  "revision": 13,
   "games": [
     {
       "id": "elemental",
-      "version": "0.38.1",
-      "tag": "elemental-0.38.1-dev.1",
-      "sha": "e97926aaeb64a2deebfe6ca99433c67bf68d8298",
+      "version": "0.39.0",
+      "tag": "elemental-0.39.0-dev.1",
+      "sha": "0f8b2b607f97bb7f8bc8cf98099fd43d9358455b",
       "assets": [
         {
-          "name": "Elemental-Crossing-v0.37-to-v0.38.1.coredelta",
-          "id": 956175846,
-          "size": 313939,
-          "digest": "sha256:c450dbaff2e300518348bf6cd2aef1c52860d8354efeb2ff58a755f284c16c75"
+          "name": "Elemental-Crossing-v0.38-to-v0.39.coredelta",
+          "id": 956194151,
+          "size": 8339615,
+          "digest": "sha256:a953270a87d16dd17b717cbc5073fa30d09f067017b268041d6d8e4ff88d3318"
         },
         {
-          "name": "Elemental-Crossing-v0.38-to-v0.38.1.coredelta",
-          "id": 956175847,
-          "size": 77,
-          "digest": "sha256:6a0e96f535cd04939df3869d986edc2ac8f5e10565da237f6492839edb77ee0d"
+          "name": "Elemental-Crossing-v0.38.1-to-v0.39.coredelta",
+          "id": 956194153,
+          "size": 8339615,
+          "digest": "sha256:a953270a87d16dd17b717cbc5073fa30d09f067017b268041d6d8e4ff88d3318"
         },
         {
-          "name": "Elemental-Crossing-v0.38-to-v0.38.1.delta.json",
-          "id": 956175845,
-          "size": 2854,
-          "digest": "sha256:d386a3341d5adeb236b3b0339d1f5a3db58baf96a54687ec00784cda769cdb42"
+          "name": "Elemental-Crossing-v0.38.1-to-v0.39.delta.json",
+          "id": 956194152,
+          "size": 3192,
+          "digest": "sha256:11f91935e5dbe9f71a28aa880c6f7674fedb891f336667bbb27d30bf4060ca6c"
         },
         {
-          "name": "Elemental-Crossing-v0.38.1-Asset-Credits.txt",
-          "id": 956175848,
-          "size": 3539,
-          "digest": "sha256:eb19a701604b68e883e3a255d657414ea3f01b7d584818d14241b22ef81654f7"
+          "name": "Elemental-Crossing-v0.39-Asset-Credits.txt",
+          "id": 956194154,
+          "size": 3851,
+          "digest": "sha256:30abe3839440566b923e327bd16a16374ebcd3a63de64150afc46935c67c795d"
         },
         {
-          "name": "Elemental-Crossing-v0.38.1-LAB.md",
-          "id": 956175841,
-          "size": 58067,
-          "digest": "sha256:073420c9181f7802daa8669cf14aab124204804b21d91861ed7758041e012fcc"
+          "name": "Elemental-Crossing-v0.39-LAB.md",
+          "id": 956194155,
+          "size": 59425,
+          "digest": "sha256:719b20902d11ce92ce7e5087b72f0064eab0d97a33088dabd6121d15e6107e21"
         },
         {
-          "name": "Elemental-Crossing-v0.38.1-Linux.tar.gz",
-          "id": 956175895,
-          "size": 328000949,
-          "digest": "sha256:ee61c6e50b836f74b332c8197695a41877ca172c74f01e2d7e34e4692011d2fd"
+          "name": "Elemental-Crossing-v0.39-Linux.tar.gz",
+          "id": 956194209,
+          "size": 339197227,
+          "digest": "sha256:2d99fc83c5cfd7cb0dc9f84951b31c24b12daaf0391bada5ec34edaadda1de20"
         },
         {
-          "name": "Elemental-Crossing-v0.38.1.delta.json",
-          "id": 956175898,
-          "size": 3195,
-          "digest": "sha256:c07c79bcfd979c0e3ff7d68b7758382397d3f98cf141429608876a89f8f86702"
+          "name": "Elemental-Crossing-v0.39.delta.json",
+          "id": 956194263,
+          "size": 4403,
+          "digest": "sha256:0cdfa2bc4e04ddbb55edd7623e3c04f86486bf76642eddbbf4fe6fb29d73f2e5"
         }
       ]
     },
@@ -188,6 +188,16 @@
       "digest": "sha256:904c6f0d60d94703d50e5595035f960db71cf3685dc08cf6e8464c8bb444a550",
       "size": 298332918,
       "pack": "sha256:2dbe4530872775594ee21b220cc4a67c4d46d623d77f939ed4fb8c05a54221b2"
+    },
+    {
+      "game": "elemental",
+      "version": "0.39.0",
+      "tag": "elemental-0.39.0-dev.1",
+      "name": "Elemental-Crossing-v0.39-Windows.zip",
+      "id": 956194224,
+      "size": 309528853,
+      "digest": "sha256:d849baeda5e2c464b66b4957e6fed4de7dff3a9444d8f5803b9afe1a42a67e58",
+      "pack": "sha256:f42e5c7b6c44139c8f0c8f12f810e86d8f6cc69ec377d4ddbe56cb56906d4359"
     }
   ]
 }
