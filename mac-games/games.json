@@ -1,85 +1,21 @@
 [
   {
     "name": "Elemental",
-    "version": "0.39.0",
-    "build": 1,
+    "version": "0.40.0",
+    "build": 2,
     "displayName": "Element of Survival",
-    "tag": "elemental-0.39.0-dev.1",
-    "asset": "Elemental-Crossing-v0.39-Windows.zip",
-    "size": 309528853,
-    "sha256": "d849baeda5e2c464b66b4957e6fed4de7dff3a9444d8f5803b9afe1a42a67e58",
-    "pack": "Elemental-Crossing-v0.39-Windows/elemental.pck",
-    "packSha256": "f42e5c7b6c44139c8f0c8f12f810e86d8f6cc69ec377d4ddbe56cb56906d4359",
+    "tag": "elemental-0.40.0-dev.1",
+    "asset": "Elemental-Crossing-v0.40-Windows.zip",
+    "size": 308780675,
+    "sha256": "4a169cc9548b5edfcb54d6e53200e274d751d429e55c67ef250dc983f372e5e6",
+    "pack": "Elemental-Crossing-v0.40-Windows/elemental.pck",
+    "packSha256": "6944b7c2d7aed84a1466fcff315b057e01de157b1921952e6f59e8b25f61e27e",
     "documents": [
       "LICENSE",
       "Asset Credits.txt",
       "Audio-Credits.txt",
-      "TRAVELER-CREDITS.txt"
-    ]
-  },
-  {
-    "name": "ShadowStrikeArena",
-    "version": "0.5.4",
-    "build": 1,
-    "displayName": "ShadowStrike Arena",
-    "tag": "shadow-strike-arena-0.5.4",
-    "asset": "ShadowStrikeArena-0.5.4-Windows-x86_64.zip",
-    "size": 43612838,
-    "sha256": "767615ba6d883b0d6eb2f4067411fd1bcb8eaab47d7be5b05fe738b6cca6e007",
-    "pack": "ShadowStrikeArena-Windows/ShadowStrikeArena.pck",
-    "packSha256": "47c2cd15d60927e7cc726bd025252e50d3506cb7142aced36002ab9eb4f22f0c",
-    "documents": [
-      "Barlow-OFL.txt",
-      "Inter-OFL.txt",
-      "AUDIO.md"
-    ]
-  },
-  {
-    "name": "OddShift",
-    "version": "1.6.0",
-    "build": 1,
-    "displayName": "Odd Shift",
-    "tag": "odd-shift-1.6.0",
-    "asset": "OddShift-1.6.0-Windows-x86_64.zip",
-    "size": 44812818,
-    "sha256": "ecd2be25fa20302960cd228f2d4ffd4ca62ac7cbac69bdb848946f23561d1b6d",
-    "pack": "OddShift-Windows/OddShift.pck",
-    "packSha256": "2a71fce897f75f3c84cec53f4f58d9cf8353367968f2d2af4f9eb6b7e45befe5",
-    "documents": [
-      "OFL-Barlow.txt",
-      "OFL-Montserrat.txt"
-    ]
-  },
-  {
-    "name": "Glowferry",
-    "version": "0.1.1",
-    "build": 1,
-    "displayName": "Glowferry",
-    "tag": "glowferry-0.1.1",
-    "asset": "Glowferry-0.1.1-Windows-x86_64.zip",
-    "size": 41532264,
-    "sha256": "75ef399ef251525a08b846f84e5c5567b8ae0afca537e1407eeb19c717eb877b",
-    "pack": "Glowferry-Windows/Glowferry.pck",
-    "packSha256": "bc1eaae85da5b3f8d007a29f765ce9c0ef980c7982357a01d5deac7f9e8319c5",
-    "documents": [
-      "OFL-Barlow.txt",
-      "OFL-Montserrat.txt"
-    ]
-  },
-  {
-    "name": "PocketParade",
-    "version": "0.1.0",
-    "build": 1,
-    "displayName": "Pocket Parade",
-    "tag": "pocket-parade-0.1.0-windows",
-    "asset": "PocketParade-0.1.0-Windows-x86_64.zip",
-    "size": 37830121,
-    "sha256": "4d6620cf6cfabf6fea0548febd4df1e715d699a4d232b87bf857ed163156c7ae",
-    "pack": "PocketParade-Windows/PocketParade.pck",
-    "packSha256": "22e813fb565cc1cdd021f007204735876fcd26e606fdc348b5d51c718efa39cd",
-    "documents": [
-      "Apache-2.0.txt",
-      "OpenSans-license.txt"
+      "TRAVELER-CREDITS.txt",
+      "ELEMENTAL-LAB.md"
     ]
   }
 ]

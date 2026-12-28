@@ -1,7 +1,7 @@
 """Build a Universal Mac app from each pinned public game pack. Requires macOS."""
 import concurrent.futures
 import hashlib
-import io
+import ctypes
 import json
 from pathlib import Path
 import platform
@@ -10,18 +10,15 @@ import shutil
 import stat
 import struct
 import subprocess
-import sys
 import tempfile
 import zipfile
 
 GAMES = json.loads(Path(__file__).with_name("games.json").read_text())
-TPZ = "Godot_v4.8-stable_export_templates.tpz"
-TEMPLATE = ("https://github.com/godotengine/godot-builds/releases/download/4.8-stable/" + TPZ,
-            TPZ, 1351038273, "b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78")
-ARCHES = {
-    "arm64": "6daf29e72ac0d77c2125573208bbf5e65692dcad419b9f6293208bb897f9d782",
-    "x86_64": "ed7a129d338004cfd5e1a30ad3e062c88ed546ee59595a394d596d827362d406",
-}
+BASE = ("https://github.com/khonager/core/releases/download/mac-games-preview-1/"
+        "Elemental-0.39.0-macOS-universal.zip", "Elemental-0.39.0-macOS-universal.zip",
+        329232464, "7d367282fe73be960e055ecbe543c66baa89001e910838373b095b9d71e6f8c2")
+BASE_PACK = "f42e5c7b6c44139c8f0c8f12f810e86d8f6cc69ec377d4ddbe56cb56906d4359"
+BASE_ENGINE = "3473c3d5b711b94ee5c8f66cf91171ae52d10b0404a71b52744dead5a91a9d5d"
 OUT = Path("mac-dist").resolve()
 CACHE = Path("mac-inputs").resolve()
 
@@ -60,64 +57,41 @@ def read_member(archive, key, maximum):
     return archive.read(entries[0])
 
 
-def runtime(scratch):
-    with zipfile.ZipFile(CACHE / TPZ) as tpz:
-        mac = read_member(tpz, "templates/macos.zip", 125000000)
-    with zipfile.ZipFile(io.BytesIO(mac)) as zip_in:
-        slices = []
-        for arch, expected in ARCHES.items():
-            key = "macos_template.app/Contents/MacOS/godot_macos_release." + arch
-            path = scratch / arch
-            path.write_bytes(read_member(zip_in, key, 90000000))
-            check(digest(path) == expected, arch)
-            slices.append(path)
-        run("lipo", "-create", *slices, "-output", scratch / "engine")
-        return read_member(zip_in, "macos_template.app/Contents/Resources/icon.icns", 1000000)
-
-
 def resources(game, dest):
     # Import only the exact PCK and notices. Do not extract foreign executables.
     with zipfile.ZipFile(CACHE / game["asset"]) as source:
         pck = dest / (game["name"] + ".pck")
         with source.open(game["pack"]) as src, pck.open("xb") as target:
             shutil.copyfileobj(src, target, 1 << 20)
-        check(digest(pck) == game["packSha256"], "PCK SHA-256")
+        check(pck.stat().st_size == 345817028 and digest(pck) == game["packSha256"], "PCK SHA-256")
         with pck.open("rb") as src:
             check(struct.unpack("<4sIIII", src.read(20)) == (b"GDPC", 4, 4, 8, 0), "PCK version")
         for notice in game["documents"]:
             key = game["pack"].rsplit("/", 1)[0] + "/" + notice
             check(Path(notice).name == notice, "Unexpected notice path")
             (dest / notice).write_bytes(read_member(source, key, 2000000))
-    # Include the matching engine license with every bundle, also for Elemental.
-    with zipfile.ZipFile(CACHE / GAMES[1]["asset"]) as source:
-        for file in ("Godot-License.txt", "Godot-Notices.txt"):
-            (dest / file).write_bytes(read_member(source, "ShadowStrikeArena-Windows/" + file, 2000000))
+    # Keep the engine license, notices and app icon from the verified 0.39 Mac release.
+    with zipfile.ZipFile(CACHE / BASE[1]) as source:
+        for file in ("Godot-License.txt", "Godot-Notices.txt", "icon.icns"):
+            (dest / file).write_bytes(read_member(source, "Elemental.app/Contents/Resources/" + file, 2000000))
 
 
-def make_app(game, scratch, icon):
-    name = game["name"]
-    app = scratch / (name + ".app")
+def make_app(game, scratch, old):
+    app = scratch / "Elemental.app"
     root = app / "Contents"
-    exe = root / "MacOS" / name
+    exe = root / "MacOS" / "Elemental"
     data = root / "Resources"
     data.mkdir(parents=True)
     exe.parent.mkdir()
-    shutil.copyfile(scratch / "engine", exe)
+    prior = old / "Contents"
+    check(digest(prior / "MacOS" / "Elemental") == BASE_ENGINE, "Previous engine")
+    shutil.copyfile(prior / "MacOS" / "Elemental", exe)
     exe.chmod(0o755)
     resources(game, data)
-    (data / "icon.icns").write_bytes(icon)
-    info = dict(CFBundleIdentifier="org.khonager." + name.lower(),
-                CFBundleVersion=str(game["build"]), CFBundleExecutable=name,
-                CFBundleShortVersionString=game["version"],
-                CFBundleDisplayName=game["displayName"], CFBundleName=name,
-                CFBundlePackageType="APPL", CFBundleSupportedPlatforms=["MacOSX"],
-                CFBundleIconFile="icon.icns", CFBundleInfoDictionaryVersion="6.0",
-                NSPrincipalClass="NSApplication", NSHighResolutionCapable=True,
-                LSMinimumSystemVersion="13.0", LSApplicationCategoryType="public.app-category.games")
-    if name in ("Elemental", "ShadowStrikeArena", "PocketParade"):
-        info["NSLocalNetworkUsageDescription"] = "Connect to other players on your local network."
+    info = plistlib.loads((prior / "Info.plist").read_bytes())
+    info.update(CFBundleVersion=str(game["build"]), CFBundleShortVersionString=game["version"])
     (root / "Info.plist").write_bytes(plistlib.dumps(info))
-    (root / "PkgInfo").write_bytes(b"APPL????")
+    shutil.copyfile(prior / "PkgInfo", root / "PkgInfo")
     run("codesign", "--force", "--timestamp=none", "--sign", "-", app)
     run("codesign", "--verify", "--strict", "--deep", app)
     return app
@@ -142,52 +116,73 @@ def archive(game, app):
     return path
 
 
-def verify(game, packed, smoke):
-    with tempfile.TemporaryDirectory() as folder:
-        base = Path(folder)
-        app = base / (game["name"] + ".app")
-        exe = app / "Contents" / "MacOS" / game["name"]
-        run("/usr/bin/ditto", "-x", "-k", packed, folder)
-        check(list(base.iterdir()) == [app], "Unexpected top-level entry")
-        check(digest(app / "Contents" / "Resources" / (game["name"] + ".pck")) == game["packSha256"],
-              "Re-extracted pack mismatch")
-        run("plutil", "-lint", app / "Contents" / "Info.plist")
-        run("lipo", exe, "-verify_arch", "arm64", "x86_64")
-        run("codesign", "--verify", "--deep", "--strict", "--all-architectures", app)
-        if not smoke:
-            return
-        # No --main-pack here. The app must find its own shipped data without a project tree.
-        result = subprocess.run([exe, "--headless", "--fixed-fps", "60", "--quit-after", "60"],
-                                cwd=folder, timeout=150, stdout=subprocess.PIPE,
-                                stderr=subprocess.STDOUT, text=True)
-        print(game["name"], platform.machine(), result.returncode, result.stdout[:2500], flush=True)
-        check(result.returncode == 0 and "Godot Engine v4.8.stable" in result.stdout
-              and "ERROR:" not in result.stdout and "Failed to load" not in result.stdout,
-              "Mac runtime smoke failed for " + game["name"])
+def verify(app, version, build, pack):
+    exe = app / "Contents/MacOS/Elemental"
+    check(digest(app / "Contents/Resources/Elemental.pck") == pack, "Game pack mismatch")
+    info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
+    check(info["CFBundleIdentifier"] == "org.khonager.elemental" and
+          info["CFBundleExecutable"] == "Elemental" and
+          info["CFBundleShortVersionString"] == version and
+          info["CFBundleVersion"] == str(build), "Unexpected bundle identity")
+    run("lipo", exe, "-verify_arch", "arm64", "x86_64")
+    run("codesign", "--verify", "--deep", "--strict", "--all-architectures", app)
 
 
-def main(smoke):
+def smoke(app):
+    # Let the real app find its own game data, without --main-pack or a source tree.
+    result = subprocess.run([app / "Contents/MacOS/Elemental", "--headless", "--fixed-fps", "60",
+                             "--quit-after", "60"], cwd=app.parent, timeout=180,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    ready = "PROBE READY Element of Survival shared world two players" in result.stdout
+    print("Native launch", platform.machine(), result.returncode, "world ready:", ready, flush=True)
+    check(ready and result.returncode == 0 and "Godot Engine v4.8.stable" in result.stdout
+          and "ERROR:" not in result.stdout and "Failed to load" not in result.stdout,
+          "Mac runtime smoke failed")
+
+
+def swap(a, b):
+    rename = ctypes.CDLL(None, use_errno=True).renamex_np
+    rename.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint]
+    rename.restype = ctypes.c_int
+    check(rename(bytes(a), bytes(b), 2) == 0, "Darwin RENAME_SWAP failed")
+
+
+def main():
     CACHE.mkdir()
     OUT.mkdir()
-    specs = [TEMPLATE]
-    for g in GAMES:
-        specs.append((f"https://github.com/khonager/core/releases/download/{g['tag']}/{g['asset']}",
-                      g["asset"], g["size"], g["sha256"]))
-    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
-        list(pool.map(fetch, specs))
-    lines = []
+    g, = GAMES
+    spec = (f"https://github.com/khonager/core/releases/download/{g['tag']}/{g['asset']}",
+            g["asset"], g["size"], g["sha256"])
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        list(pool.map(fetch, [BASE, spec]))
     with tempfile.TemporaryDirectory() as folder:
-        scratch = Path(folder)
-        icon = runtime(scratch)
-        for game in GAMES:
-            path = archive(game, make_app(game, scratch, icon))
-            verify(game, path, smoke)
-            lines.append(f"{digest(path)}  {path.name}\n")
-            print(path.name, path.stat().st_size, lines[-1], flush=True)
-    (OUT / "SHA256SUMS").write_text("".join(lines))
-    print("Universal packages checksum file digest", digest(OUT / "SHA256SUMS"))
+        root = Path(folder)
+        live = root / "Applications" / "Elemental.app"
+        staged = root / "Staged" / "Elemental.app"
+        save = root / "Application Support" / "test-save"
+        save.parent.mkdir()
+        staged.parent.mkdir()
+        live.parent.mkdir()
+        save.write_bytes(b"untouched test fixture")
+        run("ditto", "-x", "-k", CACHE / BASE[1], live.parent)
+        verify(live, "0.39.0", 1, BASE_PACK)
+        packed = archive(g, make_app(g, root / "Build", live))
+        expected = digest(packed)
+        run("ditto", "-x", "-k", packed, staged.parent)
+        check(list(staged.parent.iterdir()) == [staged], "Unexpected top-level entry")
+        verify(staged, g["version"], g["build"], g["packSha256"])
+        smoke(staged)
+        swap(staged, live)
+        verify(live, g["version"], g["build"], g["packSha256"])
+        verify(staged, "0.39.0", 1, BASE_PACK)
+        smoke(live)
+        swap(staged, live)
+        verify(live, "0.39.0", 1, BASE_PACK)
+        check(save.read_bytes() == b"untouched test fixture", "Save fixture")
+        check(digest(packed) == expected, "Archive changed during launch")
+        (OUT / "SHA256SUMS").write_text(f"{expected}  {packed.name}\n")
+        print("Verified Mac upgrade and rollback", packed.name, packed.stat().st_size, expected)
 
 
 if __name__ == "__main__":
-    check(sys.argv[1:] in (["test"], ["rebuild"]), "Specify test or rebuild")
-    main(sys.argv[1] == "test")
+    main()
