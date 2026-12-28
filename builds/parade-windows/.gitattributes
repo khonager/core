@@ -1,0 +1,4 @@
+*.txt -text
+*.pck -text
+*.gd text eol=lf
+*.py text eol=lf
