@@ -14,11 +14,11 @@ import tempfile
 import zipfile
 
 GAMES = json.loads(Path(__file__).with_name("games.json").read_text())
-BASE = ("https://github.com/khonager/core/releases/download/mac-games-preview-1/"
-        "Elemental-0.39.0-macOS-universal.zip", "Elemental-0.39.0-macOS-universal.zip",
-        329232464, "7d367282fe73be960e055ecbe543c66baa89001e910838373b095b9d71e6f8c2")
-BASE_PACK = "f42e5c7b6c44139c8f0c8f12f810e86d8f6cc69ec377d4ddbe56cb56906d4359"
-BASE_ENGINE = "3473c3d5b711b94ee5c8f66cf91171ae52d10b0404a71b52744dead5a91a9d5d"
+BASE = ("https://github.com/khonager/core/releases/download/mac-games-preview-2/"
+        "Elemental-0.40.0-macOS-universal.zip", "Elemental-0.40.0-macOS-universal.zip",
+        329335797, "be946530f3d101977f91ae1048ade6a69c4d0c6d6227032ed74c8557d1ab6db7")
+BASE_PACK = "6944b7c2d7aed84a1466fcff315b057e01de157b1921952e6f59e8b25f61e27e"
+BASE_ENGINE = "6d2fbe38b4e8a3d3f71cd98249f76176b5c8d9fa3e453351eab44d798d6a0614"
 OUT = Path("mac-dist").resolve()
 CACHE = Path("mac-inputs").resolve()
 
@@ -63,14 +63,14 @@ def resources(game, dest):
         pck = dest / (game["name"] + ".pck")
         with source.open(game["pack"]) as src, pck.open("xb") as target:
             shutil.copyfileobj(src, target, 1 << 20)
-        check(pck.stat().st_size == 345817028 and digest(pck) == game["packSha256"], "PCK SHA-256")
+        check(pck.stat().st_size == 349703284 and digest(pck) == game["packSha256"], "PCK SHA-256")
         with pck.open("rb") as src:
             check(struct.unpack("<4sIIII", src.read(20)) == (b"GDPC", 4, 4, 8, 0), "PCK version")
         for notice in game["documents"]:
             key = game["pack"].rsplit("/", 1)[0] + "/" + notice
             check(Path(notice).name == notice, "Unexpected notice path")
             (dest / notice).write_bytes(read_member(source, key, 2000000))
-    # Keep the engine license, notices and app icon from the verified 0.39 Mac release.
+    # Keep the engine license, notices and app icon from the verified 0.40 Mac release.
     with zipfile.ZipFile(CACHE / BASE[1]) as source:
         for file in ("Godot-License.txt", "Godot-Notices.txt", "icon.icns"):
             (dest / file).write_bytes(read_member(source, "Elemental.app/Contents/Resources/" + file, 2000000))
@@ -165,7 +165,7 @@ def main():
         live.parent.mkdir()
         save.write_bytes(b"untouched test fixture")
         run("ditto", "-x", "-k", CACHE / BASE[1], live.parent)
-        verify(live, "0.39.0", 1, BASE_PACK)
+        verify(live, "0.40.0", 2, BASE_PACK)
         packed = archive(g, make_app(g, root / "Build", live))
         expected = digest(packed)
         run("ditto", "-x", "-k", packed, staged.parent)
@@ -174,10 +174,10 @@ def main():
         smoke(staged)
         swap(staged, live)
         verify(live, g["version"], g["build"], g["packSha256"])
-        verify(staged, "0.39.0", 1, BASE_PACK)
+        verify(staged, "0.40.0", 2, BASE_PACK)
         smoke(live)
         swap(staged, live)
-        verify(live, "0.39.0", 1, BASE_PACK)
+        verify(live, "0.40.0", 2, BASE_PACK)
         check(save.read_bytes() == b"untouched test fixture", "Save fixture")
         check(digest(packed) == expected, "Archive changed during launch")
         (OUT / "SHA256SUMS").write_text(f"{expected}  {packed.name}\n")
