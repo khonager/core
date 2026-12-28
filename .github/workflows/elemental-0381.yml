@@ -1,0 +1,48 @@
+name: Element of Survival 0.38.1 Linux packaging fix
+on:
+  push:
+    branches: [release/elemental-0.38.1]
+permissions:
+  contents: read
+concurrency:
+  group: elemental-0.38.1-dev.1
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/release/elemental-0.38.1' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: distribution/eos-0.38.1
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Repackage verified Linux files as USTAR without extended headers
+        run: |
+          set -euo pipefail
+          url=https://github.com/khonager/core/releases/download/elemental-0.38.0-dev.1
+          for file in Elemental-Crossing-v0.38-Linux.tar.gz Elemental-Crossing-v0.38.delta.json Elemental-Crossing-v0.37-to-v0.38.coredelta; do
+            curl --proto '=https' --proto-redir '=https' --fail -sSL --retry 3 "$url/$file" -o "$file"
+          done
+          /usr/bin/python3 repack.py > actual.txt
+          cmp SHA256SUMS actual.txt
+          (cd out && sha256sum -c ../SHA256SUMS)
+      - name: Publish only the verified Linux build and update files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=elemental-0.38.1-dev.1
+          cd out
+          sha256sum -c ../SHA256SUMS
+          mapfile -t files < <(cut -c67- ../SHA256SUMS)
+          test "${#files[@]}" = 7
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')" = "$GITHUB_SHA"
+          gh api --silent -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
+          gh release create "$tag" "${files[@]}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --verify-tag --prerelease --latest=false \
+            --title 'Element of Survival 0.38.1 Development for Linux and Steam Deck' \
+            --notes 'Fixes the Linux installer rejecting extended archive headers in 0.38. Game files are byte-identical to 0.38. Existing saves and LAN compatibility with 0.38 on Windows are preserved. Core can update from 0.37 or 0.38. Chaos Spirit remains an optional playtest in Settings, off by default.'

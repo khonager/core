@@ -1,0 +1,16 @@
+{
+  "name": "Element of Survival",
+  "version": "0.38.1",
+  "channel": "Development",
+  "platform": "Linux x86_64",
+  "asset": "Elemental-Crossing-v0.38.1-Linux.tar.gz",
+  "size": 328000949,
+  "digest": "sha256:ee61c6e50b836f74b332c8197695a41877ca172c74f01e2d7e34e4692011d2fd",
+  "deltaDigest": "sha256:c07c79bcfd979c0e3ff7d68b7758382397d3f98cf141429608876a89f8f86702",
+  "delta": {
+    "manifest": "Elemental-Crossing-v0.38.1.delta.json",
+    "size": 3195,
+    "digest": "sha256:c07c79bcfd979c0e3ff7d68b7758382397d3f98cf141429608876a89f8f86702"
+  },
+  "previousRelease": "elemental-0.38.0-dev.1"
+}
