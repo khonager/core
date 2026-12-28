@@ -1,24 +1,13 @@
 [
   {
-    "name": "ShadowStrikeArena",
-    "version": "0.5.5",
-    "build": 2,
-    "displayName": "ShadowStrike Arena",
-    "tag": "shadow-strike-arena-0.5.5",
-    "asset": "ShadowStrikeArena-0.5.5-Windows-x86_64.zip",
-    "size": 43431086,
-    "sha256": "a2e719374672f597da973ffeb78ac34efe906dccdc606455422f46b964341150",
-    "pack": "ShadowStrikeArena-Windows/ShadowStrikeArena.pck",
-    "packSha256": "7c82653921c45967e8dfcab1b09d26dd92e03551e3382ccc0dbbe27ff656120a",
-    "documents": [
-      "Barlow-OFL.txt",
-      "Inter-OFL.txt",
-      "AUDIO.md",
-      "LAN.md",
-      "COMBOS.md",
-      "MOVES.md",
-      "ANDROID.md",
-      "APPLE.md"
-    ]
+    "name": "GramWitness",
+    "version": "1.0.0",
+    "build": 3,
+    "displayName": "Gram Witness",
+    "tag": "gram-witness-1.0.0-preview.3",
+    "asset": "GramWitness-Android.apk",
+    "size": 32392366,
+    "sha256": "10d5517f1b709bead4434752fba4a536de4bf8d5cf0921560870d62b620b0bf8",
+    "packSha256": "0ca132ddf37b726998589e990514878302f2f1f07cd0e26e60d73b34cd42198e"
   }
 ]
