@@ -22,29 +22,36 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.47.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Verify project and Mac controls
         run: |
           set -euo pipefail
-          flutter config --no-enable-macos-arm64-only
+          flutter config --no-analytics --no-enable-macos-arm64-only
           flutter pub get --enforce-lockfile
-          flutter test --no-pub --reporter expanded test/mac_ui_test.dart test/mac_catalog_test.dart test/mac_store_test.dart test/trusted_devices_test.dart test/trusted_protocol_test.dart test/trusted_targets_test.dart test/trusted_vault_test.dart test/lan_discovery_test.dart
+          flutter test --no-pub --reporter expanded test/mac_folder_test.dart test/mac_ui_test.dart test/mac_catalog_test.dart test/mac_store_test.dart test/trusted_devices_test.dart test/trusted_protocol_test.dart test/trusted_targets_test.dart test/trusted_vault_test.dart test/lan_discovery_test.dart
       - name: Build Universal 2 and validate nested code
         run: |
           set -euo pipefail
           version=$(sed -n 's/^version: \([0-9.]*\)+[0-9]*$/\1/p' pubspec.yaml)
-          build=4
+          build=5
           if [[ "$GITHUB_REF_NAME" != qa/* ]]; then
             build=${GITHUB_REF_NAME##*.}
             [[ "$build" =~ ^[1-9][0-9]*$ && "$GITHUB_REF_NAME" == "distribution/macos-v$version-preview.$build" ]]
           fi
-          flutter build macos --release --no-pub --build-name="$version" --build-number="$build" --dart-define="CORE_MAC_BUILD=$build"
+          flutter build macos --release --no-pub --target=lib/main.dart --build-name="$version" --build-number="$build" --dart-define="CORE_MAC_BUILD=$build"
           cd build/macos/Build/Products/Release
+          # Preserve the signed nested frameworks and use only the release entitlements.
+          codesign --force --sign - --entitlements "$GITHUB_WORKSPACE/apps/core/macos/Runner/Release.entitlements" Core.app
           codesign --verify --strict --deep --all-architectures Core.app
           codesign -d --entitlements - --xml Core.app > "$RUNNER_TEMP/rights.plist"
           python3 - "$RUNNER_TEMP/rights.plist" <<'PY'
           import plistlib,sys
           with open(sys.argv[1],'rb') as source:
               permissions = plistlib.load(source)
+          if permissions.get('com.apple.security.get-task-allow'):
+              raise SystemExit('Unexpected debugging entitlement')
           for item in ('app-sandbox', 'network.client', 'network.server', 'files.user-selected.read-write',
                        'files.user-selected.executable', 'files.bookmarks.app-scope'):
               if permissions.get('com.apple.security.'+item) is not True:
@@ -130,6 +137,26 @@ jobs:
           done
           tail -30 app.log
           exit 1
+      - name: Mount the drag installer and launch both copies through LaunchServices on Intel
+        run: |
+          set -euo pipefail
+          dmg="${CORE_MAC_NATIVE_ZIP%.zip}.dmg"
+          bash tool/dmg/build.sh "$RUNNER_TEMP/launch-check/Core.app" "$dmg"
+          bash tool/dmg/check.sh "$dmg"
+          cd "$RUNNER_TEMP"
+          shasum -a 256 "$(basename "$dmg")" > "$dmg.sha256"
+      - name: Select a private library, install real TipStroke, then restart and restore
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          # A separate test entry point is built only after packaging Core.
+          flutter build macos --release --no-pub --target=tool/mac_library_smoke.dart --build-number=5 --dart-define=CORE_MAC_BUILD=5
+          app=build/macos/Build/Products/Release/Core.app
+          codesign --force --sign - --entitlements macos/Runner/Release.entitlements "$app"
+          codesign --verify --strict --deep --all-architectures "$app"
+          for phase in install restore; do
+            CORE_LIBRARY_CHECK="$phase" "$app/Contents/MacOS/Core"
+          done
       - uses: actions/upload-artifact@v4
         if: startsWith(github.ref_name, 'distribution/macos-v')
         with:
@@ -137,10 +164,32 @@ jobs:
           path: |
             ${{ runner.temp }}/Core-*-macOS-universal.zip
             ${{ runner.temp }}/Core-*-macOS-universal.zip.sha256
+            ${{ runner.temp }}/Core-*-macOS-universal.dmg
+            ${{ runner.temp }}/Core-*-macOS-universal.dmg.sha256
           if-no-files-found: error
           retention-days: 2
-  release:
+  silicon:
     needs: qualify
+    if: startsWith(github.ref_name, 'distribution/macos-v')
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: macOS-universal
+          path: ${{ runner.temp }}/package
+      - name: Mount identical image and launch both copies on native Apple silicon
+        working-directory: apps/core
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          (cd "$RUNNER_TEMP/package" && shasum -a 256 -c ./*.sha256)
+          bash tool/dmg/check.sh "$RUNNER_TEMP"/package/*.dmg
+  release:
+    needs: [qualify, silicon]
     if: startsWith(github.ref_name, 'distribution/macos-v')
     runs-on: ubuntu-latest
     permissions:
@@ -157,9 +206,10 @@ jobs:
           tag="${GITHUB_REF_NAME#distribution/}"
           [[ "$tag" =~ ^macos-v[0-9]+\.[0-9]+\.[0-9]+-preview\.[1-9][0-9]*$ ]]
           zip="Core-${tag#macos-v}-macOS-universal.zip"
-          sha256sum -c "$zip.sha256"
+          dmg="${zip%.zip}.dmg"
+          sha256sum -c "$zip.sha256" "$dmg.sha256"
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)" = "$GITHUB_SHA"
           gh api --silent -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --latest=false \
             --title "Core for Mac · ${tag#macos-v}" \
-            --notes 'Development preview for macOS 13+, Apple silicon and Intel. Use Devices as a controller with both screens open on trusted Wi-Fi. Keychain access and local network permission are required. Ad hoc signature only. No Developer ID or Apple notarization. Gatekeeper may block the preview. Place Core.app in your home Applications folder (~/Applications) and select that folder in Core. Existing saves and manually installed apps stay in place. Approve each update in Core, then quit and reopen Core for self-updates.' "$zip" "$zip.sha256"
+            --notes 'Development for macOS 13+, Intel and Apple silicon. Open the DMG and drag Core to Applications. Eject the disk, then open the installed copy. Choose that Applications folder in Core for managed installs and self-updates. Core storage works without folder approval for apps and games. Changing folders leaves previous files in place. ZIP retained for Core updates. Ad hoc signature only, no Developer ID or Apple notarization. Gatekeeper may block these previews.' "$zip" "$zip.sha256" "$dmg" "$dmg.sha256"

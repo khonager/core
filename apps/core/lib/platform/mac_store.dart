@@ -46,7 +46,16 @@ bool _olderVersion(String candidate, String installed) {
 /// documents and manually installed copies are outside the swap boundary.
 class MacStore {
   MacStore({Directory? home})
-    : _home = home ?? Directory(Platform.environment['HOME'] ?? ''),
+    : _apps = Directory(
+        '${home?.path ?? Platform.environment['HOME'] ?? ''}/Applications',
+      ),
+      _testHome = false,
+      _running = Platform.resolvedExecutable,
+      _build = const int.fromEnvironment('CORE_MAC_BUILD', defaultValue: 1),
+      _native = MacNative();
+
+  MacStore.atApplications(this._apps)
+    : _testHome = false,
       _running = Platform.resolvedExecutable,
       _build = const int.fromEnvironment('CORE_MAC_BUILD', defaultValue: 1),
       _native = MacNative();
@@ -56,29 +65,33 @@ class MacStore {
     String runningExecutable = '',
     int runningBuild = 1,
     MacNative? native,
-  }) : _home = home,
+  }) : _apps = Directory('${home.path}/Applications'),
+       _testHome = true,
        _running = runningExecutable,
        _build = runningBuild,
        _native = native ?? MacNative();
 
-  final Directory _home;
+  final Directory _apps;
+  final bool _testHome;
   final String _running;
   final int _build;
   final MacNative _native;
   static final _busy = <String>{};
-  Directory get _apps => Directory('${_home.path}/Applications');
   Directory get _library => Directory('${_apps.path}/Core Library');
   Directory get _state => Directory('${_apps.path}/.core-managed');
   String get _core => '${_apps.path}/Core.app/Contents/MacOS/Core';
   File get _pending => File('${_state.path}/core/pending');
 
   Directory _live(MacRelease release) {
-    if (!_home.path.startsWith('/') ||
-        _home.path == '/' ||
+    if (!_apps.path.startsWith('/') ||
+        !_apps.path.endsWith('/Applications') ||
+        _apps.path
+            .split('/')
+            .skip(1)
+            .any((s) => s.isEmpty || s == '.' || s == '..') ||
         !RegExp(r'^[a-z][a-z0-9-]{1,40}$').hasMatch(release.id) ||
-        !RegExp(
-          r'^[A-Za-z][A-Za-z0-9 _-]{0,80}$',
-        ).hasMatch(release.executable) ||
+        !RegExp(r'^[A-Za-z][A-Za-z0-9 _-]{0,80}$')
+            .hasMatch(release.executable) ||
         release.bundle != '${release.executable}.app' ||
         (release.id == 'tipstroke') != (release.bundle == 'TipStroke.app') ||
         (release.self &&
@@ -100,7 +113,10 @@ class MacStore {
     if (!_busy.add(id)) throw StateError('This app is busy.');
     try {
       final work = Directory('${_state.path}/$id');
-      for (final dir in [_apps, _state, work]) {
+      if (!await _directory(_apps, create: _testHome)) {
+        throw const FileSystemException('Applications folder unavailable.');
+      }
+      for (final dir in [_state, work]) {
         await _directory(dir, create: true);
       }
       final lock = File('${work.path}/lock');

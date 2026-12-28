@@ -1,22 +1,22 @@
 {
   "schema": "core-macos-1",
-  "revision": 9,
+  "revision": 13,
   "releases": [
     {
       "id": "elemental",
       "repo": "khonager/core",
-      "tag": "mac-games-preview-2",
-      "filename": "Elemental-0.40.0-macOS-universal.zip",
-      "commit": "89c907a5574fbb116d88cb30efec444cde4a0bd9",
-      "size": 329335797,
-      "assetId": 958500082,
-      "sha256": "be946530f3d101977f91ae1048ade6a69c4d0c6d6227032ed74c8557d1ab6db7",
+      "tag": "mac-games-preview-6",
+      "filename": "Elemental-0.41.0-macOS-universal.zip",
+      "commit": "bc420496ac626e70adb50cd85e3f6bcc204aedcb",
+      "size": 333215489,
+      "assetId": 959319607,
+      "sha256": "c03891de2efc81eb2cc8017563fdebe391791b790924d12d26ce7feb14d78ca5",
       "channel": "development",
       "arch": "universal2",
       "bundle": "Elemental.app",
       "bundleId": "org.khonager.elemental",
-      "version": "0.40.0",
-      "build": 2,
+      "version": "0.41.0",
+      "build": 3,
       "executable": "Elemental"
     },
     {
@@ -90,18 +90,18 @@
     {
       "id": "core",
       "repo": "khonager/core",
-      "tag": "macos-v0.1.0-preview.3",
-      "filename": "Core-0.1.0-preview.3-macOS-universal.zip",
-      "commit": "285dd542c973561b72a6857aac9d3e7611aa3a1c",
-      "size": 21139808,
-      "assetId": 958659003,
-      "sha256": "94abf397561eeb044bf568e6b11a4f447a0fd78311fbf2e246e5c10bbe44cd69",
+      "tag": "macos-v0.1.0-preview.4",
+      "filename": "Core-0.1.0-preview.4-macOS-universal.zip",
+      "commit": "979d10a73c849119ddbaa2c6103453401bc187f0",
+      "size": 21141017,
+      "assetId": 959227643,
+      "sha256": "3039f6d428ccfd82378f1a1f185ba411d018501d435bc54e8eec71b4652387dc",
       "channel": "development",
       "arch": "universal2",
       "bundle": "Core.app",
       "bundleId": "dev.khonager.core",
       "version": "0.1.0",
-      "build": 3,
+      "build": 4,
       "executable": "Core"
     },
     {
@@ -137,6 +137,40 @@
       "version": "0.1.3",
       "build": 220582539,
       "executable": "TipStroke"
+    },
+    {
+      "id": "gram-witness",
+      "repo": "khonager/core",
+      "tag": "mac-games-preview-4",
+      "filename": "GramWitness-1.0.0-macOS-universal.zip",
+      "commit": "23a4ed818c7e277e08e535ae54cc0fbc11ea1c23",
+      "size": 66183938,
+      "assetId": 959134246,
+      "sha256": "8489db5b8836350f31c957f2e383244c5a46d94ddada61a95ad3a27d7e2d9d5f",
+      "channel": "development",
+      "arch": "universal2",
+      "bundle": "GramWitness.app",
+      "bundleId": "org.khonager.gramwitness",
+      "version": "1.0.0",
+      "build": 3,
+      "executable": "GramWitness"
+    },
+    {
+      "id": "originguessr",
+      "repo": "khonager/core",
+      "tag": "mac-games-preview-5",
+      "filename": "OriginGuessr-1.0.0-macOS-universal.zip",
+      "commit": "a0798cb6f9c83c38d8e52eeaae636fe66a8e8721",
+      "size": 17937844,
+      "assetId": 959190030,
+      "sha256": "c0f820bab73b936489eedf87c848e997d27371ef84d3f22f93ea6db1641cc1be",
+      "channel": "development",
+      "arch": "universal2",
+      "bundle": "OriginGuessr.app",
+      "bundleId": "org.khonager.originguessr",
+      "version": "1.0.0",
+      "build": 1,
+      "executable": "OriginGuessr"
     }
   ]
 }

@@ -3,6 +3,7 @@ import '../domain/mac_release.dart';
 
 class MacStore {
   MacStore({Directory? home});
+  MacStore.atApplications(Directory apps);
   Future<MacInstalled?> installed(MacRelease release) async => null;
   Future<void> confirmStartup() async {}
   Future<void> launch(MacRelease release) async =>

@@ -14,40 +14,124 @@ String macDescription(Project project) => switch (project.id) {
   _ => project.description,
 };
 
+enum _Location { applications, internal }
+
 class MacAccess extends StatelessWidget {
   const MacAccess(this.library, {super.key});
   final Library library;
 
+  Future<void> _change(BuildContext context) async {
+    final manager = library.mac!;
+    final current = manager.folderLabel;
+    final choice = await showDialog<_Location>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: const Text('Change library folder?'),
+        content: Text(
+          'Your apps and files stay in $current. Core will show installed '
+          'apps from the new location. Switch back to see this library again.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          if (current != 'Core storage')
+            TextButton(
+              onPressed: () => Navigator.pop(context, _Location.internal),
+              child: const Text('Use Core storage'),
+            ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, _Location.applications),
+            child: const Text('Choose Applications folder'),
+          ),
+        ],
+      ),
+    );
+    if (!context.mounted ||
+        choice == null ||
+        !manager.canChangeFolder ||
+        manager.folderLabel != current) {
+      return;
+    }
+    if (choice == _Location.internal) {
+      await manager.useCoreStorage();
+    } else {
+      await manager.changeFolder();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final manager = library.mac;
-    if (manager == null || manager.authorized) return const SizedBox.shrink();
+    if (manager == null) return const SizedBox.shrink();
+    final style = Theme.of(context).textTheme.bodySmall;
     return Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 8),
+      padding: const EdgeInsets.only(top: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 8,
+        spacing: 6,
         children: [
-          const Text(
-            'Choose your home Applications folder so Core can install apps and check existing copies.',
-          ),
-          OutlinedButton.icon(
-            onPressed: manager.authorize,
-            label: const Text('Choose Applications folder'),
-            icon: const Icon(Icons.folder_open_rounded),
-          ),
-          if (manager.error('access') case final error?)
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                error,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
+          if (manager.authorized) ...[
+            Row(
+              spacing: 8,
+              children: [
+                const Icon(Icons.folder_open_rounded, size: 18),
+                Expanded(child: Text(manager.folderLabel, style: style)),
+                TextButton(
+                  onPressed: manager.canChangeFolder
+                      ? () => _change(context)
+                      : null,
+                  child: const Text('Change folder'),
+                ),
+              ],
             ),
+            if (manager.sessionOnly)
+              Text(
+                'Access lasts until you quit Core. Choose this folder again next time.',
+                style: style,
+              ),
+          ] else ...[
+            Text(
+              'Install in ~/Applications or /Applications, or use private Core storage without granting folder access.',
+              style: style,
+            ),
+            Wrap(
+              spacing: 8,
+              children: [
+                OutlinedButton(
+                  onPressed: manager.canChangeFolder ? manager.authorize : null,
+                  child: const Text('Choose Applications folder'),
+                ),
+                TextButton(
+                  onPressed: manager.canChangeFolder
+                      ? manager.useCoreStorage
+                      : null,
+                  child: const Text('Use Core storage'),
+                ),
+              ],
+            ),
+          ],
+          if (manager.error('access') case final error?) _MacError(error),
         ],
       ),
     );
   }
+}
+
+class _MacError extends StatelessWidget {
+  const _MacError(this.message);
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Text(
+      message,
+      style: TextStyle(color: Theme.of(context).colorScheme.error),
+    ),
+  );
 }
 
 class MacInstall extends StatelessWidget {
@@ -82,6 +166,12 @@ class MacInstall extends StatelessWidget {
     final progress = manager.progress(id);
     final game = project.category == 'Games';
     final restart = self && manager.restartRequired;
+    final internal = manager.folderLabel == 'Core storage';
+    final applications = manager.folderLabel == '/Applications/Core Library'
+        ? '/Applications'
+        : '~/Applications';
+    final accessError = manager.error('access');
+    final installError = manager.error(id);
     final style = Theme.of(context).textTheme.bodySmall;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -101,8 +191,8 @@ class MacInstall extends StatelessWidget {
             ),
         ],
         if (restart)
-          const Text(
-            'Quit Core and reopen ~/Applications/Core.app to finish updating.',
+          Text(
+            'Quit Core and reopen $applications/Core.app to finish updating.',
           )
         else if (busy) ...[
           LinearProgressIndicator(
@@ -134,11 +224,15 @@ class MacInstall extends StatelessWidget {
             const Text('No verified macOS build in this channel.'),
         ] else if (self && !manager.authorized)
           const Text(
-            'Choose your Applications folder in the library to check for Core updates.',
+            'To update Core, choose the folder containing Core.app in the library (~/Applications or /Applications).',
+          )
+        else if (self && internal)
+          const Text(
+            'Core storage supports app and game updates. To update Core itself, choose Change folder and select the folder containing Core.app (~/Applications or /Applications).',
           )
         else if (self && installed == null)
-          const Text(
-            'To update Core here, move Core.app to ~/Applications and reopen it.',
+          Text(
+            'To update Core here, move Core.app to $applications and reopen it, or select its Applications folder using Change folder.',
           )
         else if (installed == null || release.build > installed.build) ...[
           Text(
@@ -170,14 +264,9 @@ class MacInstall extends StatelessWidget {
             'Couldn’t refresh macOS releases. Showing the saved catalog.',
             style: style,
           ),
-        if (manager.error(id) case final error?)
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              error,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          ),
+        if (accessError != null && release != null) _MacError(accessError),
+        if (installError != null && installError != accessError)
+          _MacError(installError),
       ],
     );
   }

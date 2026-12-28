@@ -47,34 +47,126 @@ class MacManager extends ChangeNotifier {
   static const _native = MethodChannel('dev.khonager.core/mac');
   bool get authorized => _store != null;
   Future<bool>? _grant;
+  String _kind = 'home';
+  String? _nativeRoot;
+  bool _sessionOnly = false;
+  bool _restoring = false;
+  bool _launching = false;
+  bool get sessionOnly => _sessionOnly;
+  String get folderLabel => !authorized
+      ? ''
+      : switch (_kind) {
+          'internal' => 'Core storage',
+          'shared' => '/Applications/Core Library',
+          _ => '~/Applications/Core Library',
+        };
+  bool get canChangeFolder =>
+      !_closed &&
+      _grant == null &&
+      !_launching &&
+      _downloads.isEmpty &&
+      !restartRequired;
+
   Future<bool> authorize() async {
-    if (authorized) return true;
-    if (_grant != null && await _grant!) return true;
-    return _grant ??= _access(true).whenComplete(() => _grant = null);
+    if (_grant case final pending?) {
+      final restoring = _restoring;
+      if (await pending) return true;
+      if (!restoring) return false;
+    }
+    return authorized || await changeFolder();
   }
 
-  Future<bool> _access(bool ask) async {
-    try {
-      final home = await _native.invokeMethod<String>(
-        ask ? 'authorize' : 'restore',
-      );
-      if (!_closed && home != null && home.startsWith('/') && home != '/') {
-        _store = MacStore(home: Directory(home));
-        _errors.remove('access');
-        await _confirmIfReady();
-        _changed();
-        await inspect();
-        return true;
-      }
-    } catch (_) {
-      /* A stale bookmark can be selected again. */
-    }
-    if (ask) {
-      _errors['access'] =
-          'Choose the Applications folder in your own home folder to continue.';
+  Future<bool> changeFolder() => _select('authorize');
+  Future<bool> useCoreStorage() => _select('internalFolder');
+  Future<void> get ready async {
+    await _grant;
+  }
+
+  Future<bool> _select(String method) {
+    if (!canChangeFolder) return Future.value(false);
+    final pending = _access(method).whenComplete(() {
+      _grant = null;
       _changed();
+    });
+    _grant = pending;
+    if (method != 'restore') _changed();
+    return pending;
+  }
+
+  String _accessError(Object error) => switch (error) {
+    PlatformException(code: 'folder-location') => 'Choose Applications in your home folder (⇧⌘H) or the shared Applications folder.',
+    PlatformException(code: 'folder-expired') => 'Folder access expired. Choose Applications again or switch to Core storage.',
+    PlatformException(code: 'folder-unsafe') => 'Core needs a real folder you own. Choose your home Applications folder or Core storage.',
+    _ => 'Cannot write to this folder. Choose a writable Applications folder or Core storage.',
+  };
+
+  void _forgetSelection() {
+    _store = null;
+    _nativeRoot = null;
+    _sessionOnly = false;
+    _confirmed = false;
+    _local.clear();
+    _unverified.clear();
+    for (final id in _generation.keys.toList()) {
+      _advance(id);
     }
-    return false;
+  }
+
+  Future<bool> _access(String method) async {
+    try {
+      final result = await _native.invokeMapMethod<String, Object?>(method);
+      // Cancel keeps the last selection.
+      if (_closed || result == null) return false;
+      final path = result['path'], kind = result['kind'];
+      if (path is! String ||
+          kind is! String ||
+          result['persistent'] is! bool ||
+          !path.startsWith('/') ||
+          !path.endsWith('/Applications') ||
+          path
+              .split('/')
+              .skip(1)
+              .any((s) => s.isEmpty || s == '.' || s == '..') ||
+          !const {'shared', 'home', 'internal'}.contains(kind) ||
+          (path == '/Applications') != (kind == 'shared')) {
+        throw const FormatException('Invalid Mac install location');
+      }
+      _forgetSelection();
+      _store = MacStore.atApplications(Directory(path));
+      _nativeRoot = path;
+      _kind = kind;
+      _sessionOnly = result['persistent'] != true;
+      _errors.clear();
+      await _confirmIfReady();
+      _changed();
+      await inspect();
+      return true;
+    } catch (error) {
+      _errors['access'] = _accessError(error);
+      _changed();
+      return false;
+    }
+  }
+
+  Future<bool> _stillWritable() async {
+    final root = _nativeRoot;
+    if (root == null) return authorized;
+    try {
+      final result = await _native.invokeMapMethod<String, Object?>(
+        'checkFolder',
+      );
+      if (result?['path'] != root) {
+        throw PlatformException(code: 'folder-expired');
+      }
+      return !_closed && _nativeRoot == root && _grant == null;
+    } catch (error) {
+      if (_nativeRoot == root && !_closed && _grant == null) {
+        _errors['access'] = _accessError(error);
+        if (_downloads.isEmpty) _forgetSelection();
+        _changed();
+      }
+      return false;
+    }
   }
 
   final Directory? _cache;
@@ -94,7 +186,8 @@ class MacManager extends ChangeNotifier {
     if (authorized) {
       _changedFeed();
     } else {
-      _grant = _access(false).whenComplete(() => _grant = null);
+      _restoring = true;
+      unawaited(_select('restore').whenComplete(() => _restoring = false));
     }
     unawaited(refresh());
   }
@@ -150,11 +243,12 @@ class MacManager extends ChangeNotifier {
 
   Future<void> inspect() async {
     if (!authorized) return;
+    final inspection = _store;
     for (final release in [
       ...feed.current.entries.values,
       ...?apps?.current.entries.values,
     ]) {
-      if (_closed) return;
+      if (_closed || !identical(inspection, _store)) return;
       if (release.arch == 'arm64' && !arm64) continue;
       if (!busy(release.id)) await _read(release);
     }
@@ -193,12 +287,16 @@ class MacManager extends ChangeNotifier {
         _closed) {
       return;
     }
+    if (_grant != null || _launching || _store == null) return;
+    _launching = true;
+    _changed();
     _errors.remove(id);
     try {
       await _store!.launch(row);
     } catch (_) {
-      _errors[id] =
-          'macOS could not open the app. Close other copies and check the macOS security prompt.';
+      _errors[id] = 'macOS could not open the app. Close other copies and check the macOS security prompt.';
+    } finally {
+      _launching = false;
     }
     _changed();
   }
@@ -207,7 +305,8 @@ class MacManager extends ChangeNotifier {
     final id = r.id;
     if (busy(id) || !_current(r) || (r.self && restartRequired)) return;
     if (!authorized && !await authorize()) return;
-    if (busy(id) || !_current(r)) return;
+    if (_grant != null || !await _stillWritable()) return;
+    if (busy(id) || !_current(r) || _grant != null || !authorized) return;
     final cache =
         _cache ??
         Directory(
@@ -267,7 +366,13 @@ class MacManager extends ChangeNotifier {
       _downloads.remove(id);
       _progress.remove(id);
       final latest = _row(id);
-      if (!_closed && latest != null) await _read(latest);
+      if (!_closed && latest != null && authorized) {
+        if (_errors.containsKey(id) && !await _stillWritable()) {
+          _errors.remove(id);
+        } else if (authorized) {
+          await _read(latest);
+        }
+      }
       _changed();
     }
   }

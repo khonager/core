@@ -89,10 +89,34 @@ class _Manager extends Fake implements MacManager {
   bool restartRequired = false;
   @override
   bool authorized = true;
+  String location = '~/Applications/Core Library';
+  String nextFolder = '~/Applications/Core Library';
+  String? accessError;
+  bool rejectFolder = false;
   @override
-  Future<bool> authorize() async {
-    actions.add('authorize');
+  bool sessionOnly = false;
+  @override
+  String get folderLabel => authorized ? location : '';
+  @override
+  bool get canChangeFolder => downloading == null && !restartRequired;
+  @override
+  Future<bool> authorize() => _choose('authorize', nextFolder);
+  @override
+  Future<bool> changeFolder() => _choose('change', nextFolder);
+  @override
+  Future<bool> useCoreStorage() => _choose('internal', 'Core storage');
+
+  Future<bool> _choose(String action, String path) async {
+    actions.add(action);
+    if (rejectFolder && action != 'internal') {
+      accessError = 'Choose a writable Applications folder or Core storage.';
+      changed();
+      return false;
+    }
+    accessError = null;
     authorized = true;
+    location = path;
+    if (action == 'internal') sessionOnly = false;
     changed();
     return true;
   }
@@ -109,12 +133,13 @@ class _Manager extends Fake implements MacManager {
   @override
   double? progress(String id) => busy(id) ? .25 : null;
   @override
-  String? error(String id) => id == 'access' ? null : failure;
+  String? error(String id) => id == 'access' ? accessError : failure;
   @override
   Future<void> launch(String id) async => actions.add('launch $id');
   @override
   Future<void> install(MacRelease release) async {
     expect(release, same(releases[release.id]));
+    if (!authorized && !await authorize()) return;
     actions.add('install ${release.id}');
     downloading = release.id;
     changed();
@@ -200,7 +225,8 @@ void main() {
 
   Future<void> press(WidgetTester t, String text) async {
     final button = find.text(text).first;
-    await t.ensureVisible(button);
+    await Scrollable.ensureVisible(t.element(button), alignment: .5);
+    await t.pumpAndSettle();
     await t.tap(button);
     await t.pumpAndSettle();
   }
@@ -769,6 +795,131 @@ void main() {
       );
       expect(find.text('Update Core'), findsNothing);
       expect(manager.actions, ['authorize']);
+    },
+  );
+
+  testWidgets(
+    'Mac can use private storage directly and switch only after confirmation',
+    (t) async {
+      final manager = _Manager()..authorized = false;
+      await show(t, manager, ['core', 'tipstroke']);
+      t.view.physicalSize = const Size(570, 540);
+      await t.pumpAndSettle();
+      expect(find.text('Choose Applications folder'), findsOneWidget);
+      await press(t, 'Use Core storage');
+      expect(manager.actions, ['internal']);
+      expect(find.text('Core storage'), findsOneWidget);
+      await t.ensureVisible(find.text('Core').last);
+      await t.pumpAndSettle();
+      await t.tap(find.text('Core').last);
+      await t.pumpAndSettle();
+      expect(find.textContaining('To update Core itself'), findsOneWidget);
+      expect(find.text('Update Core'), findsNothing);
+      await t.pageBack();
+      await t.pumpAndSettle();
+      await press(t, 'Change folder');
+      expect(
+        find.textContaining('apps and files stay in Core storage'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('new location'), findsOneWidget);
+      expect(find.text('Use Core storage'), findsNothing);
+      await press(t, 'Cancel');
+      expect(manager.actions, ['internal']);
+      expect(find.text('Core storage'), findsOneWidget);
+      await press(t, 'Change folder');
+      await press(t, 'Choose Applications folder');
+      expect(manager.actions, ['internal', 'change']);
+      expect(find.text('~/Applications/Core Library'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Mac shows folder rejection on Install and in the library, then recovers',
+    (t) async {
+      final manager = _Manager()
+        ..authorized = false
+        ..rejectFolder = true;
+      await show(t, manager, ['tipstroke']);
+      t.view.physicalSize = const Size(570, 540);
+      await t.pumpAndSettle();
+      await press(t, 'TipStroke');
+      await press(t, 'Install for macOS');
+      expect(manager.actions, ['authorize']);
+      expect(find.text(manager.accessError!), findsOneWidget);
+      await t.pageBack();
+      await t.pumpAndSettle();
+      final error = manager.accessError!;
+      expect(find.text(error), findsOneWidget);
+      await press(t, 'Use Core storage');
+      expect(find.text(error), findsNothing);
+      await press(t, 'TipStroke');
+      await press(t, 'Install for macOS');
+      expect(manager.actions, ['authorize', 'internal', 'install tipstroke']);
+      expect(find.textContaining('25%'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Mac keeps current session on bad change and offers private storage',
+    (t) async {
+      final manager = _Manager()
+        ..sessionOnly = true
+        ..rejectFolder = true;
+      await show(t, manager, ['tipstroke']);
+      expect(
+        find.textContaining('Access lasts until you quit'),
+        findsOneWidget,
+      );
+      await press(t, 'Change folder');
+      await press(t, 'Choose Applications folder');
+      expect(find.text('~/Applications/Core Library'), findsOneWidget);
+      expect(find.text(manager.accessError!), findsOneWidget);
+      await press(t, 'Change folder');
+      await press(t, 'Use Core storage');
+      expect(manager.actions, ['change', 'internal']);
+      expect(find.text('Core storage'), findsOneWidget);
+      expect(find.textContaining('Access lasts until you quit'), findsNothing);
+      await press(t, 'TipStroke');
+      await press(t, 'Install for macOS');
+      final change = find.widgetWithText(TextButton, 'Change folder');
+      expect(t.widget<TextButton>(change).onPressed, isNull);
+      await press(t, 'Cancel');
+      expect(t.widget<TextButton>(change).onPressed, isNotNull);
+    },
+  );
+
+  testWidgets(
+    'Mac self-update follows the selected shared Applications folder',
+    (t) async {
+      final manager = _Manager()..nextFolder = '/Applications/Core Library';
+      await show(t, manager, ['core']);
+      await press(t, 'Change folder');
+      await press(t, 'Choose Applications folder');
+      expect(find.text('/Applications/Core Library'), findsOneWidget);
+      await t.tap(find.text('Core').last);
+      await t.pumpAndSettle();
+      expect(
+        find.textContaining('move Core.app to /Applications'),
+        findsOneWidget,
+      );
+      expect(find.text('Update Core'), findsNothing);
+      manager.local['core'] = MacInstalled(version: '0.1.0', build: 1);
+      manager.changed();
+      await t.pumpAndSettle();
+      await press(t, 'Update Core');
+      manager.downloading = null;
+      manager.restartRequired = true;
+      manager.changed();
+      await t.pumpAndSettle();
+      expect(
+        find.textContaining('reopen /Applications/Core.app'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('~/Applications/Core.app'), findsNothing);
+      expect(manager.actions, ['change', 'install core']);
     },
   );
 
