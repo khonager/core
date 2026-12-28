@@ -20,13 +20,16 @@ class PairedDevices extends StatefulWidget {
     this.store,
     this.cache,
     this.session,
+    this.temporarySession,
+    this.savedDevices,
     this.legacyAvailable = true,
   });
   final bool receiveOnly, manageOnly;
   final LinuxStore? store;
   final Directory? cache;
   final Project project;
-  final WidgetBuilder? session;
+  final WidgetBuilder? session, temporarySession;
+  final bool Function()? savedDevices;
   final bool legacyAvailable;
   @override
   State<PairedDevices> createState() => _PairedDevicesState();
@@ -402,18 +405,27 @@ class _PairedDevicesState extends State<PairedDevices>
                     if (widget.session != null && !loading && !busy) ...[
                       FilledButton.icon(
                         autofocus: true,
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(builder: widget.session!),
-                        ),
+                        onPressed: () async {
+                          await Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: savedUnavailable
+                                  ? widget.temporarySession ?? widget.session!
+                                  : widget.session!,
+                            ),
+                          );
+                          if (mounted) setState(() {});
+                        },
                         icon: const Icon(Icons.devices),
                         label: Text(
                           savedUnavailable
                               ? 'Use temporary pairing'
+                              : widget.savedDevices?.call() == true
+                              ? 'Trusted devices'
                               : 'Pair phone, tablet or Deck',
                         ),
                       ),
                       const Text(
-                        'Temporary pairing • No keyring needed. Pair again after restarting.',
+                        'Pair once in secure storage. A temporary session is also available without a keyring.',
                       ),
                       const Divider(height: 32),
                     ],
