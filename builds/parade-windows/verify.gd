@@ -1,18 +1,18 @@
-extends SceneTree
-
-func _initialize():
+extends Node
+func _ready():
 	call_deferred("check")
 
 func check():
-	if ProjectSettings.get_setting("application/config/name") != "Pocket Parade" or ProjectSettings.get_setting("application/config/version") != "0.1.0":
-		quit(1)
+	var target = OS.get_executable_path().get_base_dir().path_join("PocketParade.pck")
+	if FileAccess.get_sha256(target) != "22e813fb565cc1cdd021f007204735876fcd26e606fdc348b5d51c718efa39cd" or not ProjectSettings.load_resource_pack(target):
+		get_tree().quit(1)
 		return
 	var scene = load("res://main.tscn").instantiate()
-	root.add_child(scene)
-	await process_frame
-	await process_frame
+	add_child(scene)
+	await get_tree().process_frame
+	await get_tree().process_frame
 	if scene.ui != "home" or scene.entries.is_empty():
-		quit(2)
+		get_tree().quit(2)
 		return
 	for button in scene.entries:
 		if button[1] == "demo":
@@ -20,9 +20,9 @@ func check():
 			tap.position = button[0].get_center()
 			tap.pressed = true
 			scene._input(tap)
-			await process_frame
+			await get_tree().process_frame
 			if scene.ui == "play" and scene.g.phase == "stop" and FileAccess.file_exists("user://parade.json"):
 				print("Pocket Parade demo and save verified")
-				quit(0)
+				get_tree().quit(0)
 				return
-	quit(3)
+	get_tree().quit(3)

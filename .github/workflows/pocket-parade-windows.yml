@@ -28,11 +28,16 @@ jobs:
           New-Item -Type Directory $env:APPDATA, $env:LOCALAPPDATA
           Expand-Archive PocketParade-0.1.0-Windows-x86_64.zip -DestinationPath play
           $exe = (Resolve-Path play/PocketParade-Windows/PocketParade.exe).Path
-          $check = (Resolve-Path verify.gd).Path
+          if ((Get-FileHash Check.pck).Hash -ne '6cc5f70919d6ceb6b650c1c625db2456ea0d270b0798aea451e59cc91d9787b0') { throw 'Wrong demo test' }
+          New-Item -ItemType Directory checks
+          Copy-Item $exe checks/Check.exe
+          Copy-Item Check.pck checks/Check.pck
+          Copy-Item play/PocketParade-Windows/PocketParade.pck checks/PocketParade.pck
+          $check = (Resolve-Path checks/Check.exe).Path
           foreach ($mode in @('boot','demo')) {
             $log = "$env:RUNNER_TEMP\$mode.log"
             $flags = "--headless --log-file `"$log`" --fixed-fps 60 --quit-after 300"
-            if ($mode -eq 'demo') { $flags += " --script `"$check`"" }
+            if ($mode -eq 'demo') { $exe = $check }
             $run = Start-Process -FilePath $exe -ArgumentList $flags -WorkingDirectory (Split-Path $exe) -PassThru -Wait
             Get-Content $log
             if ($run.ExitCode -ne 0 -or (Select-String -Path $log -Pattern 'ERROR:|SCRIPT ERROR:')) { throw "Game failed $mode" }
