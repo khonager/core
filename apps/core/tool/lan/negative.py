@@ -19,6 +19,10 @@ with tempfile.TemporaryDirectory(dir='.') as temp:
  await _write(_socket!,f);
  """)
  (d/'testwire.dart').write_text(src)
+ # Keep the trusted transport part with the isolated copy of its parent library.
+ (d/'trusted_protocol.dart').write_text(
+     Path('lib/platform/trusted_protocol.dart').read_text().replace(
+         "part of 'catalog_link.dart';", "part of 'testwire.dart';"))
  (d/'sender.dart').write_text(Path('tool/lan/node.dart').read_text().replace('package:core_app/platform/catalog_link.dart','testwire.dart'))
  subprocess.run(['dart','compile','exe',str(d/'sender.dart'),'-o',str(d/'sender')],check=True)
  a=start();b=subprocess.Popen([str(d/'sender')],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)

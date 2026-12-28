@@ -205,7 +205,7 @@ void main() {
           expect(
             req.url,
             Uri.parse(
-              'https://raw.githubusercontent.com/khonager/core/refs/heads/catalog/development-v1/macos-apps-v1.json',
+              'https://raw.githubusercontent.com/khonager/core/refs/heads/catalog/development-v1/macos-apps-v2.json',
             ),
           );
           if (round > 0) expect(req.headers['if-none-match'], '"additional"');
@@ -251,6 +251,37 @@ void main() {
       expect(primaryCache.read(), isNot(secondaryCache.read()));
     },
   );
+
+  test('UNAI host contract accepts only its Universal 2 layout', () {
+    final r = {
+      ...game(),
+      'id': 'unai',
+      'repo': 'khonager/UNAI',
+      'bundle': 'UNAI.app',
+      'bundleId': 'de.khonager.unai.macos.dev',
+      'executable': 'UNAI',
+      'version': '0.3.0',
+      'build': 3,
+      'tag': 'v0.3.0-dev.3-macos.52297972394.1',
+      'filename': 'UNAI-0.3.0-dev.3-macOS-universal.zip',
+      'arch': 'universal2',
+    };
+    expect(
+      MacFeed.parse(feed(1, [r]), apps: true).entries['unai']!.arch,
+      'universal2',
+    );
+    expect(() => MacFeed.parse(feed(1, [r])), throwsFormatException);
+    for (final values in [
+      {'repo': 'khonager/unai'},
+      {'bundleId': 'de.khonager.unai'},
+      {'id': 'unai-preview'},
+      {'arch': 'arm64', 'filename': 'UNAI-0.3.0-dev.3-macOS-arm64.zip'},
+      {'executable': 'unai'},
+      {'filename': 'UNAI-latest.zip'},
+    ]) {
+      expect(() => MacRelease.decode({...r, ...values}), throwsFormatException);
+    }
+  });
 
   test('Mac bootstrap and publication pins are valid', () {
     final seed = MacFeed.parse(File('assets/macos-v1.json').readAsStringSync());

@@ -50,7 +50,7 @@ class LinuxCatalogCache implements CatalogCache {
   final Directory root;
   final bool macApps, windowsApps, extra;
   String get _stem => macApps
-      ? (extra ? 'public-macos-apps-v1' : 'public-macos-v1')
+      ? (extra ? 'public-macos-apps-v2' : 'public-macos-v1')
       : extra
       ? "public-extra-v1"
       : windowsApps

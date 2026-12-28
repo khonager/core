@@ -11,6 +11,7 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.Uri
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Environment
 import android.provider.Settings
@@ -33,11 +34,36 @@ class MainActivity : FlutterActivity() {
 
     private val sessions by lazy { Sessions(this) }
 
+    // This only permits receiving Wi-Fi discovery packets while Devices is open.
+    // It never starts sharing or keeps the CPU awake.
+    private var coreResumed = false
+    private var discoveryLock: WifiManager.MulticastLock? = null
+
+    private fun lanMulticast(enabled: Boolean): Boolean {
+        if (!enabled || !coreResumed) {
+            val lock = discoveryLock
+            if (lock?.isHeld == true) lock.release()
+            discoveryLock = null
+            return !enabled
+        }
+        if (discoveryLock?.isHeld == true) return true
+        val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+            ?: return false
+        val lock = wifi.createMulticastLock("Core:Devices")
+        lock.setReferenceCounted(false)
+        lock.acquire()
+        discoveryLock = lock
+        return lock.isHeld
+    }
+
     override fun onResume() {
         super.onResume()
+        coreResumed = true
         sessions.resume(this)
     }
     override fun onPause() {
+        coreResumed = false
+        runCatching { lanMulticast(false) }
         if (Sessions.foreground.get() === this) Sessions.foreground.clear()
         super.onPause()
     }
@@ -50,6 +76,7 @@ class MainActivity : FlutterActivity() {
                     val id = call.argument<String>("id") ?: ""
                     val pkg = call.argument<String>("package")
                     when (call.method) {
+                        "lanMulticast" -> result.success(lanMulticast(call.argument<Boolean>("enabled") == true))
                         "androidApi" -> result.success(Build.VERSION.SDK_INT)
                         "supportedAbis" -> result.success(Build.SUPPORTED_ABIS.toList())
                         "installedDigest" -> {

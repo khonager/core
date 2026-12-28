@@ -117,7 +117,7 @@ Future<void> main(List<String> args) async {
   check(!await output.exists(), 'Output must be a new file');
   final raw = await File(args.first).readAsString();
   final apps = additionalMacApps.contains(args[2]);
-  final seed = apps ? 'macos-apps-v1.json' : 'macos-v1.json';
+  final seed = apps ? 'macos-apps-v2.json' : 'macos-v1.json';
   final old = MacFeed.parse(
     raw,
     apps: apps,

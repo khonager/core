@@ -1,7 +1,7 @@
 import 'package:basic_utils/basic_utils.dart' show CryptoUtils, X509Utils;
 
 /// New local TLS identity. No external binary, files, or external trust roots.
-/// Only the legacy receiver may persist this pair, via its secure vault.
+/// Durable LAN pairing rotates this pair in memory on each start.
 ({String certificate, String privateKey}) newLocalCertificate() {
   final pair = CryptoUtils.generateEcKeyPair();
   final csr = X509Utils.generateEccCsrPem(

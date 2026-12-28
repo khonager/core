@@ -74,6 +74,9 @@ void main() {
       await t.tap(find.text('Pair phone, tablet or Deck'));
       await t.pumpAndSettle();
       expect(find.text('LAN off'), findsOneWidget);
+      await t.ensureVisible(find.text('Use temporary pairing'));
+      await t.tap(find.text('Use temporary pairing'));
+      await t.pumpAndSettle();
       // Seed only the test's in-memory session. No shipping pairing shortcut.
       final pending = (await t.runAsync(_pending))!;
       final dynamic view = t.state(find.byType(CatalogSession));

@@ -66,7 +66,7 @@ Future<void> main() async {
         additional = MacCatalog.apps(
           preferences,
           github.client,
-          await rootBundle.loadString('assets/macos-apps-v1.json'),
+          await rootBundle.loadString('assets/macos-apps-v2.json'),
           cache: openCatalogCache(macApps: true, extra: true),
         );
       } catch (_) {

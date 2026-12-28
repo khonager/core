@@ -22,10 +22,13 @@ import 'theme.dart';
 import 'library_screen.dart';
 import 'paired_devices.dart';
 import 'catalog_session.dart';
+import 'trusted_devices.dart';
 
 Widget coreHome(Library library) {
   if (!library.device.linux &&
-      (library.device.android || library.device.windows)) {
+      (library.device.android ||
+          library.device.windows ||
+          library.device.host == TargetPlatform.macOS)) {
     return _LibraryWithDevices(library);
   }
   if (!library.device.linux || !LinuxStore.supported) {
@@ -61,7 +64,7 @@ class _LibraryWithDevicesState extends State<_LibraryWithDevices> {
         final eos = library.projects
             .where((p) => p.developmentFeed)
             .firstOrNull;
-        if (eos == null && !library.device.windows) {
+        if (eos == null && library.device.android) {
           return LibraryScreen(library: library);
         }
         return PopScope(
@@ -71,12 +74,16 @@ class _LibraryWithDevicesState extends State<_LibraryWithDevices> {
           },
           child: Scaffold(
             body: devices
-                ? library.device.windows
-                      ? CatalogSession(library)
+                ? !library.device.android
+                      ? TrustedDevices(library)
                       : PairedDevices(
                           project: eos!,
                           manageOnly: true,
-                          session: (_) => CatalogSession(library),
+                          session: (_) => TrustedDevices(library),
+                          savedDevices: () =>
+                              library.preferences.get(TrustedDevices.optIn) ==
+                              true,
+                          temporarySession: (_) => CatalogSession(library),
                         )
                 : LibraryScreen(library: library),
             bottomNavigationBar: NavigationBar(
@@ -582,7 +589,10 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
       context,
       MaterialPageRoute(
         builder: (_) => PairedDevices(
-          session: (_) => CatalogSession(widget.library, games: games),
+          session: (_) => TrustedDevices(widget.library, games: games),
+          savedDevices: () =>
+              widget.library.preferences.get(TrustedDevices.optIn) == true,
+          temporarySession: (_) => CatalogSession(widget.library, games: games),
           legacyAvailable: !eos.locked && !eos.checking && eos.dev,
           receiveOnly: true,
           project: eos.project,

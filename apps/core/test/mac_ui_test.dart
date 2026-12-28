@@ -135,12 +135,14 @@ class _Manager extends Fake implements MacManager {
 
 // Replace only the native installation boundary for the HTTP and catalog test.
 class _Store extends Fake implements MacStore {
+  MacRelease? committed;
   MacInstalled? app;
   final commits = <List<int>>[];
   int launches = 0;
 
   @override
-  Future<MacInstalled?> installed(MacRelease release) async => app;
+  Future<MacInstalled?> installed(MacRelease release) async =>
+      release.id == committed?.id ? app : null;
   @override
   Future<void> install(
     MacRelease release,
@@ -148,6 +150,7 @@ class _Store extends Fake implements MacStore {
     bool Function()? isCurrent,
   }) async {
     commits.add(await archive.readAsBytes());
+    committed = release;
     app = MacInstalled(version: release.version, build: release.build);
   }
 
@@ -202,7 +205,162 @@ void main() {
     await t.pumpAndSettle();
   }
 
+  Future<void> transfer(
+    WidgetTester t,
+    MacManager manager,
+    String id,
+    String label,
+  ) async {
+    // Real file locks, I/O, streaming and SHA verification run outside fake time.
+    await t.runAsync(() async {
+      final finished = Completer<void>();
+      void onChange() {
+        if (!manager.busy(id) && !finished.isCompleted) {
+          finished.complete();
+        }
+      }
+
+      manager.addListener(onChange);
+      try {
+        await t.tap(find.text(label));
+        await finished.future.timeout(const Duration(seconds: 5));
+      } finally {
+        manager.removeListener(onChange);
+      }
+    });
+    await t.pumpAndSettle();
+  }
+
   for (final arm64 in [true, false]) {
+    testWidgets(
+      'CoreApp installs Universal UNAI on ${arm64 ? 'Apple silicon' : 'Intel'} through the Mac apps feed',
+      (t) async {
+        t.view.devicePixelRatio = 1;
+        t.view.physicalSize = const Size(1280, 900);
+        addTearDown(t.view.resetPhysicalSize);
+        addTearDown(t.view.resetDevicePixelRatio);
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final cache = Directory.systemTemp.createTempSync('core-unai-ui-');
+        addTearDown(() => cache.deleteSync(recursive: true));
+
+        // Exercise the publisher's release contract with synthetic archive bytes.
+        const bytes = [80, 75, 3, 4, 85, 78, 65, 73];
+        const tag = 'v0.3.0-dev.3-macos.52297972394.1';
+        const name = 'UNAI-0.3.0-dev.3-macOS-universal.zip';
+        final url = Uri.https(
+          'github.com',
+          '/khonager/UNAI/releases/download/$tag/$name',
+        );
+        final primary = feed(1, [game()]);
+        final secondary = feed(1, [
+          {
+            ...game(3),
+            'id': 'unai',
+            'repo': 'khonager/UNAI',
+            'tag': tag,
+            'filename': name,
+            'bundle': 'UNAI.app',
+            'bundleId': 'de.khonager.unai.macos.dev',
+            'executable': 'UNAI',
+            'version': '0.3.0',
+            'arch': 'universal2',
+            'size': bytes.length,
+            'sha256': sha256.convert(bytes).toString(),
+          },
+        ]);
+        final downloads = <Uri>[];
+        final client = MockClient((request) async {
+          if (request.url == MacCatalog.endpoint) {
+            return http.Response(primary, 200);
+          }
+          if (request.url ==
+              MacCatalog.endpoint.resolve('macos-apps-v2.json')) {
+            return http.Response(secondary, 200);
+          }
+          if (request.url.host == 'api.github.com' &&
+              const {
+                'releases',
+                'runs',
+                'commits',
+              }.contains(request.url.pathSegments.last)) {
+            return http.Response('[]', 200);
+          }
+          downloads.add(request.url);
+          return request.url == url
+              ? http.Response.bytes(bytes, 200)
+              : http.Response('', 404);
+        });
+        final empty = feed(0, []);
+        final store = _Store();
+        final manager = MacManager(
+          MacCatalog(prefs, client, empty),
+          apps: MacCatalog.apps(prefs, client, empty),
+          store: store,
+          cache: cache,
+          arm64: arm64,
+        );
+        final device = _Mac(true);
+        final library = Library(
+          mac: manager,
+          github: GitHub(client: client),
+          preferences: prefs,
+          device: device,
+        );
+        addTearDown(library.dispose);
+        await t.runAsync(() async {
+          await library.init();
+          await manager.refresh(force: true);
+        });
+        expect(
+          library.projects.singleWhere((p) => p.id == 'unai').name,
+          'UNAI',
+        );
+        expect(
+          library.projects.singleWhere((p) => p.id == 'unai-preview').name,
+          'UNAI Preview',
+        );
+        expect(manager.available('unai-preview'), isFalse);
+        final originalGame = manager.release('elemental', true)!;
+        await t.pumpWidget(CoreApp(library: library));
+        await t.pumpAndSettle();
+        await press(t, 'Apps');
+        expect(find.text('UNAI'), findsOneWidget);
+        expect(find.text('UNAI Preview'), findsNothing);
+        await press(t, 'UNAI');
+        expect(find.textContaining('0.3.0 (build 3) ·'), findsOneWidget);
+        expect(find.textContaining('APK'), findsNothing);
+        await press(t, 'Stable');
+        expect(find.text('Install for macOS'), findsNothing);
+        expect(downloads, isEmpty);
+        await press(t, 'Development');
+        await transfer(t, manager, 'unai', 'Install for macOS');
+        expect(downloads, [url]);
+        expect(store.commits, [bytes]);
+        final app = store.committed!;
+        expect(app.id, 'unai');
+        expect(app.arch, 'universal2');
+        expect(app.bundleId, 'de.khonager.unai.macos.dev');
+        expect(app.bundle, 'UNAI.app');
+        expect(app.executable, 'UNAI');
+        expect(find.text('Installed 0.3.0 (build 3) · macOS'), findsOneWidget);
+        await press(t, 'Open');
+        expect(store.launches, 1);
+        expect(device.opened, isEmpty);
+        expect(manager.installed('unai-preview'), isNull);
+        expect(manager.installed('elemental'), isNull);
+        expect(manager.release('elemental', true)!.same(originalGame), isTrue);
+        await press(t, 'Supported on this device');
+        await t.enterText(find.byType(TextField).first, 'UNAI Prev');
+        await t.pumpAndSettle();
+        await press(t, 'UNAI Preview');
+        expect(find.textContaining('No verified macOS build'), findsOneWidget);
+        expect(find.textContaining('APK'), findsNothing);
+        expect(find.text('Install for macOS'), findsNothing);
+        expect(find.text('Open'), findsNothing);
+      },
+    );
+
     testWidgets(
       'CoreApp on ${arm64 ? 'Apple silicon' : 'Intel'} filters both Mac feeds by architecture and channel',
       (t) async {
@@ -631,28 +789,7 @@ void main() {
       await t.pumpAndSettle();
       await press(t, 'Games');
       await press(t, 'Element of Survival');
-      Future<void> transfer(String label) async {
-        // Real file locks, I/O, streaming and SHA verification run outside fake time.
-        await t.runAsync(() async {
-          final finished = Completer<void>();
-          void onChange() {
-            if (!manager.busy('elemental') && !finished.isCompleted) {
-              finished.complete();
-            }
-          }
-
-          manager.addListener(onChange);
-          try {
-            await t.tap(find.text(label));
-            await finished.future.timeout(const Duration(seconds: 5));
-          } finally {
-            manager.removeListener(onChange);
-          }
-        });
-        await t.pumpAndSettle();
-      }
-
-      await transfer('Install for macOS');
+      await transfer(t, manager, 'elemental', 'Install for macOS');
       expect(store.commits, [
         [80, 75, 3, 1],
       ]);
@@ -670,14 +807,14 @@ void main() {
         EnginePhase.sendSemanticsUpdate,
         const Duration(seconds: 3),
       );
-      await transfer('Update for macOS');
+      await transfer(t, manager, 'elemental', 'Update for macOS');
       expect(store.commits, hasLength(1));
       expect(manager.error('elemental'), isNotNull);
       expect(find.text('Installed 0.38.0 (build 1) · macOS'), findsOneWidget);
       await press(t, 'Play');
       expect(store.launches, 1);
       damaged = false;
-      await transfer('Update for macOS');
+      await transfer(t, manager, 'elemental', 'Update for macOS');
       expect(store.commits.last, [80, 75, 3, 2]);
       expect(downloads, hasLength(3));
       expect(

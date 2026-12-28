@@ -13,8 +13,9 @@ const _gameNames = {
 // The first Core for Mac client knows the original game, Core, TipStroke and
 // ARM64 Trans formats. Other applications get their own versioned catalog so
 // an incompatible new app cannot block an older client's self-update.
-const additionalMacApps = {'typesync', 'majika', 'trace'};
+const additionalMacApps = {'typesync', 'majika', 'trace', 'unai'};
 const _apps = {
+  'unai': ('UNAI', 'UNAI', 'de.khonager.unai.macos.dev', 'UNAI'),
   'trans': ('Trans', 'trans', 'de.khonager.trans.macos.dev', 'trans'),
   'typesync': ('TypeSync', 'typesync', 'de.khonager.typesync', 'typesync'),
   'majika': ('Majika', 'majika', 'de.khonager.majika', 'majika'),
@@ -106,7 +107,11 @@ class MacRelease {
     final build = number('build', 2147483647);
     final appVariants = additionalMacApps.contains(id) || id == 'trans';
     final thin = r['arch'] == 'arm64';
-    _require(thin ? appVariants : (r['arch'] == 'universal2' && id != 'trans'));
+    _require(
+      thin
+          ? appVariants && id != 'unai'
+          : r['arch'] == 'universal2' && id != 'trans',
+    );
     final suffix = thin ? 'arm64' : 'universal';
     final game = _gameNames[id];
     final app = _apps[id];

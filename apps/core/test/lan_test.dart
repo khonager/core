@@ -63,7 +63,7 @@ void main() {
         await t.tap(find.text('Devices'));
         await t.pumpAndSettle();
         expect(find.text('LAN off'), findsOneWidget);
-        expect(find.text('Enable for 10 minutes'), findsOneWidget);
+        expect(find.text('Enable trusted devices'), findsOneWidget);
         expect(find.text('Receive once'), findsNothing);
         expect(
           find.textContaining('Windows previews are unsigned'),
@@ -93,7 +93,7 @@ void main() {
     await t.tap(find.text('Pair phone, tablet or Deck'));
     await t.pumpAndSettle();
     expect(find.text('LAN off'), findsOneWidget);
-    expect(find.text('Enable for 10 minutes'), findsOneWidget);
+    expect(find.text('Enable trusted devices'), findsOneWidget);
     expect(find.text('Receive once'), findsNothing);
     await t.pageBack();
     await t.pumpAndSettle();

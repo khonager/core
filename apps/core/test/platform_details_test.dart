@@ -172,7 +172,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('LAN off'), findsOneWidget);
     expect(find.textContaining('This device · Windows'), findsOneWidget);
-    expect(find.text('Enable for 10 minutes'), findsOneWidget);
+    expect(find.text('Enable trusted devices'), findsOneWidget);
     expect(find.textContaining('APK'), findsNothing);
     await tester.tap(find.text('Library'));
     await tester.pumpAndSettle();
