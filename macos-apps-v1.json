@@ -1,6 +1,6 @@
 {
   "schema": "core-macos-1",
-  "revision": 1,
+  "revision": 2,
   "releases": [
     {
       "id": "trace",
@@ -18,6 +18,40 @@
       "version": "0.1.0",
       "build": 8,
       "executable": "Trace"
+    },
+    {
+      "id": "majika",
+      "repo": "khonager/Majika",
+      "tag": "v1.0.0-dev.81-macos.52322446132.1",
+      "filename": "Majika-1.0.0-dev.81-macOS-universal.zip",
+      "commit": "e0653adecda7088294ae3a81a15e578622dc4b2a",
+      "size": 38033061,
+      "assetId": 959584593,
+      "sha256": "f54b61e061e8572c91ef375cc2f0a73e008cbdf663075381dcde99196f723217",
+      "channel": "development",
+      "arch": "universal2",
+      "bundle": "majika.app",
+      "bundleId": "de.khonager.majika",
+      "version": "1.0.0",
+      "build": 81,
+      "executable": "majika"
+    },
+    {
+      "id": "typesync",
+      "repo": "khonager/TypeSync",
+      "tag": "v1.1.22-dev.646-macos.52331192865.1",
+      "filename": "TypeSync-1.1.22-dev.646-macOS-universal.zip",
+      "commit": "5fde10153654f11bddb7e5bd0cb0b111ce306133",
+      "size": 48807484,
+      "assetId": 959794187,
+      "sha256": "a3a35f090964ad45d798b772f505ea845901d4ff7d1def78b7f896a8610ecd08",
+      "channel": "development",
+      "arch": "universal2",
+      "bundle": "typesync.app",
+      "bundleId": "de.khonager.typesync",
+      "version": "1.1.22",
+      "build": 646,
+      "executable": "typesync"
     }
   ]
 }
