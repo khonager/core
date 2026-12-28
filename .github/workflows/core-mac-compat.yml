@@ -1,0 +1,54 @@
+name: Mac release compatibility checks
+on:
+  push:
+    branches: [qa/core-preview4-launch]
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.repository == 'khonager/core'
+    runs-on: macos-15
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: apps/core
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate preview 4 downloaded ZIP and launch a disposable image on Apple silicon
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          tmp=$(mktemp -d "$RUNNER_TEMP/check-XXXXXX")
+          curl -fsSL --proto '=https' --proto-redir '=https' --retry 2 --max-time 120 --max-filesize 21141017 \
+            -o "$tmp/core.zip" https://github.com/khonager/core/releases/download/macos-v0.1.0-preview.4/Core-0.1.0-preview.4-macOS-universal.zip
+          echo "3039f6d428ccfd82378f1a1f185ba411d018501d435bc54e8eec71b4652387dc  $tmp/core.zip" | shasum -a 256 -c -
+          ditto -x -k "$tmp/core.zip" "$tmp"
+          codesign --verify --deep --strict --all-architectures "$tmp/Core.app"
+          bash tool/dmg/build.sh "$tmp/Core.app" "$tmp/local.dmg"
+          bash tool/dmg/check.sh "$tmp/local.dmg"
+      - name: Real AppKit sheet cancellation and scoped bookmark persistence in a clean sandbox
+        if: success() || failure()
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d "$RUNNER_TEMP/sandbox-XXXXXX")
+          app="$tmp/FolderCheck.app"
+          mkdir -p "$app/Contents/MacOS"
+          cat > "$app/Contents/Info.plist" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plist version="1.0"><dict>
+          <key>CFBundleIdentifier</key><string>dev.khonager.core.test.folder</string>
+          <key>CFBundleExecutable</key><string>Check</string>
+          <key>CFBundlePackageType</key><string>APPL</string>
+          </dict></plist>
+          PLIST
+          python3 tool/dmg/folder_fixture.py > "$tmp/main.swift"
+          xcrun swiftc -swift-version 5 "$tmp/main.swift" -o "$app/Contents/MacOS/Check"
+          codesign --sign - --entitlements macos/Runner/Release.entitlements "$app"
+          codesign --verify --strict "$app"
+          "$app/Contents/MacOS/Check" initial
+          "$app/Contents/MacOS/Check" restart
