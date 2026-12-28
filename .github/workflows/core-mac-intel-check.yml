@@ -1,0 +1,85 @@
+name: Core Mac preview 5 Intel qualification
+on:
+  push:
+    branches: ['distribution/qualify-mac-intel-v5']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: verify-preview-5-intel
+  cancel-in-progress: false
+jobs:
+  intel:
+    if: github.repository == 'khonager/core'
+    runs-on: macos-26-intel
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 49f8f76001db9373bd61ca73147c031dfa47b795
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: '18072067069'
+          merge-multiple: true
+          github-token: ${{ github.token }}
+          run-id: '52342958340'
+          path: ${{ runner.temp }}/package
+      - name: Confirm the exact two Apple silicon qualified files
+        working-directory: ${{ runner.temp }}/package
+        run: |
+          set -euo pipefail
+          zip=Core-0.1.0-preview.5-macOS-universal.zip
+          dmg=Core-0.1.0-preview.5-macOS-universal.dmg
+          echo "0ff7765fbec030d8b4531ad5976ea6a1e0431f61959e312d3bc38497a4c4d839  $zip" | shasum -a 256 -c -
+          echo "6319f8ecaf7dcb1125472fce26f864ff59f3688c94c2c40425145b20e49748a8  $dmg" | shasum -a 256 -c -
+          shasum -a 256 "$zip" | cmp - "$zip.sha256"
+          shasum -a 256 "$dmg" | cmp - "$dmg.sha256"
+      - name: Validate copies from the production DMG through LaunchServices on native Intel
+        working-directory: apps/core
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = x86_64
+          bash tool/dmg/check.sh "$RUNNER_TEMP/package/Core-0.1.0-preview.5-macOS-universal.dmg"
+  release:
+    needs: intel
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: '18072067069'
+          merge-multiple: true
+          github-token: ${{ github.token }}
+          run-id: '52342958340'
+          path: ${{ runner.temp }}/package
+      - name: Confirm the exact two Apple silicon qualified files
+        working-directory: ${{ runner.temp }}/package
+        run: |
+          set -euo pipefail
+          zip=Core-0.1.0-preview.5-macOS-universal.zip
+          dmg=Core-0.1.0-preview.5-macOS-universal.dmg
+          echo "0ff7765fbec030d8b4531ad5976ea6a1e0431f61959e312d3bc38497a4c4d839  $zip" | shasum -a 256 -c -
+          echo "6319f8ecaf7dcb1125472fce26f864ff59f3688c94c2c40425145b20e49748a8  $dmg" | shasum -a 256 -c -
+          shasum -a 256 "$zip" | cmp - "$zip.sha256"
+          shasum -a 256 "$dmg" | cmp - "$dmg.sha256"
+      - name: Publish the verified Mac Development preview
+        working-directory: ${{ runner.temp }}/package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=macos-v0.1.0-preview.5
+          zip=Core-0.1.0-preview.5-macOS-universal.zip
+          dmg=Core-0.1.0-preview.5-macOS-universal.dmg
+          head=49f8f76001db9373bd61ca73147c031dfa47b795
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/distribution/$tag" --jq .object.sha)" = "$head"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/52342958340" --jq .head_sha)" = "$head"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/jobs/161900384577" --jq .conclusion)" = success
+          gh api --silent -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$head"
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --latest=false \
+            --title "Core for Mac · ${tag#macos-v}" \
+            --notes 'Development for macOS 13+, Intel and Apple silicon. Open the DMG and drag Core to Applications. Eject the disk, then open the installed copy. Choose that Applications folder in Core for managed installs and self-updates. Core storage works without folder approval for apps and games. Changing folders leaves previous files in place. ZIP retained for Core updates. Ad hoc signature only, no Developer ID or Apple notarization. Gatekeeper may block these previews.' "$zip" "$zip.sha256" "$dmg" "$dmg.sha256"
