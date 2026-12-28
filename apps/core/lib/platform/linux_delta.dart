@@ -138,6 +138,8 @@ class EosDelta extends LinuxDelta {
   final File readme;
   @override
   final String baseVersion, targetVersion;
+  static String folder(String version) =>
+      'Elemental-Crossing-v${version.endsWith('.0') ? version.substring(0, version.length - 2) : version}-Linux';
   static const kept = {
     'elemental',
     'Asset Credits.txt',
@@ -156,8 +158,6 @@ class EosDelta extends LinuxDelta {
     required String executable,
     required bool Function() cancelled,
   }) async {
-    String folder(String version) =>
-        'Elemental-Crossing-v${version.endsWith('.0') ? version.substring(0, version.length - 2) : version}-Linux';
     final old = folder(baseVersion), next = folder(targetVersion);
     _requireDelta(
       receipt['executable'] == '$old/elemental' &&
@@ -347,5 +347,82 @@ final class FileDelta extends LinuxDelta {
       hashes[path] = after['digest'];
     }
     return hashes;
+  }
+}
+
+/// Build every intermediate version inside the store's private staging
+/// directory. Only the last result can receive a receipt or become current.
+final class EosDeltaChain extends LinuxDelta {
+  EosDeltaChain(this.steps);
+  static const maxSteps = 4;
+  final List<({File patch, EosDelta delta})> steps;
+  @override
+  String get projectId => 'elemental';
+  @override
+  bool get development => true;
+  @override
+  String get baseVersion => steps.first.delta.baseVersion;
+  @override
+  String get targetVersion => steps.last.delta.targetVersion;
+
+  @override
+  Future<Map<String, String>> stage({
+    required File patch,
+    required Directory target,
+    required File Function(String) source,
+    required Map receipt,
+    required String executable,
+    required bool Function() cancelled,
+  }) async {
+    _requireDelta(
+      steps.length >= 2 &&
+          steps.length <= maxSteps &&
+          steps.last.patch.path == patch.path &&
+          receipt['dev'] == true,
+    );
+    var previous = receipt;
+    var input = source;
+    Directory? scratch;
+    for (final (index, step) in steps.indexed) {
+      final d = step.delta;
+      _requireDelta(
+        d.baseVersion == previous['version'] &&
+            RegExp(r'^\d{1,6}\.\d{1,6}\.\d{1,6}$').hasMatch(d.targetVersion),
+      );
+      final last = index == steps.length - 1;
+      final output = last ? target : await target.parent.createTemp('step-');
+      final folder = EosDelta.folder(d.targetVersion);
+      final runner = '$folder/elemental';
+      _requireDelta(!last || runner == executable);
+      final files = await d.stage(
+        patch: step.patch,
+        target: output,
+        source: input,
+        receipt: previous,
+        executable: runner,
+        cancelled: cancelled,
+      );
+      await scratch?.delete(recursive: true);
+      if (last) return files;
+      scratch = output;
+      previous = {
+        'files': files,
+        'version': d.targetVersion,
+        'executable': runner,
+      };
+      input = (path) {
+        checkGamePath(path);
+        _requireDelta(
+          files.containsKey(path) &&
+              FileSystemEntity.typeSync(
+                    '${output.path}/$folder',
+                    followLinks: false,
+                  ) ==
+                  FileSystemEntityType.directory,
+        );
+        return File('${output.path}/$path');
+      };
+    }
+    throw const FormatException('Incomplete game update.');
   }
 }

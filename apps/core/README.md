@@ -160,11 +160,13 @@ Upload one matching `Elemental-Crossing-vX.Y.Z-Linux.tar.gz`, omitting a zero
 patch in the filename and folder, e.g. `Elemental-Crossing-v0.5-Linux.tar.gz`.
 Preserve the executable, pack and credit filenames. No EOS build is offered on Stable.
 
-Linux and Steam Deck automatically try a smaller update on compatible EOS
-installations. Core verifies the installed game, copies unchanged files, and
-reconstructs the pack in a fresh directory before switching the launcher.
-Keep enough space for both installations. If the patch cannot be verified,
-Core downloads the full build. Cancelling stops both paths.
+On Linux and Steam Deck, the EOS card shows the download size before you
+choose **Update**. After a skipped release Core can combine up to four verified
+patches. It stages them locally and switches the launcher only after the final
+files pass verification. Allow room for the installed game and up to two staged
+copies. An interruption leaves the current version in place. Choose **Retry
+small** to resume. **Download full** asks for confirmation and shows the full
+size. First installs always need the complete game.
 
 For future updates, include `deltaDigest` (the `sha256:…` digest of the
 `.delta.json` asset) in the tagged Linux distribution manifest. Publish that

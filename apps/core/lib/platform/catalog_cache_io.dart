@@ -30,10 +30,15 @@ class LinuxCatalogCache implements CatalogCache {
     Directory data, {
     this.windowsApps = false,
     this.extra = false,
+    this.history = false,
   }) : root = Directory('${data.path}/khonager-core');
   final Directory root;
-  final bool windowsApps, extra;
-  String get _stem => extra
+  final bool windowsApps, extra, history;
+  @override
+  CatalogCache get eosHistory => LinuxCatalogCache(root.parent, history: true);
+  String get _stem => history
+      ? 'public-eos-history-v1'
+      : extra
       ? "public-extra-v1"
       : windowsApps
       ? 'public-windows-v3'

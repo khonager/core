@@ -674,6 +674,36 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     focusAction();
   }
 
+  Future<void> confirmFull() async {
+    final item = game;
+    final build = item.offer;
+    final base = item.installed?['digest'];
+    final retry = item.deltaFailed;
+    if (build == null || base == null || !item.canInstall || item.locked) {
+      return;
+    }
+    final approved = await confirm(
+      'Download full game?',
+      'Download ${item.project.name} ${LinuxGame.label(build.version)} (${downloadSize(build.size)})? Your saves stay on this device.',
+      'Download full',
+    );
+    if (!mounted) return;
+    if (approved &&
+        item == game &&
+        item.offer?.digest == build.digest &&
+        item.installed?['digest'] == base &&
+        item.canInstall &&
+        item.deltaFailed == retry &&
+        !item.locked &&
+        (retry ||
+            (item.deltaBytes == null &&
+                !item.checking &&
+                item.fullReason != null))) {
+      await item.installFull();
+    }
+    focusAction();
+  }
+
   Future<void> remove() async {
     final item = game;
     if (await confirm(
@@ -877,14 +907,43 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     );
   }
 
+  String downloadSize(int bytes) {
+    if (bytes < 1000) return '$bytes B';
+    if (bytes < 1000000) return '${(bytes / 1000).toStringAsFixed(1)} kB';
+    return '${(bytes / 1000000).toStringAsFixed(bytes < 10000000 ? 2 : 1)} MB';
+  }
+
   Widget actionRow() {
     final g = game;
     final build = g.offer;
     final installed = g.installed;
     final busy = g.action;
+    final small = g.deltaBytes;
+    final total = g.tryingDelta ? small : build?.size;
+    final failed =
+        !g.locked && g.deltaFailed && g.canInstall && installed != null;
+    final checkingSmall =
+        g.project.developmentFeed &&
+        g.checking &&
+        g.canInstall &&
+        installed != null &&
+        !g.differentChannel &&
+        !failed &&
+        small == null;
+    final reason = !g.locked && g.canInstall && !checkingSmall
+        ? g.fullReason
+        : null;
+    final fullOnly =
+        reason != null &&
+        small == null &&
+        installed != null &&
+        !g.differentChannel &&
+        !failed;
     final canCancel =
         busy == GameAction.downloading || busy == GameAction.installing;
     final state = switch (busy) {
+      GameAction.downloading when g.tryingDelta && small != null =>
+        'Downloading small update · ${downloadSize(g.bytes)} / ${downloadSize(small)}',
       GameAction.downloading when g.tryingDelta =>
         'Checking for a smaller update…',
       GameAction.downloading =>
@@ -896,7 +955,11 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
       GameAction.checking => 'Checking installed files…',
       GameAction.running => 'Playing · Quit the game to return here',
       null when g.external => 'Game in use · Close it before making changes',
-      null when g.problem != null => g.problem!,
+      null when failed => reason ?? g.problem ?? 'Small update interrupted.',
+      null when checkingSmall => 'Checking for a smaller update…',
+      null when g.problem != null && !fullOnly => g.problem!,
+      null when g.canInstall && small != null =>
+        'Update to ${LinuxGame.label(build!.version)}  ·  Small update up to ${downloadSize(small)}',
       null when g.canInstall =>
         '${g.differentChannel
             ? 'Switch to'
@@ -921,15 +984,29 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
           state,
           style: TextStyle(
             fontSize: 17,
-            color: g.problem != null ? CoreColors.red : CoreColors.ink,
+            color: failed || g.problem != null
+                ? CoreColors.red
+                : CoreColors.ink,
             fontWeight: FontWeight.w600,
           ),
         ),
+        if (failed && small != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            'Retrying the small update uses up to ${downloadSize(small)}.',
+            style: textTheme.bodyMedium,
+          ),
+        ] else if (reason != null && reason != state) ...[
+          const SizedBox(height: 6),
+          Text(reason, style: textTheme.bodyMedium),
+          if (fullOnly && g.problem != null && g.problem != reason)
+            Text(g.problem!, style: const TextStyle(color: CoreColors.red)),
+        ],
         const SizedBox(height: 16),
         if (canCancel) ...[
           LinearProgressIndicator(
-            value: busy == GameAction.downloading && !g.tryingDelta
-                ? g.bytes / build!.size
+            value: busy == GameAction.downloading && total != null && total > 0
+                ? (g.bytes / total).clamp(0.0, 1.0)
                 : null,
             color: CoreColors.blue,
             backgroundColor: CoreColors.surface,
@@ -958,9 +1035,13 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
                     node: primary,
                     auto: true,
                   ),
-                if (g.canInstall)
+                if (g.canInstall && !checkingSmall)
                   button(
-                    g.problem != null
+                    failed
+                        ? 'Retry small'
+                        : fullOnly
+                        ? 'Download full'
+                        : g.problem != null
                         ? 'Retry'
                         : installed == null
                         ? 'Install'
@@ -968,10 +1049,16 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
                         ? 'Switch build'
                         : 'Update',
                     Icons.download_rounded,
-                    install,
+                    fullOnly ? confirmFull : install,
                     main: installed == null,
                     node: installed == null ? primary : null,
                     auto: installed == null,
+                  ),
+                if (failed)
+                  button(
+                    'Download full · ${downloadSize(build!.size)}',
+                    Icons.download_rounded,
+                    confirmFull,
                   ),
                 if (installed == null &&
                     !g.canInstall &&
@@ -1011,6 +1098,11 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
                 ),
             ];
             if (actions.isEmpty) return const SizedBox.shrink();
+            if (failed &&
+                constraints.maxWidth >= 620 &&
+                MediaQuery.textScalerOf(context).scale(16) <= 21) {
+              return Wrap(spacing: 12, runSpacing: 10, children: actions);
+            }
             if (constraints.maxWidth < actions.length * 210 ||
                 MediaQuery.textScalerOf(context).scale(16) > 21) {
               return Column(

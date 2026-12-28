@@ -354,7 +354,20 @@ void main() {
         });
       }
       expect(game.offer?.digest, hash(full));
-      await game.install();
+      final reviewed = game.offer!;
+      final offeredPatch = game.deltaBytes != null;
+      if (offeredPatch) {
+        await game.install();
+        expect(requests, isNot(contains('$to.tar.gz')));
+      }
+      if (!cancelling && game.installed?['version'] == '0.22.0') {
+        // This test injects its own release instead of a catalog refresh.
+        game.offer = reviewed;
+        expect(game.deltaFailed, offeredPatch);
+        expect(game.fullReason, isNotNull);
+        expect(Link(root).targetSync(), before);
+        await game.installFull();
+      }
       if (alt) {
         expect(requests.first, other);
         expect(requests, isNot(contains(meta)));

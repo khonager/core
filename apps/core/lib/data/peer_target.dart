@@ -5,6 +5,7 @@ import '../platform/direct_peer.dart';
 import '../platform/linux_store.dart';
 import 'github.dart';
 import 'linux_download.dart';
+import 'linux_updates.dart';
 import 'paired_catalog.dart';
 
 class PeerTarget {
@@ -15,6 +16,9 @@ class PeerTarget {
   final GitHub github;
   LinuxDownload? _download;
   bool _cancelled = false;
+  // Keep local diagnostics off the wire.
+  String? updateProblem;
+
   void stop() {
     _cancelled = true;
     _download?.cancel();
@@ -41,7 +45,7 @@ class PeerTarget {
     LinuxBuild? offer;
     Future<LinuxBuild?> latest(Project p) async => LinuxBuild.latest(
       p,
-      await github.releases(p),
+      await github.releases(p, revalidate: true),
       true,
       Directory('${cache.path}/offline'),
     );
@@ -66,6 +70,11 @@ class PeerTarget {
         final chosen = offer!;
         final base = old;
         if (!await stillPaired() || !active()) return denied;
+        if (base != null && chosen.preview?.deltaDigest == null) {
+          updateProblem =
+              'No verified patch. Open EOS in the Deck library to review download options.';
+          return denied;
+        }
         final watch = Stopwatch()..start();
         if (!await approve(
               base?['version'] ?? 'Not installed',
@@ -84,14 +93,30 @@ class PeerTarget {
             check.size != chosen.size ||
             check.assetId != chosen.assetId ||
             check.sha != chosen.sha ||
-            check.publicDownload != chosen.publicDownload) {
+            check.publicDownload != chosen.publicDownload ||
+            check.preview?.deltaDigest != chosen.preview?.deltaDigest ||
+            !await stillPaired() ||
+            !active() ||
+            watch.elapsed >= const Duration(minutes: 4)) {
           return denied;
         }
         final expiry = Timer(const Duration(minutes: 4) - watch.elapsed, stop);
         try {
-          status('Verifying download…');
+          status(base == null ? 'Verifying download…' : 'Verifying EOS patch…');
           final download = _download = LinuxDownload(github, cache);
-          final file = await download.fetch(project, check, (_) {});
+          // A remote update can only use a direct patch pinned by the
+          // approved tag. Other routes need a separate local review.
+          final update = base == null
+              ? null
+              : await linuxUpdate(project, check, base, download);
+          if (base != null && update == null) {
+            updateProblem =
+                'No matching patch. Open EOS in the Deck library to review download options.';
+            return denied;
+          }
+          final file = base == null
+              ? await download.fetch(project, check, (_) {})
+              : update!.patch;
           if (!active() || !await stillPaired() || !active()) return denied;
           status('Installing verified files…');
           final spec = project.linuxX64!;
@@ -104,6 +129,7 @@ class PeerTarget {
                 .map((v) => project.linuxPath(v, check.version))
                 .toList(),
             archive: file,
+            delta: update?.delta,
             digest: check.digest,
             size: check.size,
             version: check.version,
@@ -137,6 +163,11 @@ class PeerTarget {
             'channel': 'Development',
             'version': check.version,
           };
+        } catch (_) {
+          if (base == null) rethrow;
+          updateProblem =
+              'Could not confirm the patch. No full download started. Check EOS in the Deck library.';
+          return denied;
         } finally {
           expiry.cancel();
         }

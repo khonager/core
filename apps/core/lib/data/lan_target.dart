@@ -43,6 +43,10 @@ Target deckTarget(LinuxGame game, Confirm approve) {
       b?.publicDownload?.toString(),
       b?.sha,
       b?.deltaDigest,
+      if (game.project.developmentFeed) ...[
+        b?.preview?.deltaDigest,
+        game.deltaBytes,
+      ],
     ]);
   }
 
@@ -68,6 +72,9 @@ Target deckTarget(LinuxGame game, Confirm approve) {
         _digest.hasMatch(build.digest) &&
         build.size > 0 &&
         game.canInstall &&
+        (disk == null ||
+            !game.project.developmentFeed ||
+            game.deltaBytes != null) &&
         game.notice == null;
     return Snapshot(
       binding(disk?['digest']),
@@ -111,7 +118,7 @@ Target deckTarget(LinuxGame game, Confirm approve) {
                     ? Permission.install
                     : Permission.update),
       );
-      // Reuse the game's normal locked delta selection, fallback and atomic commit.
+      // Reuse the game's normal locked delta selection and atomic commit.
       unawaited(game.install());
       return Receipt.queued;
     },

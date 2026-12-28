@@ -47,6 +47,7 @@ class _Store extends LinuxStore {
     required String? sha,
     required bool Function() cancelled,
     bool requireEmpty = false,
+    bool repairDevelopment = false,
     ({String version, String digest})? expectedDevelopment,
   }) async {
     archives.add(archive.path);

@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
+import '../domain/project.dart' show compareAvailableVersion;
 import 'linux_archive.dart';
 
 /// Each game has an exclusive lock shared by Core and desktop launches.
@@ -211,6 +212,43 @@ class LinuxStore {
     return data;
   }
 
+  // A verified full EOS archive supplies every byte of the next install.
+  // Only damage to the existing pack may be tolerated, never a redirected
+  // file, a changed runner or an unrecognized installation inventory.
+  static Future<bool> _damagedPack(
+    Directory previous,
+    Map<String, dynamic> receipt,
+    String runnerDigest,
+  ) async {
+    final version = receipt['version'] as String;
+    final label = version.endsWith('.0')
+        ? version.substring(0, version.length - 2)
+        : version;
+    final folder = 'Elemental-Crossing-v$label-Linux';
+    final files = receipt['files'] as Map<String, dynamic>;
+    final names = {...EosDelta.kept, 'elemental.pck', 'ELEMENTAL-LAB.md'};
+    if (receipt['executable'] != '$folder/elemental' ||
+        files['$folder/elemental'] != runnerDigest ||
+        files.length != names.length) {
+      throw StateError('Unrecognized game installation.');
+    }
+    var damaged = false;
+    for (final name in names) {
+      final path = '$folder/$name';
+      final hash = files[path];
+      if (hash is! String || !RegExp(r'^sha256:[0-9a-f]{64}$').hasMatch(hash)) {
+        throw StateError('Invalid installed file record.');
+      }
+      if (!await _matches(_file(previous, 'files/$path'), hash)) {
+        if (name != 'elemental.pck') {
+          throw StateError('Installed files changed beyond the game pack.');
+        }
+        damaged = true;
+      }
+    }
+    return damaged;
+  }
+
   static Future<void> _validateBinary(File binary) async {
     final handle = await binary.open();
     try {
@@ -304,6 +342,7 @@ class LinuxStore {
     required String? sha,
     required bool Function() cancelled,
     bool requireEmpty = false,
+    bool repairDevelopment = false,
     ({String version, String digest})? expectedDevelopment,
   }) async {
     final root = _root(id);
@@ -314,6 +353,17 @@ class LinuxStore {
       throw const FormatException('Invalid game version or source.');
     }
     final desktopText = _desktopText(name, root);
+    if (repairDevelopment &&
+        (id != 'elemental' ||
+            !dev ||
+            delta != null ||
+            runnerDigest == null ||
+            expectedDevelopment == null ||
+            expectedDevelopment.digest != expectedBaseDigest ||
+            compareAvailableVersion(expectedDevelopment.version, version) !=
+                1)) {
+      throw StateError('Expected a verified full Development upgrade.');
+    }
     await _exclusive(root, () async {
       final previous = _active(root);
       if (requireEmpty && previous != null) {
@@ -336,14 +386,18 @@ class LinuxStore {
         deltaReceipt = await _receipt(previous);
         if (deltaReceipt['version'] != delta.baseVersion ||
             deltaReceipt['dev'] != dev ||
-            (delta is EosDelta && expectedDevelopment == null) ||
+            (delta is! FileDelta && expectedDevelopment == null) ||
             (delta is FileDelta && delta.archiveDigest != digest)) {
           throw StateError('Game changed since review.');
         }
       }
+      Map<String, dynamic>? repairReceipt;
+      var retainPrevious = false;
       if (expectedDevelopment != null) {
         final before = previous == null
             ? null
+            : repairDevelopment
+            ? await _receipt(previous)
             : deltaReceipt ?? await _verified(previous);
         if (before == null ||
             before['dev'] != true ||
@@ -352,6 +406,10 @@ class LinuxStore {
             !dev ||
             cancelled()) {
           throw StateError('Installed version changed since review.');
+        }
+        if (repairDevelopment) {
+          repairReceipt = before;
+          retainPrevious = await _damagedPack(previous!, before, runnerDigest!);
         }
       }
       final desktop = _desktop(id);
@@ -438,6 +496,12 @@ class LinuxStore {
             await renamedShortcut.writeAsString(desktopText, flush: true);
           }
         }
+        if (repairReceipt != null &&
+            (_active(root)?.path != previous!.path ||
+                jsonEncode(await _receipt(previous)) !=
+                    jsonEncode(repairReceipt))) {
+          throw StateError('Installed game changed during repair.');
+        }
         if (cancelled()) throw StateError('Installation cancelled.');
         await renamedShortcut?.rename(desktop.path);
         await link.rename('${root.path}/current');
@@ -447,7 +511,7 @@ class LinuxStore {
         await stage.delete(recursive: true);
         rethrow;
       }
-      if (previous != null) await _retire(previous);
+      if (previous != null && !retainPrevious) await _retire(previous);
     });
   }
 

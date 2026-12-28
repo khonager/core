@@ -9,6 +9,46 @@ import 'package:http/http.dart' as http;
 const _branch = 'catalog/development-v1';
 const _repo = 'repos/khonager/core';
 const _file = '$_repo/contents/games.json';
+const _history = '$_repo/contents/eos-history-v1.json';
+
+bool isMacArchive(String name) => RegExp(
+  r'-macOS(?:-universal2?|-arm64|-x86_64)?\.(?:zip|dmg)$',
+  caseSensitive: false,
+).hasMatch(name);
+
+/// Return null for an exact retry. The client parser enforces immutable
+/// releases, strict version order, bounded sizes and distinct asset IDs.
+String? appendEosHistory(String raw, Map row) {
+  final previous = EosHistory.parse(raw);
+  final next = jsonDecode(raw) as Map;
+  final games = next['games'] as List;
+  final retry = games.isNotEmpty && games.last['version'] == row['version'];
+  if (retry) {
+    games.last = row;
+  } else {
+    games.add(row);
+    if (games.length > EosHistory.limit) games.removeAt(0);
+    next['revision'] = previous.revision + 1;
+  }
+  final data = '${const JsonEncoder.withIndent('  ').convert(next)}\n';
+  EosHistory.parse(data, previous: previous);
+  return retry ? null : data;
+}
+
+typedef CatalogWrite = ({String path, String sha, String data});
+
+/// Publish history first. Only games.json can advance the install target.
+/// On an interrupted run, read fresh file SHAs and skip the exact history row.
+Future<void> publishUpdates({
+  required bool publish,
+  required CatalogWrite? history,
+  required CatalogWrite? games,
+  required Future<void> Function(CatalogWrite) put,
+}) async {
+  if (!publish) return;
+  if (history != null) await put(history);
+  if (games != null) await put(games);
+}
 
 void check(bool ok, String message) {
   if (!ok) throw StateError(message);
@@ -108,7 +148,7 @@ Future<void> main(List<String> args) async {
   Map? windows;
   for (final a in release['assets'] as List) {
     final name = a['name'] as String;
-    if (name.endsWith('.sha256')) {
+    if (name.endsWith('.sha256') || isMacArchive(name)) {
       continue;
     }
     check(
@@ -251,22 +291,44 @@ Future<void> main(List<String> args) async {
     );
   }
   await verifyArchive(record, File(input[2]));
-  if (baseline.entries[id]?.version == v &&
-      baseline.windows.length == ((next['windows'] as List?)?.length ?? 0)) {
+  final changed =
+      baseline.entries[id]?.version != v ||
+      baseline.windows.length != ((next['windows'] as List?)?.length ?? 0);
+  CatalogWrite? history;
+  if (record.eos) {
+    // Never initialize over a missing/unreadable public history.
+    final prior = await read('$_history?ref=$_branch');
+    final content = utf8.decode(
+      base64Decode((prior['content'] as String).replaceAll('\n', '')),
+    );
+    final updated = appendEosHistory(content, row);
+    if (updated != null) {
+      history = (path: _history, sha: prior['sha'] as String, data: updated);
+    }
+  }
+  if (!changed && history == null) {
     stdout.writeln('$tag already verified. No change.');
     return;
   }
-  if (!publish) {
-    stdout.write(data);
-    return;
-  }
+  if (!publish) stdout.write(changed ? data : raw);
+  await publishUpdates(
+    publish: publish,
+    history: history,
+    games: changed
+        ? (path: _file, sha: old['sha'] as String, data: data)
+        : null,
+    put: (write) => _put(write, tag),
+  );
+}
+
+Future<void> _put(CatalogWrite write, String tag) async {
   final child = await Process.start('gh', [
     'api',
     '--hostname',
     'github.com',
     '--method',
     'PUT',
-    _file,
+    write.path,
     '--input',
     '-',
     '--jq',
@@ -276,10 +338,10 @@ Future<void> main(List<String> args) async {
   final errors = child.stderr.drain<void>();
   child.stdin.write(
     jsonEncode({
-      'message': 'Update $tag in the desktop Development catalog',
-      'sha': old['sha'],
+      'message': 'Update $tag in ${write.path.split('/').last}',
+      'sha': write.sha,
       'branch': _branch,
-      'content': base64Encode(utf8.encode(data)),
+      'content': base64Encode(utf8.encode(write.data)),
     }),
   );
   await child.stdin.close();

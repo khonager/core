@@ -339,3 +339,63 @@ class GameFeed {
     return feed;
   }
 }
+
+/// Optional, bounded history for skipped Linux updates. It may only supply
+/// intermediate assets. The current game's authoritative record stays in
+/// games.json, which also remains readable by clients without chain support.
+class EosHistory {
+  EosHistory._(this.revision, this.entries);
+  final int revision;
+  final Map<String, GameRecord> entries;
+  static const limit = 8;
+  static const empty =
+      '{"schema":1,"channel":"development","revision":0,"games":[]}';
+
+  factory EosHistory.parse(String text, {EosHistory? previous}) {
+    _check(utf8.encode(text).length <= gameFeedLimit);
+    final data = jsonDecode(text) as Map;
+    _fields(data, {'schema', 'channel', 'revision', 'games'});
+    final revision = data['revision'];
+    final games = data['games'] as List;
+    _check(
+      data['schema'] is int &&
+          data['schema'] == 1 &&
+          data['channel'] == 'development' &&
+          ((previous == null &&
+                  revision is int &&
+                  revision == 0 &&
+                  games.isEmpty) ||
+              (_positive(revision, 2147483647) && games.isNotEmpty)) &&
+          games.length <= limit,
+    );
+    final ids = <int>{};
+    final entries = <String, GameRecord>{};
+    for (final row in games) {
+      final game = GameRecord.parse(row, ids);
+      final old = previous?.entries[game.version];
+      _check(
+        game.eos &&
+            (entries.isEmpty ||
+                compareAvailableVersion(entries.keys.last, game.version) ==
+                    1) &&
+            (old == null ||
+                jsonEncode(old.release.json) == jsonEncode(game.release.json)),
+      );
+      entries[game.version] = game;
+    }
+    if (previous != null && previous.entries.isNotEmpty) {
+      _check(
+        revision >= previous.revision &&
+            (revision == previous.revision
+                ? jsonEncode(entries.keys.toList()) ==
+                      jsonEncode(previous.entries.keys.toList())
+                : compareAvailableVersion(
+                        previous.entries.keys.last,
+                        entries.keys.last,
+                      ) ==
+                      1),
+      );
+    }
+    return EosHistory._(revision, Map.unmodifiable(entries));
+  }
+}

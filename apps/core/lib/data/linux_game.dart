@@ -6,6 +6,7 @@ import '../domain/project.dart';
 import '../platform/linux_store.dart';
 import '../platform/linux_archive.dart';
 import 'linux_updates.dart';
+import 'eos_plan.dart';
 import 'github.dart';
 import 'github_auth.dart';
 import 'library.dart';
@@ -67,6 +68,34 @@ class LinuxGame extends ChangeNotifier {
   int bytes = 0;
   bool tryingDelta = false;
   String? problem, notice;
+
+  EosPlan? get _plan => EosPlan.find(
+    project,
+    offer,
+    installed,
+    library.gameFeedFor(project.id)?.bridges ?? const {},
+  );
+  int? get deltaBytes => _plan?.bytes;
+  (Object?, String?) get _selection => (installed?['digest'], offer?.digest);
+  (Object?, String?)? _failed;
+  String? _failure;
+  bool get deltaFailed =>
+      _failed != null && _failed == _selection && dev && canInstall;
+  String? get fullReason {
+    if (!project.developmentFeed ||
+        installed == null ||
+        !canInstall ||
+        offer!.local != null) {
+      return null;
+    }
+    if (deltaFailed) return _failure;
+    if (differentChannel) return 'Switching channels requires the full game.';
+    if (deltaBytes != null) return null;
+    if (library.gameFeedFor(project.id)?.bridgesUnavailable == true) {
+      return 'Could not check earlier patches. Check again when online.';
+    }
+    return 'No compatible small update from ${installed!['version']}.';
+  }
 
   bool get locked => action != null || external;
   bool get isPrivate => _source.linuxX64!['private'] == true;
@@ -148,6 +177,7 @@ class LinuxGame extends ChangeNotifier {
 
   void _choose() {
     offer = _buildFor(dev);
+    if ((_selection != _failed && offer != null) || !dev) _failed = null;
     _otherChannelAvailable =
         offer == null && installed == null && _buildFor(!dev) != null;
     _changed();
@@ -158,6 +188,14 @@ class LinuxGame extends ChangeNotifier {
     dev = value;
     problem = null;
     _choose();
+    if (dev &&
+        project.developmentFeed &&
+        installed?['dev'] == true &&
+        canInstall &&
+        deltaBytes == null &&
+        !checking) {
+      unawaited(refresh(force: false));
+    }
     try {
       if (await library.rememberChannel(project, dev)) return;
     } catch (_) {}
@@ -214,7 +252,18 @@ class LinuxGame extends ChangeNotifier {
       if (catalog != null &&
           catalog.current.entries[project.id]?.supports(project) == true) {
         await catalog.refresh(force: force);
-        if (!_disposed && action == null) _choose();
+        if (_disposed || action != null) return;
+        _choose();
+        if (project.developmentFeed &&
+            dev &&
+            installed?['dev'] == true &&
+            canInstall &&
+            offer!.runnerDigest != null &&
+            offer!.preview?.deltaDigest != null &&
+            EosPlan.find(project, offer, installed, const {}) == null) {
+          await catalog.loadBridges(force: force);
+          if (!_disposed && action == null) _choose();
+        }
         return;
       }
       final source = library.releaseSource(_source);
@@ -257,11 +306,34 @@ class LinuxGame extends ChangeNotifier {
 
   void cancel() => _transfer?.cancel();
 
-  Future<void> install() async {
+  Future<void> install() => _install(full: false);
+
+  Future<void> installFull() async {
+    if (deltaFailed ||
+        (!checking && deltaBytes == null && fullReason != null)) {
+      await _install(full: true);
+    }
+  }
+
+  Future<void> _install({required bool full}) async {
     if (locked || !canInstall) return;
     final build = offer!;
+    final plan = full ? null : _plan;
+    if (!full &&
+        plan == null &&
+        project.developmentFeed &&
+        installed?['dev'] == true &&
+        build.dev &&
+        build.local == null) {
+      problem = 'Review the full download in the game library.';
+      _changed();
+      return;
+    }
+    final selection = _selection;
+    _failed = null;
     problem = null;
     bytes = 0;
+    tryingDelta = plan != null;
     final transfer = _transfer = LinuxDownload(
       library.releaseSource(_source),
       cache,
@@ -303,6 +375,8 @@ class LinuxGame extends ChangeNotifier {
               ? (before?['digest'] as String?)
               : null,
           expectedDevelopment: expected,
+          repairDevelopment:
+              full && expected != null && build.runnerDigest != null,
           digest: build.digest,
           size: build.size,
           version: build.version,
@@ -312,7 +386,36 @@ class LinuxGame extends ChangeNotifier {
         );
       }
 
-      if (expected != null || (before != null && build.deltaDigest != null)) {
+      if (plan != null) {
+        try {
+          final update = await plan.download(_source, before!, transfer, (
+            value,
+          ) {
+            if (value - bytes >= 65536 || value == plan.bytes) {
+              bytes = value;
+              _changed();
+            }
+          });
+          await commit(update.patch, delta: update.delta);
+        } catch (e) {
+          if (transfer.cancelled) return;
+          _failed = selection;
+          problem = _failure = switch (e) {
+            FormatException() when action == GameAction.installing =>
+              'Game files or patch failed verification. Your installation is unchanged.',
+            FormatException() =>
+              'Patch does not match the verified release or installed version.',
+            _ when action == GameAction.installing =>
+              'Could not apply the patch. Close the game and check free space.',
+            _ => 'Small download interrupted. Retry to resume.',
+          };
+        } finally {
+          tryingDelta = false;
+        }
+        // A patch failure is never consent to download the full archive.
+        return;
+      }
+      if (!full && before != null && build.deltaDigest != null) {
         tryingDelta = true;
         _changed();
         try {
@@ -352,6 +455,7 @@ class LinuxGame extends ChangeNotifier {
             : 'Could not verify or install this build. Check disk space and close the game.';
       }
     } finally {
+      tryingDelta = false;
       _transfer = null;
       await _finish();
     }

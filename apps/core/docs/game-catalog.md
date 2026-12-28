@@ -1,6 +1,6 @@
 # Public desktop game releases
 
-Core on Linux, Steam Deck and Windows x64 checks a [small public feed](https://github.com/khonager/core/blob/catalog/development-v1/games.json) when the library opens and on Refresh. The branch is `catalog/development-v1`. Only the file `games.json` is served. This is separate from the Core Development branch, Android distribution, private repositories and Steam's store or shortcut list.
+Core on Linux, Steam Deck and Windows x64 checks a [small public feed](https://github.com/khonager/core/blob/catalog/development-v1/games.json) when the library opens and on Refresh. The branch is `catalog/development-v1`. The file `games.json` determines the current release. Linux may also request `eos-history-v1.json` for a skipped update. This is separate from the Core Development branch, Android distribution, private repositories and Steam's store or shortcut list.
 
 ## Publish an update
 
@@ -15,7 +15,7 @@ dart tool/publish_games.dart shadow-strike-arena 0.5.2 /path/to/ShadowStrikeAren
 
 For EOS and ShadowStrikeArena, set the environment variable CORE_WINDOWS_ARCHIVE to the verified matching ZIP to include a Windows update. Core downloads complete ZIPs on Windows. The optional windows list is append-only so older installed versions remain verifiable offline. Windows uses a fixed engine hash and file layout. The publisher checks the executable, required documents and game pack against the same release. Never remove or overwrite a prior record.
 
-The helper checks the public release and tag, validates the proposed JSON with the same parser as Core, verifies the archive and checks the Linux engine hash. For EOS it also reads the tag-pinned distribution JSON. The default is a read-only preview. Review the resulting JSON. Append `--publish` to the same command to commit only the data file via an authorized GitHub CLI session. If a concurrent change conflicts, rerun the preview against the new revision. An already published version is a no-op. The publisher uses the GitHub REST API. The Deck needs no API quota for this feed or the game downloads.
+The helper checks the public release and tag, validates the proposed JSON with the same parser as Core, verifies the archive and checks the Linux engine hash. For EOS it also reads the tag-pinned distribution JSON. The default is a read-only preview. Review the resulting JSON. Append `--publish` to the same command to commit only the catalog data via an authorized GitHub CLI session. If a concurrent change conflicts, rerun the preview against the new revision. An already published version is a no-op. The publisher uses the GitHub REST API. The Deck needs no API quota for this feed or the game downloads.
 
 Verify that the [served file](https://raw.githubusercontent.com/khonager/core/refs/heads/catalog/development-v1/games.json) contains the expected revision, then use Refresh in Core and test an upgrade from the previous release. GitHub's CDN may cache the previous response for five minutes. No Core tag or binary build is needed. Publication of the game alone does not edit this file.
 
@@ -32,4 +32,8 @@ Run `flutter test test/game_catalog_test.dart` for discovery, offline and reject
 
 ### EOS on Linux
 
-The feed can pin an additional Elemental-Crossing-vBASE-to-vTARGET.delta.json and the matching .coredelta file beside the standard manifest. Core derives the file names from the installed and offered versions. It checks the exact Linux archive digests, manifest digest, package contents and final file inventory. The only replaceable external credits are Asset Credits.txt and Audio-Credits.txt. The combined EOS patch budget is 64 MiB. A mismatch returns to the full archive.
+The feed can pin an additional Elemental-Crossing-vBASE-to-vTARGET.delta.json and the matching .coredelta file beside the standard manifest. Core derives the file names from the installed and offered versions. It checks the exact Linux archive digests, manifest digest, package contents and final file inventory. The only replaceable external credits are Asset Credits.txt and Audio-Credits.txt. The combined EOS patch budget is 64 MiB. If a patch fails, Core keeps the current version and offers a retry. Downloading a full replacement requires separate confirmation.
+
+When no direct patch matches, the Deck can use the [release history](https://raw.githubusercontent.com/khonager/core/refs/heads/catalog/development-v1/eos-history-v1.json) to find a route of up to four verified patches. The history retains eight EOS records with the same fields and asset restrictions as the main feed. The installed version and archive digest must match. All intermediate files remain in staging until the final verification. The combined route must cost less than half a full download and at most 64 MiB, including documents.
+
+Publish with the helper above. It records the verified EOS row in history before advancing the main feed. A retry reuses an identical history record. When publishing a catalog change separately, preserve all other feeds and append the same verified EOS row to history, bump its revision and drop only the oldest entry above the eight-record limit. Verify both a direct upgrade and a skipped upgrade with full downloads blocked.

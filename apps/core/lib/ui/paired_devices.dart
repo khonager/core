@@ -241,8 +241,11 @@ class _PairedDevicesState extends State<PairedDevices>
       return false;
     }
     final result = decision = Completer<bool>();
+    final transfer = old == 'Not installed'
+        ? 'Full download • ${offer.size} bytes'
+        : 'Patch only • no automatic full download';
     tell(
-      'Element of Survival • Development\n$old → ${offer.version} • ${offer.size} bytes\n${offer.digest}\nApprove this ${old == 'Not installed' ? 'install' : 'update'} on this Deck within 60 seconds.',
+      'Element of Survival • Development\n$old → ${offer.version} • $transfer\n${offer.digest}\nApprove this ${old == 'Not installed' ? 'install' : 'update'} on this Deck within 60 seconds.',
     );
     final allow = await result.future.timeout(
       const Duration(seconds: 60),
@@ -365,6 +368,8 @@ class _PairedDevicesState extends State<PairedDevices>
           validVersion(v) &&
           (deck || (request && v == version.text.trim()))) {
         progress('Installed EOS $v • disconnected');
+      } else if (target?.updateProblem case final message?) {
+        progress(message);
       } else {
         progress(
           github?.rateLimited == true

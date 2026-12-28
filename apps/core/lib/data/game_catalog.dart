@@ -17,6 +17,31 @@ class GameCatalog extends _PublicCatalog<GameFeed> {
   static final endpoint = Uri.parse(
     'https://raw.githubusercontent.com/khonager/core/refs/heads/catalog/development-v1/games.json',
   );
+  _PublicCatalog<EosHistory>? _history;
+  Map<String, GameRecord> get bridges => _history?.current.entries ?? const {};
+  bool get bridgesUnavailable => _history?.stale ?? false;
+
+  Future<void> loadBridges({bool force = false}) async {
+    if (_disposed || _endpoint != endpoint) return;
+    final history = _history ??= _PublicCatalog<EosHistory>(
+      preferences,
+      client,
+      EosHistory.empty,
+      endpoint.resolve('eos-history-v1.json'),
+      'games.public.eos.history.v1',
+      EosHistory.parse,
+      (v) => v.revision,
+      cache?.eosHistory,
+    );
+    await history.refresh(force: force);
+  }
+
+  @override
+  void dispose() {
+    _history?.dispose();
+    super.dispose();
+  }
+
   GameCatalog.extra(
     SharedPreferences prefs,
     http.Client httpClient,

@@ -17,8 +17,10 @@ Future<({File patch, LinuxDelta delta})?> linuxUpdate(
   Project project,
   LinuxBuild build,
   Map? installed,
-  LinuxDownload transfer,
-) async {
+  LinuxDownload transfer, {
+  void Function(int)? progress,
+}) async {
+  var completed = 0;
   final release = build.preview;
   if (release == null ||
       build.local != null ||
@@ -57,7 +59,7 @@ Future<({File patch, LinuxDelta delta})?> linuxUpdate(
                 spec['digest'] != hash))) {
       throw const FormatException('Invalid delta asset');
     }
-    return transfer.fetch(
+    final file = await transfer.fetch(
       project,
       LinuxBuild(
         version: version,
@@ -71,8 +73,11 @@ Future<({File patch, LinuxDelta delta})?> linuxUpdate(
             ? Uri.parse(url)
             : null,
       ),
-      (_) {},
+      (n) => progress?.call(completed + n),
     );
+    completed += size;
+    progress?.call(completed);
+    return file;
   }
 
   if (build.deltaDigest case final digest?) {
