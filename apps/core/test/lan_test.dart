@@ -51,6 +51,12 @@ void main() {
           games.target(Item.tipstroke, approve),
           throwsStateError,
         );
+        // The Windows library initially selects the available Development
+        // build. Explicit Stable must still block Development peer offers.
+        final shadow = lib.projects.singleWhere(
+          (p) => p.id == 'shadow-strike-arena',
+        );
+        await lib.rememberChannel(shadow, false);
         await expectLater(games.target(Item.shadow, approve), throwsStateError);
         await t.pumpWidget(CoreApp(library: lib));
         await t.pumpAndSettle();

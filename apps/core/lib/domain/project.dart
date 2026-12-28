@@ -99,6 +99,20 @@ class Project {
   Project get windowsReleaseProject {
     final revision = linuxX64?['publicRevision'];
     final windows = gameDelivery?['windowsX64'];
+    if (id == 'pocket-parade' &&
+        repository == 'khonager/core' &&
+        windows is Map) {
+      return Project(
+        id: id,
+        name: name,
+        category: category,
+        icon: icon,
+        description:
+            'A local party game for two to six players on one computer.',
+        repository: repository,
+        gameDelivery: {'windowsX64': windows},
+      );
+    }
     if (revision is! Map ||
         windows is! Map ||
         windows['tag'] != revision['tag'] ||
@@ -202,7 +216,10 @@ class Project {
   String get githubUrl => 'https://github.com/$repository';
   // A shared distribution repository has one independent history per game.
   Map? get distribution => repository == 'khonager/core'
-      ? (linuxX64?['distribution'] ?? gameDelivery?['androidPreview']) as Map?
+      ? (linuxX64?['distribution'] ??
+                gameDelivery?['androidPreview'] ??
+                (id == 'pocket-parade' ? (gameDelivery?['windowsX64']) : null))
+            as Map?
       : null;
   // A private desktop game may also share its repo with another app.
   // Keep its pinned history separate without routing it to public downloads.

@@ -22,13 +22,13 @@ catalog preview; installing/uninstalling apps and notifications require Android.
 
 ### Windows x64
 
-[Download the Windows preview](https://github.com/khonager/core/releases/tag/windows-v0.1.0-preview.13).
+[Download the Windows preview](https://github.com/khonager/core/releases/tag/windows-v0.1.0-preview.14).
 Extract the entire ZIP and open `core.exe`. In **Devices**, use the
 [temporary LAN pairing flow](docs/devices-lan.md) with an updated phone,
 tablet or Deck. Select **Stable** for Odd Shift or **Development** for
 ShadowStrikeArena in Library. Game transfers in Devices are verified in Core.
 Choose **Library → Games** and leave **Supported on this device** on. Select **Install for Windows**, then **Launch**. For an existing installation, use **Update for Windows**. Core keeps your last explicit channel choice for each game. Odd Shift uses Stable.
-ShadowStrikeArena, Element of Survival, Glowferry, Majika, UNAI and TipStroke use Development.
+ShadowStrikeArena, Element of Survival, Glowferry, Pocket Parade, Gram, Riverfold · Three Currents, Majika, Trans, TypeSync, UNAI and TipStroke use Development. Pocket Parade runs locally for two to six players. Its Android companion has its own release.
 On Windows and Linux, use **All**, **Games**, **Apps** or **Websites** and the **Supported on this device** switch. Turn it off to browse other platforms. Use Devices for a paired computer.
 The [Windows app catalog](docs/windows-apps.md) can update approved apps independently of the Core program.
 Core verifies the ZIP and stages each version under %LOCALAPPDATA%/CoreManagedGames.

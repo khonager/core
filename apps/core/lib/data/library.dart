@@ -730,9 +730,16 @@ class Library extends ChangeNotifier {
     // always wins, including a deliberately selected empty Stable channel.
     return p.developmentFeed ||
         (device.windowsX64 &&
-            ((p.id == 'shadow-strike-arena' &&
-                    p.repository == 'khonager/core') ||
-                (p.id == 'gram' && p.repository == 'khonager/gram')));
+            (switch (p.repository) {
+              'khonager/core' => const {
+                'shadow-strike-arena',
+                'pocket-parade',
+                'glowferry',
+              }.contains(p.id),
+              'khonager/gram' => p.id == 'gram',
+              'khonager/Riverfold' => p.id == 'riverfold-currents',
+              _ => false,
+            }));
   }
 
   Future<bool> rememberChannel(Project p, bool dev) =>

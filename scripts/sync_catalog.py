@@ -136,6 +136,13 @@ for project in projects:
                 assert type(spec['id']) is int and spec['id'] > 0
             metadata = project.get('linuxX64', {})
             stable_tag = metadata.get('distribution', metadata.get('bundled', {})).get('tag')
+            if platform == 'windowsX64' and project['id'] == 'pocket-parade':
+                # Independent of the Android companion's release and history.
+                assert project['repository'] == 'khonager/core' and not metadata
+                assert re.fullmatch(r'\d+\.\d+\.\d+-windows', spec['version'])
+                stable_tag = project['id'] + '-' + spec['version']
+                assert spec['tag'] == stable_tag and 'sha' in spec and 'id' in spec
+                assert spec['name'] == 'PocketParade-' + spec['version'].removesuffix('-windows') + '-Windows-x86_64.zip'
             if platform == 'windowsX64' and 'publicRevision' in metadata:
                 revision = metadata['publicRevision']
                 stable_tag = revision['tag']

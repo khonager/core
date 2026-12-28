@@ -2,7 +2,7 @@
   {
     "id": "core",
     "name": "Core",
-    "windowsAsset": "windows-v0.1.0-preview.13/Core-Windows-x64.zip",
+    "windowsAsset": "windows-v0.1.0-preview.14/Core-Windows-x64.zip",
     "category": "Utilities",
     "description": "Install and follow updates for your apps in one place.",
     "repository": "khonager/core",
@@ -533,6 +533,15 @@
         "digest": "sha256:e0b1bdfc7518afd1d2da6732e3d34323d1dabc3e8a4542c81b44e0e4375c21fc",
         "id": 946216776,
         "sha": "2af79acf83208b111d5b6a1c02336569da27017a"
+      },
+      "windowsX64": {
+        "tag": "pocket-parade-0.1.0-windows",
+        "version": "0.1.0-windows",
+        "name": "PocketParade-0.1.0-Windows-x86_64.zip",
+        "size": 37830121,
+        "digest": "sha256:4d6620cf6cfabf6fea0548febd4df1e715d699a4d232b87bf857ed163156c7ae",
+        "id": 955973474,
+        "sha": "cc88651f8c7adee8d821f18644bdffc2b6ab0e00"
       }
     }
   },

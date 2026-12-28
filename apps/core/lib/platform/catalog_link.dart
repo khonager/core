@@ -80,6 +80,7 @@ enum Item {
   currents,
   glowferry,
   originguessr,
+  pocket,
 }
 
 enum Receipt {

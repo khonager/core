@@ -4,6 +4,7 @@ import 'package:core_app/data/library.dart';
 import 'package:core_app/main.dart';
 import 'package:core_app/platform/device.dart';
 import 'package:core_app/ui/library_screen.dart';
+import 'package:core_app/ui/desktop_filter.dart';
 import 'package:core_app/ui/windows_install.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
@@ -47,11 +48,13 @@ void main() {
           await prefs.reload();
           final client = MockClient((_) async => http.Response('', 503));
           final feed = await rootBundle.loadString('assets/games-v1.json');
+          final extra = await rootBundle.loadString('assets/extra-v1.json');
           final lib = Library(
             preferences: prefs,
             github: GitHub(client: client),
             device: _Windows(),
             gameCatalog: GameCatalog(prefs, client, feed),
+            extraGames: GameCatalog.extra(prefs, client, extra),
           );
           await lib.init();
           return lib;
@@ -68,7 +71,19 @@ void main() {
         return library;
       }
 
-      Future<void> select(Library library, String id, {bool dev = true}) async {
+      Future<void> select(
+        Library library,
+        String id, {
+        bool dev = true,
+        String? pinned,
+      }) async {
+        final search = find.byType(TextField).first;
+        await t.ensureVisible(search);
+        await t.enterText(
+          search,
+          library.projects.singleWhere((p) => p.id == id).name,
+        );
+        await t.pumpAndSettle();
         final row = find.byWidgetPredicate(
           (w) => w is AppRow && w.project.id == id,
         );
@@ -80,13 +95,18 @@ void main() {
         expect(find.textContaining('APK'), findsNothing);
         expect(
           find.text('Install for Windows'),
-          dev ? findsOneWidget : findsNothing,
+          dev || id == 'odd-shift' ? findsOneWidget : findsNothing,
         );
-        final version = library.gameCatalog!.current.windows
-            .lastWhere((r) => r.game == id)
-            .version;
+        final version =
+            pinned ??
+            library
+                .gameFeedFor(id)!
+                .current
+                .windows
+                .lastWhere((r) => r.game == id)
+                .version;
         expect(
-          dev
+          dev || id == 'odd-shift'
               ? find.textContaining('Windows x64 · $version')
               : find.text('Select Development for Windows x64 · $version.'),
           findsOneWidget,
@@ -94,6 +114,20 @@ void main() {
       }
 
       final first = await open();
+      final games = DesktopFilter(library: first)..group = CatalogGroup.games;
+      final visible = first.projects
+          .where((p) => games.accepts(p, first.device))
+          .map((p) => p.id);
+      expect(visible.toSet(), {
+        'elemental',
+        'shadow-strike-arena',
+        'glowferry',
+        'odd-shift',
+        'pocket-parade',
+      });
+      await select(first, 'pocket-parade', pinned: '0.1.0');
+      await select(first, 'glowferry');
+      await select(first, 'odd-shift', dev: false, pinned: '1.6.0');
       await select(first, 'elemental');
       await select(first, 'shadow-strike-arena');
       await tap(find.text('Stable'));

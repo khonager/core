@@ -26,123 +26,150 @@ class _PC extends Device {
 }
 
 void main() {
-  test('Local Windows cards install public apps without pairing or a token', () async {
-    final profile = await Directory.systemTemp.createTemp('core-windows-');
-    addTearDown(() => profile.delete(recursive: true));
-    SharedPreferences.setMockInitialValues({});
-    final client = IOClient();
-    final catalog = GameCatalog(
-      await SharedPreferences.getInstance(),
-      client,
-      File('test/fixtures/games-revision-10.json').readAsStringSync(),
-    );
-    final lib = Library(
-      gameCatalog: catalog,
-      extraGames: GameCatalog.extra(
+  test(
+    'Local Windows cards install public apps without pairing or a token',
+    () async {
+      final profile = await Directory.systemTemp.createTemp('core-windows-');
+      addTearDown(() => profile.delete(recursive: true));
+      SharedPreferences.setMockInitialValues({});
+      final client = IOClient();
+      final catalog = GameCatalog(
         await SharedPreferences.getInstance(),
         client,
-        File('assets/extra-v1.json').readAsStringSync(),
-      ),
-      windowsCatalog: WindowsCatalog(
-        await SharedPreferences.getInstance(),
-        client,
-        File('assets/windows-v1.json').readAsStringSync(),
-      ),
-      preferences: await SharedPreferences.getInstance(),
-      github: GitHub(client: client),
-      device: _PC(),
-    );
-    addTearDown(lib.dispose);
-    lib.projects =
-        (jsonDecode(File('assets/catalog.json').readAsStringSync()) as List)
-            .cast<Map<String, dynamic>>()
-            .map(Project.fromJson)
-            .map((p) => p.windowsReleaseProject)
-            .toList();
-    final games = WindowsGames(lib, profile: profile);
-    addTearDown(games.dispose);
+        File('test/fixtures/games-revision-10.json').readAsStringSync(),
+      );
+      final lib = Library(
+        gameCatalog: catalog,
+        extraGames: GameCatalog.extra(
+          await SharedPreferences.getInstance(),
+          client,
+          File('assets/extra-v1.json').readAsStringSync(),
+        ),
+        windowsCatalog: WindowsCatalog(
+          await SharedPreferences.getInstance(),
+          client,
+          File('assets/windows-v1.json').readAsStringSync(),
+        ),
+        preferences: await SharedPreferences.getInstance(),
+        github: GitHub(client: client),
+        device: _PC(),
+      );
+      addTearDown(lib.dispose);
+      lib.projects =
+          (jsonDecode(File('assets/catalog.json').readAsStringSync()) as List)
+              .cast<Map<String, dynamic>>()
+              .map(Project.fromJson)
+              .map((p) => p.windowsReleaseProject)
+              .toList();
+      final games = WindowsGames(lib, profile: profile);
+      addTearDown(games.dispose);
 
-    for (final pair in [
-      (Item.tipstroke, 'tipstroke'),
-      (Item.unai, 'unai'),
-      (Item.majika, 'majika'),
-      (Item.typesync, 'typesync'),
-      (Item.trans, 'trans'),
-      (Item.glowferry, 'glowferry'),
-      (Item.elemental, 'elemental'),
-    ]) {
-      final project = lib.projects.singleWhere((p) => p.id == pair.$2);
-      expect(WindowsGames.offer(project, false), isNull);
-      await lib.rememberChannel(project, true);
-      final build = games.localOffer(project, true)!;
-      expect(await games.installed(pair.$1), isNull);
-      final saveMarker = File('${profile.path}/document.tip')
-        ..writeAsStringSync('keep');
-      final oldDir = Directory(
-        '${profile.path}/CoreManagedGames/TipStroke-0.1.2-preview.1',
-      );
-      if (pair.$1 == Item.tipstroke) {
-        expect(build.version, '0.1.3-dev.220572505');
-        final old = await client.get(
-          Uri.parse(
-            'https://github.com/khonager/TipStroke/releases/download/windows-v0.1.2-preview.1/TipStroke-Windows-x64.zip',
-          ),
-        );
-        expect(old.statusCode, 200);
-        final zip = File('${profile.path}/old.zip')
-          ..writeAsBytesSync(old.bodyBytes);
-        await extractGame(
-          archive: zip,
-          target: await oldDir.create(recursive: true),
-          files: WindowsGames.tipPaths('0.1.2-preview.1'),
-          size: 15139078,
-          digest:
-              'sha256:862f8367e8d7803fe54fe3df825b53acbf7cbe89b3290899b1865149d2d19d53',
-          cancelled: () => false,
-        );
-        expect(await games.installed(pair.$1), '0.1.2-preview.1');
-      }
-      await games.installLocal(project);
-      expect(saveMarker.readAsStringSync(), 'keep');
-      if (pair.$1 == Item.tipstroke) {
-        expect(File('${oldDir.path}/tipstroke.exe').existsSync(), isTrue);
-      }
-      expect(
-        await games.installed(pair.$1),
-        build.version,
-        reason: games.status,
-      );
-      await expectLater(games.installLocal(project), throwsStateError);
-      if (pair.$1 == Item.elemental) {
-        catalog.current = GameFeed.parse(
-          File('assets/games-v1.json').readAsStringSync(),
-          previous: catalog.current,
-        );
-        expect(games.localOffer(project, true)!.version, '0.38.0');
-        expect(await games.installed(pair.$1), '0.37.0');
-        final save = File('${profile.path}/fixture.save')
+      for (final pair in [
+        (Item.tipstroke, 'tipstroke'),
+        (Item.unai, 'unai'),
+        (Item.majika, 'majika'),
+        (Item.typesync, 'typesync'),
+        (Item.trans, 'trans'),
+        (Item.glowferry, 'glowferry'),
+        (Item.pocket, 'pocket-parade'),
+        (Item.elemental, 'elemental'),
+      ]) {
+        final project = lib.projects.singleWhere((p) => p.id == pair.$2);
+        expect(WindowsGames.offer(project, false), isNull);
+        await lib.rememberChannel(project, true);
+        final build = games.localOffer(project, true)!;
+        expect(await games.installed(pair.$1), isNull);
+        final saveMarker = File('${profile.path}/document.tip')
           ..writeAsStringSync('keep');
-        await games.installLocal(project);
-        expect(await games.installed(pair.$1), '0.38.0', reason: games.status);
-        expect(save.readAsStringSync(), 'keep');
-        await expectLater(games.installLocal(project), throwsStateError);
-      }
-      if (Platform.isWindows &&
-          (pair.$1 == Item.elemental || pair.$1 == Item.glowferry)) {
-        final glow = pair.$1 == Item.glowferry;
-        final dir = glow
-            ? '${profile.path}/CoreManagedGames/Glowferry-0.1.1/Glowferry-Windows'
-            : '${profile.path}/CoreManagedGames/elemental-0.38.0/Elemental-Crossing-v0.38-Windows';
-        final run = await Process.run(
-          glow ? '$dir/Glowferry.exe' : '$dir/elemental.exe',
-          ['--headless', '--fixed-fps', '60', '--quit-after', '300'],
-          workingDirectory: dir,
-          environment: {'APPDATA': profile.path, 'LOCALAPPDATA': profile.path},
+        final oldDir = Directory(
+          '${profile.path}/CoreManagedGames/TipStroke-0.1.2-preview.1',
         );
-        expect(run.exitCode, 0, reason: run.stderr.toString());
+        if (pair.$1 == Item.tipstroke) {
+          expect(build.version, '0.1.3-dev.220572505');
+          final old = await client.get(
+            Uri.parse(
+              'https://github.com/khonager/TipStroke/releases/download/windows-v0.1.2-preview.1/TipStroke-Windows-x64.zip',
+            ),
+          );
+          expect(old.statusCode, 200);
+          final zip = File('${profile.path}/old.zip')
+            ..writeAsBytesSync(old.bodyBytes);
+          await extractGame(
+            archive: zip,
+            target: await oldDir.create(recursive: true),
+            files: WindowsGames.tipPaths('0.1.2-preview.1'),
+            size: 15139078,
+            digest:
+                'sha256:862f8367e8d7803fe54fe3df825b53acbf7cbe89b3290899b1865149d2d19d53',
+            cancelled: () => false,
+          );
+          expect(await games.installed(pair.$1), '0.1.2-preview.1');
+        }
+        await games.installLocal(project);
+        expect(saveMarker.readAsStringSync(), 'keep');
+        if (pair.$1 == Item.tipstroke) {
+          expect(File('${oldDir.path}/tipstroke.exe').existsSync(), isTrue);
+        }
+        expect(
+          await games.installed(pair.$1),
+          build.version,
+          reason: games.status,
+        );
+        await expectLater(games.installLocal(project), throwsStateError);
+        if (pair.$1 == Item.elemental) {
+          catalog.current = GameFeed.parse(
+            File('assets/games-v1.json').readAsStringSync(),
+            previous: catalog.current,
+          );
+          expect(games.localOffer(project, true)!.version, '0.38.0');
+          expect(await games.installed(pair.$1), '0.37.0');
+          final save = File('${profile.path}/fixture.save')
+            ..writeAsStringSync('keep');
+          await games.installLocal(project);
+          expect(
+            await games.installed(pair.$1),
+            '0.38.0',
+            reason: games.status,
+          );
+          expect(save.readAsStringSync(), 'keep');
+          await expectLater(games.installLocal(project), throwsStateError);
+        }
+        if (Platform.isWindows &&
+            const {
+              Item.elemental,
+              Item.glowferry,
+              Item.pocket,
+            }.contains(pair.$1)) {
+          final base = '${profile.path}/CoreManagedGames';
+          final (dir, name) = switch (pair.$1) {
+            Item.pocket => (
+              '$base/PocketParade-0.1.0/PocketParade-Windows',
+              'PocketParade',
+            ),
+            Item.glowferry => (
+              '$base/Glowferry-0.1.1/Glowferry-Windows',
+              'Glowferry',
+            ),
+            _ => (
+              '$base/elemental-0.38.0/Elemental-Crossing-v0.38-Windows',
+              'elemental',
+            ),
+          };
+          final run = await Process.run(
+            '$dir/$name.exe',
+            ['--headless', '--fixed-fps', '60', '--quit-after', '300'],
+            workingDirectory: dir,
+            environment: {
+              'APPDATA': profile.path,
+              'LOCALAPPDATA': profile.path,
+            },
+          );
+          expect(run.exitCode, 0, reason: run.stderr.toString());
+        }
       }
-    }
-  }, timeout: const Timeout(Duration(minutes: 13)));
+    },
+    timeout: const Timeout(Duration(minutes: 13)),
+  );
 
   test(
     'Public Windows installs, cancellation, approved update and local validation',

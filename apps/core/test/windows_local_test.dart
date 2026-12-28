@@ -83,6 +83,36 @@ void main() {
     addTearDown(games.dispose);
   });
 
+  test(
+    'Pocket Parade desktop has its own history, no companion or peer actions',
+    () async {
+      final p = app('pocket-parade');
+      expect(p.packageId, isNull);
+      expect(p.gameDelivery!['androidPreview'], isNull);
+      expect(p.distributionTag, 'pocket-parade-0.1.0-windows');
+      expect(library.prefersDevelopment(p), isTrue);
+      final offer = games.localOffer(p, true)!;
+      expect(offer.assetId, 955973474);
+      expect(
+        offer.publicDownload.toString(),
+        '${p.githubUrl}/releases/download/pocket-parade-0.1.0-windows/PocketParade-0.1.0-Windows-x86_64.zip',
+      );
+      expect(games.localOffer(p, false), isNull);
+      await expectLater(
+        games.target(Item.pocket, (a, b, c, d) async => true),
+        throwsStateError,
+      );
+      final spec = p.gameDelivery!['windowsX64'] as Map;
+      for (final field in ['tag', 'name', 'id', 'size', 'sha', 'digest']) {
+        final old = spec[field];
+        spec[field] = old is int ? old + 1 : 'invalid';
+        expect(games.localOffer(p, true), isNull, reason: field);
+        spec[field] = old;
+      }
+      expect(requests, isEmpty);
+    },
+  );
+
   test('local pins stay on their own channels without extending LAN', () {
     Set<String> offers(bool dev) => {
       for (final p in library.projects)
@@ -91,6 +121,7 @@ void main() {
     expect(offers(false), {'odd-shift'});
     expect(offers(true), {
       'shadow-strike-arena',
+      'pocket-parade',
       'elemental',
       'tipstroke',
       'riverfold-currents',
@@ -173,7 +204,7 @@ void main() {
       expect(games.busy, isFalse);
       expect(await games.installed(item), isNull);
     }
-    expect(requests, hasLength(9));
+    expect(requests, hasLength(10));
     expect(
       requests.where(
         (r) => r.url.path.contains('/dev-windows-424-1-desktop-1/'),

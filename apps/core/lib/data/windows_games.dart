@@ -26,6 +26,7 @@ const _titles = {
   Item.typesync: 'TypeSync',
   Item.trans: 'Trans',
   Item.glowferry: 'Glowferry',
+  Item.pocket: 'PocketParade',
   Item.tipstroke: 'TipStroke',
 };
 const _tipLatest = '0.1.3-dev.220572505';
@@ -265,6 +266,12 @@ const _tipFiles = {
 const _runner =
     '582330ed96d4981bc408e6db5cf2c46033c5e46c43254f229a6ab1ee1711f9eb';
 const _builds = {
+  Item.pocket: {
+    '0.1.0': (
+      '4d6620cf6cfabf6fea0548febd4df1e715d699a4d232b87bf857ed163156c7ae',
+      '22e813fb565cc1cdd021f007204735876fcd26e606fdc348b5d51c718efa39cd',
+    ),
+  },
   Item.gram: {
     '0.1.1': (
       '61422fedc519a805a50981f426b477c9644b095b08a1bb91b74b3ec7d9cc5f12',
@@ -379,17 +386,15 @@ class WindowsGames extends ChangeNotifier {
       a.release.version: (a.release.digest.substring(7), ''),
     ...?_builds[item],
   };
-  static String? _id(Item item) => item == Item.gram
-      ? 'gram'
-      : item == Item.trans
-      ? 'trans'
-      : item == Item.typesync
-      ? 'typesync'
-      : item == Item.majika
-      ? 'majika'
-      : item == Item.unai
-      ? 'unai'
-      : sharedProjects[item];
+  static String? _id(Item item) => switch (item) {
+    Item.pocket => 'pocket-parade',
+    Item.gram => 'gram',
+    Item.trans => 'trans',
+    Item.typesync => 'typesync',
+    Item.majika => 'majika',
+    Item.unai => 'unai',
+    _ => sharedProjects[item],
+  };
   Iterable<WindowsPackage> _apps(Item item) =>
       (library.windowsCatalog?.current.builds ?? const <WindowsPackage>[])
           .where((a) => a.release.policy.project == _id(item));
@@ -505,7 +510,17 @@ class WindowsGames extends ChangeNotifier {
     }
     final spec = p.gameDelivery?['windowsX64'];
     final name = '${_titles[item]}-$version-Windows-x86_64.zip';
-    final tag = '${p.id}-$version';
+    final tag = item == Item.pocket
+        ? '${p.id}-$version-windows'
+        : '${p.id}-$version';
+    if (item == Item.pocket &&
+        (spec is! Map ||
+            spec['version'] != '$version-windows' ||
+            spec['sha'] != 'cc88651f8c7adee8d821f18644bdffc2b6ab0e00' ||
+            spec['id'] != 955973474 ||
+            spec['size'] != 37830121)) {
+      return null;
+    }
     if (spec == null ||
         spec['name'] != name ||
         spec['tag'] != tag ||
@@ -683,6 +698,9 @@ class WindowsGames extends ChangeNotifier {
           'Ring.txt',
           'Ring.json',
           'Lime-Quay.json',
+        ] else if (item == Item.pocket) ...[
+          'Apache-2.0.txt',
+          'OpenSans-license.txt',
         ] else if (item == Item.odd) ...[
           'OFL-Barlow.txt',
           'OFL-Montserrat.txt',
