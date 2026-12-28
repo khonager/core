@@ -1,6 +1,6 @@
 {
   "schema": "core-macos-1",
-  "revision": 10,
+  "revision": 11,
   "releases": [
     {
       "id": "elemental",
@@ -154,6 +154,23 @@
       "version": "1.0.0",
       "build": 3,
       "executable": "GramWitness"
+    },
+    {
+      "id": "originguessr",
+      "repo": "khonager/core",
+      "tag": "mac-games-preview-5",
+      "filename": "OriginGuessr-1.0.0-macOS-universal.zip",
+      "commit": "a0798cb6f9c83c38d8e52eeaae636fe66a8e8721",
+      "size": 17937844,
+      "assetId": 959190030,
+      "sha256": "c0f820bab73b936489eedf87c848e997d27371ef84d3f22f93ea6db1641cc1be",
+      "channel": "development",
+      "arch": "universal2",
+      "bundle": "OriginGuessr.app",
+      "bundleId": "org.khonager.originguessr",
+      "version": "1.0.0",
+      "build": 1,
+      "executable": "OriginGuessr"
     }
   ]
 }
