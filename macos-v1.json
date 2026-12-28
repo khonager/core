@@ -1,6 +1,6 @@
 {
   "schema": "core-macos-1",
-  "revision": 1,
+  "revision": 2,
   "releases": [
     {
       "id": "elemental",
@@ -86,6 +86,23 @@
       "version": "0.1.0",
       "build": 1,
       "executable": "PocketParade"
+    },
+    {
+      "id": "core",
+      "repo": "khonager/core",
+      "tag": "macos-v0.1.0-preview.1",
+      "filename": "Core-0.1.0-preview.1-macOS-universal.zip",
+      "commit": "508924448771c9ea736d6bd348dad9f672cd3a19",
+      "size": 19785498,
+      "assetId": 958257827,
+      "sha256": "5104d4d42954f8cf942697efd5045353a10837b5de04e3bd9abe9adb6d078763",
+      "channel": "development",
+      "arch": "universal2",
+      "bundle": "Core.app",
+      "bundleId": "dev.khonager.core",
+      "version": "0.1.0",
+      "build": 1,
+      "executable": "Core"
     }
   ]
 }
