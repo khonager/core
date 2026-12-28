@@ -1,6 +1,6 @@
 {
   "schema": "core-macos-1",
-  "revision": 7,
+  "revision": 8,
   "releases": [
     {
       "id": "elemental",
@@ -22,18 +22,18 @@
     {
       "id": "shadow-strike-arena",
       "repo": "khonager/core",
-      "tag": "mac-games-preview-1",
-      "filename": "ShadowStrikeArena-0.5.4-macOS-universal.zip",
-      "commit": "2747f957b5ba79b77c879ccecc16fa2f8a90e099",
-      "size": 63950771,
-      "assetId": 958202947,
-      "sha256": "cb94e2c379edeaa68d7a690ca519efbee58ef59d609d658cf90cc906d26a87f0",
+      "tag": "mac-games-preview-3",
+      "filename": "ShadowStrikeArena-0.5.5-macOS-universal.zip",
+      "commit": "39ce986abb3cbe67a2b035f4e552aa4ac039cffc",
+      "size": 63983199,
+      "assetId": 958668922,
+      "sha256": "943e8456a76d638c38a9dc20d2f94a05234dbe62bacb5ae53b1d964689c19db0",
       "channel": "development",
       "arch": "universal2",
       "bundle": "ShadowStrikeArena.app",
       "bundleId": "org.khonager.shadowstrikearena",
-      "version": "0.5.4",
-      "build": 1,
+      "version": "0.5.5",
+      "build": 2,
       "executable": "ShadowStrikeArena"
     },
     {
