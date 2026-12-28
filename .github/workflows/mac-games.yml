@@ -10,7 +10,7 @@ concurrency:
 
 jobs:
   native:
-    runs-on: macos-26-intel
+    runs-on: macos-15
     timeout-minutes: 25
     outputs:
       digest: ${{ steps.verified.outputs.digest }}
@@ -19,10 +19,10 @@ jobs:
         with:
           persist-credentials: false
       - id: verified
-        name: Verify both slices and launch on Intel before and after the bundle swap
+        name: Verify both slices and launch on Apple silicon before and after the bundle swap
         run: |
           set -euo pipefail
-          test "$(uname -m)" = x86_64
+          test "$(uname -m)" = arm64
           python3 mac-games/build.py
           cd mac-dist
           shasum -a 256 -c SHA256SUMS

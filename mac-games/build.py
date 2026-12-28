@@ -11,6 +11,7 @@ import stat
 import struct
 import subprocess
 import tempfile
+import time
 import zipfile
 
 GAMES = json.loads(Path(__file__).with_name("games.json").read_text())
@@ -43,10 +44,26 @@ def run(*cmd):
 def fetch(spec):
     url, name, size, sha = spec
     path = CACHE / name
-    if not path.exists():
-        run("curl", "--fail", "--location", "--silent", "--show-error",
-            "--proto", "=https", "--proto-redir", "=https", "--retry", "3",
-            "--max-time", "600", "--max-filesize", str(size), "-o", path, url)
+    for attempt in range(5):
+        offset = path.stat().st_size if path.is_file() else 0
+        if offset == size:
+            break
+        check(0 <= offset < size, "Oversized download")
+        print("Fetching", name, "from byte", offset, "attempt", attempt + 1, flush=True)
+        result = subprocess.run([
+            "curl", "--fail", "--location", "--silent", "--show-error",
+            "--proto", "=https", "--proto-redir", "=https",
+            "--connect-timeout", "15", "--max-time", "150", "--speed-limit", "32768",
+            "--speed-time", "25", "--max-filesize", str(size), "--continue-at", str(offset),
+            "--output", path, url,
+        ])
+        if result.returncode == 0:
+            break
+        if result.returncode == 33 and offset:
+            # A server that ignores Range can only supply a fresh verified file.
+            path.unlink()
+        if attempt < 4:
+            time.sleep(2 ** attempt)
     check(path.stat().st_size == size and digest(path) == sha, name)
     print("Validated release input", name, sha, flush=True)
 
