@@ -1,6 +1,6 @@
 {
   "schema": "core-macos-1",
-  "revision": 1,
+  "revision": 2,
   "releases": [
     {
       "id": "trace",
@@ -18,6 +18,23 @@
       "version": "0.1.0",
       "build": 8,
       "executable": "Trace"
+    },
+    {
+      "id": "unai",
+      "repo": "khonager/UNAI",
+      "tag": "v0.3.0-dev.3-macos.52310355811.1",
+      "filename": "UNAI-0.3.0-dev.3-macOS-universal.zip",
+      "commit": "3946ea249ccc469db334a9591f5630c4fee30442",
+      "size": 18594706,
+      "assetId": 958873168,
+      "sha256": "05dc273efb6e34058d3d56b039689a9c8bb44624cea3d01bb909915beb9787a1",
+      "channel": "development",
+      "arch": "universal2",
+      "bundle": "UNAI.app",
+      "bundleId": "de.khonager.unai.macos.dev",
+      "version": "0.3.0",
+      "build": 3,
+      "executable": "UNAI"
     }
   ]
 }
