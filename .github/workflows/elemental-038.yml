@@ -1,0 +1,45 @@
+name: Element of Survival 0.38 Development
+on:
+  push:
+    branches: [release/elemental-0.38.0]
+permissions:
+  contents: read
+concurrency:
+  group: elemental-0.38.0-dev.1
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/release/elemental-0.38.0' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: distribution/eos-0.38
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Reproduce the qualified archives from the previous release and verified patch
+        run: |
+          set -euo pipefail
+          url=https://github.com/khonager/core/releases/download/elemental-0.37.0-dev.1
+          for file in Elemental-Crossing-v0.37-Linux.tar.gz Elemental-Crossing-v0.37-Windows.zip; do
+            curl --proto '=https' --proto-redir '=https' --fail -sSL --retry 3 "$url/$file" -o "$file"
+          done
+          /usr/bin/python3 reproduce.py
+      - name: Publish only the six exact playtest assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=elemental-0.38.0-dev.1
+          sha256sum -c SHA256SUMS
+          mapfile -t files < <(cut -c67- SHA256SUMS)
+          test "${#files[@]}" = 6
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')" = "$GITHUB_SHA"
+          gh api --silent -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
+          gh release create "$tag" "${files[@]}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --verify-tag --prerelease --latest=false \
+            --title 'Element of Survival 0.38 Development' \
+            --notes 'Optional Chaos Spirit playtest for Windows x64 and Linux x64 / Steam Deck. The host can enable Chaos Spirit (playtest) in Settings. It starts off. Look on dry ground near the starting area. A normal defeat makes the spirit flee. A second charged water hit can extinguish it. This early encounter stays in a small area. There is no achievement yet. Save format 5 and LAN protocol 18 are unchanged. Use 0.38 on both computers to test together. Full desktop packages and a verified Linux patch from 0.37 are included. Physical Steam Deck and Windows visuals have yet to be checked.'

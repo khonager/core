@@ -1,0 +1,4 @@
+*.coredelta -text
+*.md -text
+*.txt -text
+*.json -text
