@@ -1,22 +1,22 @@
 {
   "schema": "core-macos-1",
-  "revision": 12,
+  "revision": 13,
   "releases": [
     {
       "id": "elemental",
       "repo": "khonager/core",
-      "tag": "mac-games-preview-7",
-      "filename": "Elemental-0.42.0-macOS-universal.zip",
-      "commit": "06b621c27d2c6d770bf5f1977b8bbb8d48332909",
-      "size": 332831664,
-      "assetId": 960795472,
-      "sha256": "3b17974bae747ddfdba00c5c31628689e80b20f46e216118159e0d00e27ddd3f",
+      "tag": "mac-games-preview-8",
+      "filename": "Elemental-0.43.0-macOS-universal.zip",
+      "commit": "37cb0bcd551b22eecd5cc57e457c6113d28ba844",
+      "size": 332843233,
+      "assetId": 961624479,
+      "sha256": "249878b3d6e0350bad4962e3868b5f6d1fadfd03f4132a5f14a31c37902f55e1",
       "channel": "development",
       "arch": "universal2",
       "bundle": "Elemental.app",
       "bundleId": "org.khonager.elemental",
-      "version": "0.42.0",
-      "build": 4,
+      "version": "0.43.0",
+      "build": 5,
       "executable": "Elemental"
     },
     {
