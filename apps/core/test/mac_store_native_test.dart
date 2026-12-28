@@ -80,23 +80,30 @@ void main() {
       expect(policy.exitCode, 0);
       expect((policy.stdout as String).trim(), isNotEmpty);
 
-      // A local, test-only predecessor with the same identifier. No keychain
-      // identity, network access, real profile or existing application needed.
-      final old = build - 1;
-      final edit = await Process.run('/usr/libexec/PlistBuddy', [
-        '-c',
-        'Set :CFBundleVersion $old',
-        plist,
-      ]);
-      expect(edit.exitCode, 0, reason: edit.stderr.toString());
-      final sign = await Process.run('/usr/bin/codesign', [
-        '--force',
-        '--sign',
-        '-',
-        '--timestamp=none',
-        live.path,
-      ]);
-      expect(sign.exitCode, 0, reason: sign.stderr.toString());
+      // Exercise the released, unmodified predecessor and a real ARM app ZIP.
+      // No signing key, app launch or existing user profile is involved.
+      final previousFeed = MacFeed.parse(
+        await File('assets/macos-v1.json').readAsString(),
+      );
+      final prior = previousFeed.entries['core']!;
+      final trans = previousFeed.entries['trans']!;
+      final old = prior.build;
+      expect(old, lessThan(build));
+      final before = await extractMacBundle(
+        archive: File(Platform.environment['CORE_MAC_OLD_ZIP']!),
+        stage: await home.createTemp('prior-'),
+        bundle: prior.bundle,
+        size: prior.size,
+        digest: prior.digest,
+      );
+      expect((await native.inspect(before, prior, managed: false)).build, old);
+      await live.rename('${home.path}/new-fixture.app');
+      await before.rename('${apps.path}/Core.app');
+      await appStore.install(
+        trans,
+        File(Platform.environment['CORE_MAC_TRANS_ZIP']!),
+      );
+      expect((await appStore.installed(trans))!.build, trans.build);
       final saved = await File(
         '${home.path}/save',
       ).writeAsString('old profile');
@@ -123,6 +130,8 @@ void main() {
       expect(await pending.exists(), isFalse);
       expect(await fallback.exists(), isTrue);
       expect(await saved.readAsString(), 'old profile');
+      expect((await reopened.installed(trans))!.build, trans.build);
+      expect((await reopened.installed(other))!.build, build);
       await expectLater(reopened.install(core, archive), throwsStateError);
       await File(
         '$app/Contents/Resources/broken.txt',

@@ -16,6 +16,7 @@ CatalogCache openCatalogCache({
     return LinuxCatalogCache(
       Directory('$home/Library/Application Support'),
       macApps: true,
+      extra: extra,
     );
   }
   if (Platform.isWindows) {
@@ -49,7 +50,7 @@ class LinuxCatalogCache implements CatalogCache {
   final Directory root;
   final bool macApps, windowsApps, extra;
   String get _stem => macApps
-      ? 'public-macos-v1'
+      ? (extra ? 'public-macos-apps-v1' : 'public-macos-v1')
       : extra
       ? "public-extra-v1"
       : windowsApps

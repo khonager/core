@@ -10,6 +10,10 @@ const _gameNames = {
   'glowferry': 'Glowferry',
   'pocket-parade': 'PocketParade',
 };
+// The first Core for Mac client knows the original game, Core, TipStroke and
+// ARM64 Trans formats. Other applications get their own versioned catalog so
+// an incompatible new app cannot block an older client's self-update.
+const additionalMacApps = {'typesync', 'majika', 'trace'};
 const _apps = {
   'trans': ('Trans', 'trans', 'de.khonager.trans.macos.dev', 'trans'),
   'typesync': ('TypeSync', 'typesync', 'de.khonager.typesync', 'typesync'),
@@ -100,8 +104,10 @@ class MacRelease {
     );
     _require(!filename.contains('..') && !tag.contains('..'));
     final build = number('build', 2147483647);
-    final armOnly = const {'trans', 'typesync', 'majika', 'trace'}.contains(id);
-    _require(r['arch'] == (armOnly ? 'arm64' : 'universal2'));
+    final appVariants = additionalMacApps.contains(id) || id == 'trans';
+    final thin = r['arch'] == 'arm64';
+    _require(thin ? appVariants : (r['arch'] == 'universal2' && id != 'trans'));
+    final suffix = thin ? 'arm64' : 'universal';
     final game = _gameNames[id];
     final app = _apps[id];
     if (game != null) {
@@ -128,16 +134,16 @@ class MacRelease {
       } else if (id == 'trace') {
         _require(
           tag == 'macos-v$version-dev.$build' &&
-              filename == 'Trace-macOS-arm64.zip',
+              filename == 'Trace-macOS-$suffix.zip',
         );
-      } else if (armOnly) {
+      } else if (appVariants) {
         final prefix = 'v$version-dev.$build-macos.';
         _require(
           tag.startsWith(prefix) &&
               RegExp(
                 r'^[1-9]\d{0,18}\.[1-9]\d{0,4}$',
               ).hasMatch(tag.substring(prefix.length)) &&
-              filename == '${app.$1}-$version-dev.$build-macOS-arm64.zip',
+              filename == '${app.$1}-$version-dev.$build-macOS-$suffix.zip',
         );
       } else {
         _require(
@@ -185,7 +191,9 @@ class MacRelease {
       build == o.build;
 
   bool advances(MacRelease old) {
-    if (build <= old.build ||
+    if (id != old.id ||
+        old.arch != arch ||
+        build <= old.build ||
         assetId == old.assetId ||
         tag == old.tag ||
         digest == old.digest) {
@@ -205,7 +213,7 @@ class MacFeed {
   MacFeed._(this.revision, this.entries);
   final int revision;
   final Map<String, MacRelease> entries;
-  static MacFeed parse(String raw, {MacFeed? previous}) {
+  static MacFeed parse(String raw, {MacFeed? previous, bool apps = false}) {
     _require(raw.length <= gameFeedLimit);
     final data = jsonDecode(raw);
     _require(
@@ -224,6 +232,7 @@ class MacFeed {
     for (final record in data['releases']) {
       _require(record is Map<String, dynamic>);
       final row = MacRelease.decode(record);
+      _require(additionalMacApps.contains(row.id) == apps);
       _require(!rows.containsKey(row.id) && assets.add(row.assetId));
       rows[row.id] = row;
     }

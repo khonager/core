@@ -116,9 +116,15 @@ Future<void> main(List<String> args) async {
   final output = File(args[1]);
   check(!await output.exists(), 'Output must be a new file');
   final raw = await File(args.first).readAsString();
+  final apps = additionalMacApps.contains(args[2]);
+  final seed = apps ? 'macos-apps-v1.json' : 'macos-v1.json';
   final old = MacFeed.parse(
     raw,
-    previous: MacFeed.parse(await File('assets/macos-v1.json').readAsString()),
+    apps: apps,
+    previous: MacFeed.parse(
+      await File('assets/$seed').readAsString(),
+      apps: apps,
+    ),
   );
   final rows = {
     for (final row in jsonDecode(raw)['releases']) row['id'] as String: row,
@@ -126,6 +132,7 @@ Future<void> main(List<String> args) async {
   final seen = <String>{};
   for (int i = 2; i < args.length; i += 4) {
     final id = args[i];
+    check(additionalMacApps.contains(id) == apps, 'Do not mix Mac catalogs');
     check(seen.add(id), 'Duplicate project');
     final row = await candidate(
       id,
@@ -144,7 +151,8 @@ Future<void> main(List<String> args) async {
     'revision': old.revision + 1,
     'releases': rows.values.toList(),
   });
-  MacFeed.parse(data, previous: old);
+  MacFeed.parse(data, previous: old, apps: apps);
   await output.create(exclusive: true);
   await output.writeAsString('$data\n');
+  stdout.writeln('Validated revision ${old.revision + 1} for $seed');
 }

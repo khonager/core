@@ -164,7 +164,7 @@ class MacInstall extends StatelessWidget {
           )
         else
           const Text('Up to date in this channel.'),
-        if (manager.feed.stale)
+        if (manager.stale(id))
           Text(
             'Couldn’t refresh macOS releases. Showing the saved catalog.',
             style: style,

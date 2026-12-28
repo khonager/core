@@ -61,6 +61,17 @@ Future<void> main() async {
   if (device.macSupported) {
     final seed = await rootBundle.loadString('assets/macos-v1.json');
     try {
+      MacCatalog? additional;
+      try {
+        additional = MacCatalog.apps(
+          preferences,
+          github.client,
+          await rootBundle.loadString('assets/macos-apps-v1.json'),
+          cache: openCatalogCache(macApps: true, extra: true),
+        );
+      } catch (_) {
+        // A damaged optional app feed cannot prevent games or self-updates.
+      }
       mac = MacManager(
         MacCatalog(
           preferences,
@@ -68,6 +79,7 @@ Future<void> main() async {
           seed,
           cache: openCatalogCache(macApps: true),
         ),
+        apps: additional,
       );
     } catch (_) {
       // A missing home directory must not prevent opening Core.

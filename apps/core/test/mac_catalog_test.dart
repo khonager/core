@@ -35,6 +35,223 @@ String feed(int revision, List<Map<String, dynamic>> rows) => jsonEncode({
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test(
+    'Universal app must match both its known repository and architecture suffix',
+    () {
+      final record = {
+        ...game(),
+        'id': 'typesync',
+        'bundle': 'typesync.app',
+        'executable': 'typesync',
+        'bundleId': 'de.khonager.typesync',
+        'repo': 'khonager/TypeSync',
+        'version': '1.1.22',
+        'build': 646,
+        'tag': 'v1.1.22-dev.646-macos.52289864742.1',
+        'filename': 'TypeSync-1.1.22-dev.646-macOS-universal.zip',
+      };
+      expect(MacRelease.decode(record).arch, 'universal2');
+      expect(
+        () => MacRelease.decode({...record, 'arch': 'arm64'}),
+        throwsFormatException,
+      );
+      expect(
+        () => MacRelease.decode({...record, 'repo': 'khonager/core'}),
+        throwsFormatException,
+      );
+    },
+  );
+  test(
+    'Mac application policy pins each CPU, repository and archive layout',
+    () {
+      Map<String, Object> app(
+        String id,
+        String name,
+        String bundle,
+        String tag,
+        String zip,
+        String arch,
+        int build,
+        String version,
+      ) => {
+        ...game(),
+        'id': id,
+        'repo': 'khonager/$name',
+        'version': version,
+        'tag': tag,
+        'filename': zip,
+        'arch': arch,
+        'build': build,
+        'bundle': '$bundle.app',
+        'bundleId': 'de.khonager.$id',
+        'executable': bundle,
+      };
+      final majika = app(
+        'majika',
+        'Majika',
+        'majika',
+        'v1.0.0-dev.81-macos.52292087983.1',
+        'Majika-1.0.0-dev.81-macOS-universal.zip',
+        'universal2',
+        81,
+        '1.0.0',
+      );
+      final trace = {
+        ...app(
+          'trace',
+          'Trace',
+          'Trace',
+          'macos-v0.1.0-dev.2',
+          'Trace-macOS-arm64.zip',
+          'arm64',
+          2,
+          '0.1.0',
+        ),
+        'bundleId': 'de.khonager.trace.macos.dev',
+        'assetId': 2,
+      };
+      final valid = feed(1, [majika, trace]);
+      expect(MacFeed.parse(valid, apps: true).entries.length, 2);
+      expect(() => MacFeed.parse(valid), throwsFormatException);
+      expect(
+        () => MacFeed.parse(feed(1, [game()]), apps: true),
+        throwsFormatException,
+      );
+      for (final patch in [
+        {'bundle': 'Core.app'},
+        {'executable': 'Core'},
+        {'repo': 'khonager/Trace'},
+        {'bundleId': 'de.khonager.trace.macos.dev'},
+        {'arch': 'arm64'},
+        {'tag': 'v1.0.0-dev.82-macos.52292087983.1'},
+        {'filename': 'Majika-1.0.0-dev.81-macOS-universal.zip/other'},
+        {'id': 'unai'},
+        {'channel': 'stable'},
+      ]) {
+        expect(
+          () => MacFeed.parse(
+            feed(1, [
+              {...majika, ...patch},
+            ]),
+            apps: true,
+          ),
+          throwsFormatException,
+        );
+      }
+      expect(
+        () => MacFeed.parse(
+          feed(2, [
+            majika,
+            {
+              ...trace,
+              'build': 3,
+              'assetId': 3,
+              'sha256': 'b' * 64,
+              'arch': 'universal2',
+              'filename': 'Trace-macOS-universal.zip',
+              'tag': 'macos-v0.1.0-dev.3',
+            },
+          ]),
+          apps: true,
+          previous: MacFeed.parse(valid, apps: true),
+        ),
+        throwsFormatException,
+      );
+    },
+  );
+
+  test(
+    'Mac app outages, cache writes and replays cannot hide games and Core updates',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final disk = await Directory.systemTemp.createTemp('core-extra-mac-');
+      addTearDown(() => disk.delete(recursive: true));
+      final primaryCache = LinuxCatalogCache(disk, macApps: true);
+      final secondaryCache = LinuxCatalogCache(
+        disk,
+        macApps: true,
+        extra: true,
+      );
+      final seed = feed(0, []);
+      final item = {
+        ...game(),
+        'id': 'typesync',
+        'repo': 'khonager/TypeSync',
+        'bundle': 'typesync.app',
+        'bundleId': 'de.khonager.typesync',
+        'executable': 'typesync',
+        'version': '1.1.22',
+        'build': 646,
+        'assetId': 661,
+        'filename': 'TypeSync-1.1.22-dev.646-macOS-universal.zip',
+        'tag': 'v1.1.22-dev.646-macos.52289864742.1',
+      };
+      final requests = <Uri>[];
+      var round = 0;
+      MacManager open() {
+        final httpClient = MockClient((req) async {
+          expect(req.headers.containsKey('authorization'), false);
+          expect(req.followRedirects, false);
+          requests.add(req.url);
+          if (req.url == MacCatalog.endpoint) {
+            if (round == 3) return http.Response('', 503);
+            return http.Response(
+              feed(round + 1, [game(round + 1)]),
+              200,
+              headers: {'etag': '"main$round"'},
+            );
+          }
+          expect(
+            req.url,
+            Uri.parse(
+              'https://raw.githubusercontent.com/khonager/core/refs/heads/catalog/development-v1/macos-apps-v1.json',
+            ),
+          );
+          if (round > 0) expect(req.headers['if-none-match'], '"additional"');
+          if (round == 1) return http.Response(feed(3, [game()]), 200);
+          if (round == 2) return http.Response(feed(1, [item]), 200);
+          if (round == 3) return http.Response('', 304);
+          return http.Response(
+            feed(2, [item]),
+            200,
+            headers: {'etag': '"additional"'},
+          );
+        });
+        return MacManager(
+          MacCatalog(prefs, httpClient, seed, cache: primaryCache),
+          apps: MacCatalog.apps(prefs, httpClient, seed, cache: secondaryCache),
+          arm64: false,
+        );
+      }
+
+      final first = open();
+      await first.refresh();
+      expect(requests.length, 2);
+      expect(first.release('typesync', true)?.build, 646);
+      expect(first.release('typesync', false), isNull);
+      expect(first.release('elemental', true)?.build, 1);
+      for (round = 1; round <= 2; round++) {
+        await first.refresh(force: true);
+        expect(first.stale('typesync'), true);
+        expect(first.stale('elemental'), false);
+        expect(first.apps!.current.revision, 2);
+        expect(first.release('elemental', true)?.build, round + 1);
+      }
+      first.dispose();
+      final restart = open();
+      addTearDown(restart.dispose);
+      expect(restart.release('typesync', true)?.build, 646);
+      expect(restart.release('elemental', true)?.build, 3);
+      await restart.refresh(force: true);
+      expect(restart.stale('typesync'), false);
+      expect(restart.stale('elemental'), true);
+      expect(restart.release('typesync', true)?.build, 646);
+      expect(restart.release('elemental', true)?.build, 3);
+      expect(primaryCache.read(), isNot(secondaryCache.read()));
+    },
+  );
+
   test('Mac bootstrap and publication pins are valid', () {
     final seed = MacFeed.parse(File('assets/macos-v1.json').readAsStringSync());
     for (final release in seed.entries.values) {

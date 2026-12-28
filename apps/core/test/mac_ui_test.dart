@@ -20,6 +20,8 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'mac_catalog_test.dart' show feed, game;
+
 class _Mac extends Device {
   _Mac(this.macSupported);
   @override
@@ -68,6 +70,11 @@ class _Feed extends Fake implements MacCatalog {
 class _Manager extends Fake implements MacManager {
   @override
   final _Feed feed = _Feed();
+  @override
+  bool stale(String id) => feed.stale;
+  @override
+  Future<void> refresh({bool force = false}) => feed.refresh(force: force);
+
   final releases = {
     'core': _Release('core', '0.1.0', 2),
     'elemental': _Release('elemental', '0.39.0', 2),
@@ -193,6 +200,190 @@ void main() {
     await t.ensureVisible(button);
     await t.tap(button);
     await t.pumpAndSettle();
+  }
+
+  for (final arm64 in [true, false]) {
+    testWidgets(
+      'CoreApp on ${arm64 ? 'Apple silicon' : 'Intel'} filters both Mac feeds by architecture and channel',
+      (t) async {
+        t.view.devicePixelRatio = 1;
+        t.view.physicalSize = const Size(1280, 1080);
+        addTearDown(t.view.resetPhysicalSize);
+        addTearDown(t.view.resetDevicePixelRatio);
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final primary = feed(1, [
+          game(),
+          {
+            ...game(2),
+            'id': 'trans',
+            'repo': 'khonager/Trans',
+            'tag': 'v3.0.4-dev.424-macos.52286588132.1',
+            'version': '3.0.4',
+            'build': 424,
+            'arch': 'arm64',
+            'bundle': 'trans.app',
+            'bundleId': 'de.khonager.trans.macos.dev',
+            'executable': 'trans',
+            'filename': 'Trans-3.0.4-dev.424-macOS-arm64.zip',
+          },
+          {
+            ...game(3),
+            'id': 'tipstroke',
+            'repo': 'khonager/TipStroke',
+            'tag': 'macos-v0.1.3-dev.220582538',
+            'version': '0.1.3',
+            'build': 220582538,
+            'bundle': 'TipStroke.app',
+            'bundleId': 'dev.tipstroke.mac',
+            'executable': 'TipStroke',
+            'filename': 'TipStroke-macOS-universal.zip',
+          },
+        ]);
+        final typesync = {
+          ...game(4),
+          'id': 'typesync',
+          'repo': 'khonager/TypeSync',
+          'tag': 'v1.1.22-dev.646-macos.52289864742.1',
+          'version': '1.1.22',
+          'build': 646,
+          'bundle': 'typesync.app',
+          'bundleId': 'de.khonager.typesync',
+          'executable': 'typesync',
+          'filename': 'TypeSync-1.1.22-dev.646-macOS-universal.zip',
+        };
+        var secondary = feed(0, []);
+        final client = MockClient((request) async {
+          if (request.url == MacCatalog.endpoint) {
+            return http.Response(primary, 200);
+          }
+          if (request.url == MacCatalog.appsEndpoint) {
+            return http.Response(secondary, 200);
+          }
+          return http.Response('[]', 200);
+        });
+        final apps = MacCatalog.apps(prefs, client, secondary);
+        final manager = MacManager(
+          MacCatalog(prefs, client, primary),
+          apps: apps,
+          store: _Store(),
+          arm64: arm64,
+        );
+        final device = _Mac(true);
+        final library = Library(
+          mac: manager,
+          github: GitHub(client: client),
+          preferences: prefs,
+          device: device,
+        );
+        addTearDown(library.dispose);
+        await t.runAsync(() async {
+          await library.init();
+          await manager.refresh(force: true);
+        });
+        // Put the game and the apps under test at the top of the split view.
+        library.projects = [
+          for (final id in [
+            'elemental',
+            'tipstroke',
+            'trans',
+            'typesync',
+            'trace',
+            'core',
+          ])
+            library.projects.singleWhere((p) => p.id == id),
+        ];
+        await t.pumpWidget(CoreApp(library: library));
+        await t.pumpAndSettle();
+        expect(find.text('Supported on this device'), findsOneWidget);
+        expect(find.text('Element of Survival'), findsOneWidget);
+        await press(t, 'Apps');
+        expect(find.text('Element of Survival'), findsNothing);
+        expect(find.text('TipStroke'), findsOneWidget);
+        expect(find.text('Trans'), arm64 ? findsOneWidget : findsNothing);
+        expect(find.text('TypeSync'), findsNothing);
+        expect(find.text('Trace'), findsNothing);
+        expect(manager.release('trans', true)?.arch, arm64 ? 'arm64' : null);
+        if (arm64) {
+          await press(t, 'Trans');
+          expect(find.textContaining('3.0.4 (build 424) ·'), findsOneWidget);
+          expect(find.text('Install for macOS'), findsOneWidget);
+        } else {
+          await press(t, 'Websites');
+          await press(t, 'Trans');
+          expect(find.text('Install for macOS'), findsNothing);
+          await press(t, 'Open website');
+          expect(device.opened, ['https://trans.khonager.de']);
+          await press(t, 'Apps');
+        }
+        Future<void> refresh() async {
+          await t.ensureVisible(find.byTooltip('Refresh library'));
+          await t.pumpAndSettle();
+          // The feed clients and persistence were initialized outside fake time.
+          await t.runAsync(() async {
+            final done = Completer<void>();
+            var started = false;
+            void listener() {
+              started |= library.refreshing;
+              if (started && !library.refreshing && !done.isCompleted) {
+                done.complete();
+              }
+            }
+
+            library.addListener(listener);
+            try {
+              await t.tap(find.byTooltip('Refresh library'));
+              await done.future.timeout(const Duration(seconds: 5));
+            } finally {
+              library.removeListener(listener);
+            }
+          });
+          await t.pumpAndSettle();
+        }
+
+        secondary = feed(1, [typesync]);
+        await refresh();
+        expect(apps.current.revision, 1);
+        expect(manager.release('typesync', true)?.arch, 'universal2');
+        expect(manager.release('tipstroke', true)?.arch, 'universal2');
+        await press(t, 'TypeSync');
+        expect(find.textContaining('1.1.22 (build 646) ·'), findsOneWidget);
+        expect(find.text('Install for macOS'), findsOneWidget);
+        await press(t, 'Stable');
+        expect(find.text('Install for macOS'), findsNothing);
+        expect(find.textContaining('Select Development'), findsOneWidget);
+        await press(t, 'TipStroke');
+        expect(
+          find.textContaining('0.1.3 (build 220582538) ·'),
+          findsOneWidget,
+        );
+        expect(find.text('Install for macOS'), findsOneWidget);
+        await press(t, 'TypeSync');
+        expect(find.text('Install for macOS'), findsNothing);
+        await press(t, 'Development');
+        expect(find.text('Install for macOS'), findsOneWidget);
+        secondary = feed(2, [
+          typesync,
+          {...game(5), 'id': 'unknown-app'},
+        ]);
+        await refresh();
+        expect(apps.stale, isTrue);
+        expect(
+          find.textContaining('Showing the saved catalog'),
+          findsOneWidget,
+        );
+        expect(apps.current.revision, 1);
+        expect(manager.available('unknown-app'), isFalse);
+        expect(find.text('Install for macOS'), findsOneWidget);
+        await press(t, 'Games');
+        await press(t, 'Element of Survival');
+        expect(find.textContaining('0.39.0 (build 1) ·'), findsOneWidget);
+        expect(find.textContaining('Showing the saved catalog'), findsNothing);
+        expect(find.text('Install for macOS'), findsOneWidget);
+        expect(find.textContaining('APK'), findsNothing);
+        expect(find.text('Install for Windows'), findsNothing);
+      },
+    );
   }
 
   testWidgets(

@@ -32,7 +32,7 @@ jobs:
         run: |
           set -euo pipefail
           version=$(sed -n 's/^version: \([0-9.]*\)+[0-9]*$/\1/p' pubspec.yaml)
-          build=1
+          build=2
           if [[ "$GITHUB_REF_NAME" != qa/* ]]; then
             build=${GITHUB_REF_NAME##*.}
             [[ "$build" =~ ^[1-9][0-9]*$ && "$GITHUB_REF_NAME" == "distribution/macos-v$version-preview.$build" ]]
@@ -61,6 +61,25 @@ jobs:
           echo "CORE_MAC_NATIVE_ZIP=$RUNNER_TEMP/$zip" >> "$GITHUB_ENV"
           cd "$RUNNER_TEMP"
           shasum -a 256 "$zip" | tee "$zip.sha256"
+      - name: Verify published Core and app ZIPs for the upgrade test
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, subprocess
+          entries = {v['id']: v for v in json.load(open('assets/macos-v1.json'))['releases']}
+          for project, repo, output in [('core', 'khonager/core','CORE_MAC_OLD_ZIP'),
+                                         ('trans', 'khonager/Trans','CORE_MAC_TRANS_ZIP')]:
+              row = entries[project]
+              assert row['repo'] == repo and row['channel'] == 'development'
+              target = pathlib.Path(os.environ['RUNNER_TEMP']) / (project + '-published.zip')
+              url = 'https://github.com/' + repo + '/releases/download/' + row['tag'] + '/' + row['filename']
+              subprocess.run(['curl','-fsSL','--proto','=https','--proto-redir','=https','--retry','2',
+                              '--max-time','90','--max-filesize',str(row['size']),'-o',str(target),url],check=True)
+              assert target.stat().st_size == row['size']
+              assert hashlib.sha256(target.read_bytes()).hexdigest() == row['sha256']
+              with open(os.environ['GITHUB_ENV'],'a') as env:
+                  print(f'{output}={target}',file=env)
+          PY
       - name: Extract, validate, upgrade and keep the previous signed app
         run: flutter test --no-pub --reporter expanded test/mac_store_native_test.dart
       - name: Launch exact packaged Core to first frame

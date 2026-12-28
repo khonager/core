@@ -18,11 +18,30 @@ import 'linux_download.dart';
 export '../domain/mac_release.dart' show MacInstalled;
 
 class MacManager extends ChangeNotifier {
-  MacManager(this.feed, {MacStore? store, Directory? cache, bool? arm64})
-    : arm64 = arm64 ?? arch.macArm64,
-      _store = store,
-      _cache = cache;
+  MacManager(
+    this.feed, {
+    this.apps,
+    MacStore? store,
+    Directory? cache,
+    bool? arm64,
+  }) : assert(!feed.additional && (apps == null || apps.additional)),
+       arm64 = arm64 ?? arch.macArm64,
+       _store = store,
+       _cache = cache;
   final MacCatalog feed;
+  final MacCatalog? apps;
+
+  MacCatalog? _source(String id) =>
+      additionalMacApps.contains(id) ? apps : feed;
+  MacRelease? _row(String id) => _source(id)?.current.entries[id];
+  bool stale(String id) => _source(id)?.stale ?? false;
+  Future<void> refresh({bool force = false}) async {
+    await Future.wait([
+      feed.refresh(force: force),
+      if (apps case final extra?) extra.refresh(force: force),
+    ]);
+  }
+
   final bool arm64;
   MacStore? _store;
   static const _native = MethodChannel('dev.khonager.core/mac');
@@ -71,12 +90,13 @@ class MacManager extends ChangeNotifier {
   bool _firstFrame = false, _confirmed = false;
   void start() {
     feed.addListener(_changedFeed);
+    apps?.addListener(_changedFeed);
     if (authorized) {
       _changedFeed();
     } else {
       _grant = _access(false).whenComplete(() => _grant = null);
     }
-    unawaited(feed.refresh());
+    unawaited(refresh());
   }
 
   void _changedFeed() {
@@ -89,7 +109,7 @@ class MacManager extends ChangeNotifier {
   }
 
   MacRelease? release(String id, bool dev) {
-    final row = feed.current.entries[id];
+    final row = _row(id);
     if (row?.arch == 'arm64' && !arm64) return null;
     return row?.channel == (dev ? 'development' : 'stable') ? row : null;
   }
@@ -130,7 +150,10 @@ class MacManager extends ChangeNotifier {
 
   Future<void> inspect() async {
     if (!authorized) return;
-    for (final release in feed.current.entries.values) {
+    for (final release in [
+      ...feed.current.entries.values,
+      ...?apps?.current.entries.values,
+    ]) {
       if (_closed) return;
       if (release.arch == 'arm64' && !arm64) continue;
       if (!busy(release.id)) await _read(release);
@@ -243,7 +266,7 @@ class MacManager extends ChangeNotifier {
       _applying.remove(id);
       _downloads.remove(id);
       _progress.remove(id);
-      final latest = feed.current.entries[id];
+      final latest = _row(id);
       if (!_closed && latest != null) await _read(latest);
       _changed();
     }
@@ -257,6 +280,8 @@ class MacManager extends ChangeNotifier {
     }
     feed.removeListener(_changedFeed);
     feed.dispose();
+    apps?.removeListener(_changedFeed);
+    apps?.dispose();
     super.dispose();
   }
 }

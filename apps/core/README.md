@@ -26,7 +26,7 @@ Core for Mac is a **Development test preview** for Apple silicon and Intel.
 It has an ad hoc signature and has not been notarized by Apple. Gatekeeper
 may block Core or an individual app. Keep your security settings enabled.
 
-1. Extract the [Mac preview](https://github.com/khonager/core/releases/tag/macos-v0.1.0-preview.1)
+1. Extract the [Mac preview](https://github.com/khonager/core/releases/tag/macos-v0.1.0-preview.2)
    once and place Core.app in the Applications folder under your own home
    directory (`~/Applications`). Open it there.
 2. In Core, choose **Choose Applications folder** and select that same folder.
@@ -34,7 +34,8 @@ may block Core or an individual app. Keep your security settings enabled.
    revokes access, select it again.
 3. Leave **Supported on this device** enabled. Choose **Games** or **Apps**,
    open the project and select **Development**. Choose **Install for macOS**,
-   then **Play** or **Open**. Apple silicon-only previews stay hidden on Intel.
+   then **Play** or **Open**. Apple silicon-only downloads stay hidden on Intel.
+   An app with a web edition may still appear under **Websites**.
 4. Refresh the library for new releases. Quit a running game before choosing
    **Update for macOS**. To update the launcher itself, choose **Core →
    Development → Update Core**, quit Core and reopen it at the same location.

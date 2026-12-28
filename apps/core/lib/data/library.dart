@@ -265,7 +265,7 @@ class Library extends ChangeNotifier {
       refreshing = true;
       changed();
       try {
-        await mac?.feed.refresh(force: !automatic);
+        await mac?.refresh(force: !automatic);
         await mac?.inspect();
       } finally {
         refreshing = false;

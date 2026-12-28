@@ -52,12 +52,36 @@ class GameCatalog extends _PublicCatalog<GameFeed> {
 
 class MacCatalog extends _PublicCatalog<MacFeed> {
   static final endpoint = GameCatalog.endpoint.resolve('macos-v1.json');
+  static final appsEndpoint = GameCatalog.endpoint.resolve(
+    'macos-apps-v1.json',
+  );
+  final bool additional;
+
+  MacCatalog.apps(
+    SharedPreferences prefs,
+    http.Client client,
+    String seed, {
+    CatalogCache? cache,
+  }) : additional = true,
+       super(
+         prefs,
+         client,
+         seed,
+         appsEndpoint,
+         'macos.apps.v1',
+         (raw, {previous}) =>
+             MacFeed.parse(raw, previous: previous, apps: true),
+         (v) => v.revision,
+         cache,
+       );
+
   MacCatalog(
     SharedPreferences prefs,
     http.Client client,
     String seed, {
     CatalogCache? cache,
-  }) : super(
+  }) : additional = false,
+       super(
          prefs,
          client,
          seed,
