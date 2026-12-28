@@ -1,6 +1,6 @@
 {
   "schema": "core-macos-1",
-  "revision": 5,
+  "revision": 6,
   "releases": [
     {
       "id": "elemental",
@@ -90,18 +90,18 @@
     {
       "id": "core",
       "repo": "khonager/core",
-      "tag": "macos-v0.1.0-preview.2",
-      "filename": "Core-0.1.0-preview.2-macOS-universal.zip",
-      "commit": "ff76b72cfd0b50b5b12d255797fe85b3d35d7fa8",
-      "size": 19794531,
-      "assetId": 958401483,
-      "sha256": "4f4fa5f6362c996d1af89b310f8d9629cc9e188a1c2aaeb16511574763e75587",
+      "tag": "macos-v0.1.0-preview.3",
+      "filename": "Core-0.1.0-preview.3-macOS-universal.zip",
+      "commit": "285dd542c973561b72a6857aac9d3e7611aa3a1c",
+      "size": 21139808,
+      "assetId": 958659003,
+      "sha256": "94abf397561eeb044bf568e6b11a4f447a0fd78311fbf2e246e5c10bbe44cd69",
       "channel": "development",
       "arch": "universal2",
       "bundle": "Core.app",
       "bundleId": "dev.khonager.core",
       "version": "0.1.0",
-      "build": 2,
+      "build": 3,
       "executable": "Core"
     },
     {
