@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "channel": "development",
-  "revision": 8,
+  "revision": 9,
   "games": [
     {
       "id": "elemental",
@@ -14,6 +14,12 @@
           "id": 955152057,
           "size": 346279,
           "digest": "sha256:cb7b04f30935639a4bd3d49971efb9137ea0410d16e5805559d7306f60dcf7c0"
+        },
+        {
+          "name": "Elemental-Crossing-v0.35-to-v0.36.delta.json",
+          "id": 955230612,
+          "size": 4570,
+          "digest": "sha256:fe78aed94a2d766c691d71a0e641e94e491f8f0e7a58b259f956b1f5870a1b0b"
         },
         {
           "name": "Elemental-Crossing-v0.36-Asset-Credits.txt",
