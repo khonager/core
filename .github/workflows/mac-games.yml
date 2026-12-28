@@ -1,0 +1,67 @@
+name: Verify and publish Universal Mac game previews
+on:
+  push:
+    branches: [distribution/mac-games-preview-1]
+permissions:
+  contents: read
+concurrency:
+  group: mac-games-preview-1
+  cancel-in-progress: false
+
+jobs:
+  apple:
+    runs-on: macos-15
+    timeout-minutes: 25
+    outputs:
+      checksums: ${{ steps.verify.outputs.checksums }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: verify
+        name: Verify and launch every Universal ZIP on Apple silicon
+        run: |
+          test "$(uname -m)" = arm64
+          python3 mac-games/build.py test
+          echo "checksums=$(shasum -a 256 mac-dist/SHA256SUMS | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+  intel:
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify and launch every Universal ZIP on Intel
+        run: |
+          test "$(uname -m)" = x86_64
+          python3 mac-games/build.py test
+  publish:
+    needs: [apple, intel]
+    runs-on: macos-15
+    timeout-minutes: 25
+    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/distribution/mac-games-preview-1'
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Reproduce the verified Apple silicon archives without launching games
+        env:
+          EXPECTED: ${{ needs.apple.outputs.checksums }}
+        run: |
+          python3 mac-games/build.py rebuild
+          cd mac-dist
+          test -n "$EXPECTED"
+          echo "$EXPECTED  SHA256SUMS" | shasum -a 256 -c -
+          shasum -a 256 -c SHA256SUMS
+      - name: Publish verified previews once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: mac-games-preview-1
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/khonager/core/git/ref/heads/distribution/mac-games-preview-1 --jq .object.sha)" = "$GITHUB_SHA"
+          gh api -X POST repos/khonager/core/git/refs -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" --silent
+          gh release create "$TAG" mac-dist/*.zip mac-dist/SHA256SUMS --verify-tag --prerelease --latest=false \
+            --title "Mac games · Development preview 1" --notes-file mac-games/RELEASE.md
