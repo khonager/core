@@ -10,6 +10,7 @@ import '../data/github_device_flow.dart';
 import 'github_device_dialog.dart';
 import '../domain/project.dart';
 import '../domain/game_delivery.dart';
+import 'android_transfer.dart';
 import 'build_activity.dart';
 import 'github_sign_in_dialog.dart';
 import 'linux_install.dart';
@@ -798,8 +799,11 @@ class _DetailsScreenState extends State<DetailsScreen> {
       final key = lib.updateKey(p, dev);
       final transfer = lib.downloads[key];
       final phase = transfer?['phase'];
-      final transferActive =
-          phase == 'downloading' || phase == 'installing' || phase == 'ready';
+      final status = AndroidTransfer.read(transfer);
+      final transferActive = status != null;
+      final otherTransfer = showAndroid
+          ? AndroidTransfer.read(lib.downloads[lib.updateKey(p, !dev)])
+          : null;
       final transferTag = transferActive
           ? (transfer?['releaseTag'] as String?)
           : null;
@@ -813,14 +817,15 @@ class _DetailsScreenState extends State<DetailsScreen> {
         dev,
       );
       final androidApp = lib.device.android && p.packageId != null;
-      final downloadedRelease = releases
-          .where((r) => r.tag == transferTag)
-          .firstOrNull;
-      final release = downloadedRelease ?? selectedRelease;
+      final release = transferActive
+          ? releases
+                .where((r) => AndroidTransfer.matchesRelease(r, transfer!))
+                .firstOrNull
+          : selectedRelease;
       final assets = downloads[release] ?? [];
-      final releaseUrl = transferTag != null && downloadedRelease == null
+      final releaseUrl = transferTag != null && release == null
           ? '${p.githubUrl}/releases/tag/${Uri.encodeComponent(transferTag)}'
-          : release?.url;
+          : (release ?? selectedRelease)?.url;
       return Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: !widget.embedded,
@@ -881,7 +886,9 @@ class _DetailsScreenState extends State<DetailsScreen> {
                           Padding(
                             padding: const EdgeInsets.only(top: 8),
                             child: Text(
-                              lib.versionSummary(p, dev)!,
+                              transferActive && release == null
+                                  ? 'Installed $installed'
+                                  : lib.versionSummary(p, dev)!,
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
                           ),
@@ -975,6 +982,14 @@ class _DetailsScreenState extends State<DetailsScreen> {
                   selected: {dev},
                   onSelectionChanged: (v) => selectChannel(v.first),
                 ),
+                if (otherTransfer != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Text(
+                      'Select ${dev ? 'Stable' : 'Development'} to manage this download.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
                 if (preview)
                   Notice(
                     !lib.supportsAndroidVersion(p)
@@ -1011,9 +1026,9 @@ class _DetailsScreenState extends State<DetailsScreen> {
                         ? signIn
                         : null,
                   ),
-                if (s.loading && release == null)
+                if (s.loading && release == null && !transferActive)
                   const LinearProgressIndicator()
-                else if (release == null) ...[
+                else if (release == null && !transferActive) ...[
                   if (s.releaseError == null)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 20),
@@ -1023,7 +1038,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                             : 'No stable release published yet.',
                       ),
                     ),
-                ] else ...[
+                ] else if (release != null) ...[
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -1086,85 +1101,97 @@ class _DetailsScreenState extends State<DetailsScreen> {
                       ),
                     ),
                   const SizedBox(height: 20),
-                  if (transferActive) ...[
-                    LinearProgressIndicator(
-                      color: CoreColors.blue,
-                      value: phase == 'installing'
-                          ? null
-                          : phase == 'ready'
-                          ? 1
-                          : (transfer?['progress'] as num?)?.toDouble(),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      phase == 'ready'
-                          ? 'Download ready to install'
-                          : phase == 'installing'
-                          ? switch (transfer?['installStep']) {
-                              'writing' => 'Verifying and preparing APK…',
-                              'confirming' ||
-                              'waiting' => 'Confirm installation in Android',
-                              _ => 'Waiting for Android to finish…',
-                            }
-                          : transfer?['job'] != null
-                          ? 'Progress saved · Waiting for GitHub access'
-                          : transfer?['offline'] == true
-                          ? 'Progress saved · Waiting for internet'
-                          : 'Downloading${transfer?['progress'] == null ? '…' : ' · ${((transfer!['progress'] as num) * 100).round()}%'}',
-                    ),
-                    if (transfer?['installError'] case final String error)
-                      Notice(error),
-                    if (phase == 'ready')
-                      FilledButton.icon(
+                ],
+                // The Android job outlives GitHub metadata, including a rolling tag.
+                if (status != null)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (release == null)
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 8),
+                          child: Text(
+                            'Version details unavailable for this download.',
+                          ),
+                        ),
+                      LinearProgressIndicator(
+                        color: CoreColors.blue,
+                        value: status.progress,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(status.label),
+                      if (phase == 'downloading' &&
+                          transfer?['needsAccess'] == true)
+                        const Text('Reconnect GitHub to resume this download.'),
+                      if (status.recover case final label?)
+                        FilledButton.icon(
+                          onPressed: busy
+                              ? null
+                              : () => action(() async {
+                                  await lib.resumeDownload(key);
+                                }),
+                          icon: Icon(
+                            transfer?['recovery'] == 'paused'
+                                ? Icons.play_arrow_rounded
+                                : Icons.refresh_rounded,
+                          ),
+                          label: Text(label),
+                        ),
+                      if (transfer?['installError'] case final String error)
+                        Notice(error),
+                      if (phase == 'ready')
+                        FilledButton.icon(
+                          onPressed: busy
+                              ? null
+                              : () => action(
+                                  () async {
+                                    await lib.device.install(key);
+                                    await lib.pollDevice();
+                                  },
+                                  releaseUrl: releaseUrl,
+                                  packageId: packageId,
+                                ),
+                          icon: const Icon(Icons.install_mobile_rounded),
+                          label: const Text('Install downloaded APK'),
+                        ),
+                      TextButton(
                         onPressed: busy
                             ? null
-                            : () => action(
-                                () async {
-                                  await lib.device.install(key);
-                                  await lib.pollDevice();
-                                },
-                                releaseUrl: releaseUrl,
-                                packageId: packageId,
-                              ),
-                        icon: const Icon(Icons.install_mobile_rounded),
-                        label: const Text('Install downloaded APK'),
+                            : () => action(() => lib.cancelDownload(key)),
+                        child: Text(
+                          phase == 'downloading'
+                              ? 'Cancel download'
+                              : phase == 'installing'
+                              ? 'Cancel installation'
+                              : 'Dismiss download',
+                        ),
                       ),
-                    TextButton(
-                      onPressed: () => action(() async {
-                        await lib.device.cancel(key);
-                        await lib.pollDevice();
-                      }),
-                      child: Text(
-                        phase == 'downloading'
-                            ? 'Cancel download'
-                            : phase == 'installing'
-                            ? 'Cancel installation'
-                            : 'Dismiss download',
-                      ),
+                    ],
+                  )
+                else if (release != null) ...[
+                  if (phase == 'failed')
+                    const Notice(
+                      'Download failed. Check your connection and try again.',
                     ),
-                  ] else ...[
-                    if (phase == 'failed')
-                      const Notice(
-                        'Download failed. Check your connection and try again.',
-                      ),
-                    if (lib.device.android && assets.isEmpty)
-                      const Notice('No APK for this device is available.'),
-                    FilledButton.icon(
-                      onPressed: busy
-                          ? null
+                  if (lib.device.android && assets.isEmpty)
+                    const Notice('No APK for this device is available.'),
+                  FilledButton.icon(
+                    onPressed: busy
+                        ? null
+                        : assets.isEmpty
+                        ? () => open(release.url)
+                        : () => download(release, assets, packageId, key),
+                    icon: const Icon(Icons.download_rounded),
+                    label: Text(
+                      busy
+                          ? 'Please wait…'
                           : assets.isEmpty
-                          ? () => open(release.url)
-                          : () => download(release, assets, packageId, key),
-                      icon: const Icon(Icons.download_rounded),
-                      label: Text(
-                        busy
-                            ? 'Please wait…'
-                            : assets.isEmpty
-                            ? 'View release on GitHub'
-                            : release.installLabel(installed),
-                      ),
+                          ? 'View release on GitHub'
+                          : release.installLabel(installed),
                     ),
-                  ],
+                  ),
+                ],
+                if (release != null) ...[
                   if (!preview && installed != null && packageId != null)
                     TextButton.icon(
                       onPressed: () =>

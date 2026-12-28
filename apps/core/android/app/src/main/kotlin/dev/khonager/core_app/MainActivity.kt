@@ -10,12 +10,15 @@ import android.content.Intent
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Environment
+import android.os.SystemClock
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -24,12 +27,13 @@ import java.net.URL
 import java.security.MessageDigest
 import java.util.UUID
 import kotlin.concurrent.thread
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 
 class MainActivity : FlutterActivity() {
     private val prefs by lazy { getSharedPreferences("core.downloads.v1", Context.MODE_PRIVATE) }
     private val manager by lazy { getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager }
-    private val scheduledJobs = mutableSetOf<String>()
+    private val observations = mutableMapOf<String, ApkRecovery>()
     private var permissionResult: MethodChannel.Result? = null
 
     private val sessions by lazy { Sessions(this) }
@@ -88,6 +92,20 @@ class MainActivity : FlutterActivity() {
                             }
                         }
                         "status" -> result.success(status(id, pkg))
+                        "resumeDownload" -> {
+                            val job = call.argument<String>("job")!!
+                            synchronized(ApkWorker.lock) {
+                                if (prefs.getString("$id.job", null) == job &&
+                                    prefs.getString("$id.state", null) in listOf("paused", "downloading") &&
+                                    !ApkWorker.writing(job)) {
+                                    observations.remove(job)
+                                    prefs.edit().putString("$id.state", "downloading")
+                                        .remove("$id.failures").apply()
+                                    ApkWorker.schedule(this, id, job, replace = true)
+                                }
+                            }
+                            result.success(null)
+                        }
                         "download", "renewDownload" -> {
                             val source = call.argument<String>("url")!!
                             require(allowedAsset(URL(source))) { "Only GitHub release APKs can be downloaded." }
@@ -98,6 +116,9 @@ class MainActivity : FlutterActivity() {
                                     val size = call.argument<Number>("size")?.toLong() ?: 0L
                                     require(size > 0) { "Missing APK size. Refresh releases and try again." }
                                     check(!prefs.getBoolean("$id.installing", false)) { "Finish the current installation first." }
+                                    check(prefs.getString("$id.state", null) !in listOf("downloading", "paused", "refresh")) {
+                                        "A download is already in progress. Resume or cancel it first."
+                                    }
                                     cancel(id)
                                     val job = UUID.randomUUID().toString()
                                     prefs.edit().putString("$id.job", job)
@@ -110,14 +131,15 @@ class MainActivity : FlutterActivity() {
                                         .putString("$id.releaseTag", call.argument<String>("releaseTag"))
                                         .apply()
                                     ApkWorker.schedule(this, id, job)
-                                    scheduledJobs.add(job)
+                                    result.success(job)
+                                    return@setMethodCallHandler
                                 } else {
                                     val job = call.argument<String>("job")!!
                                     if (prefs.getString("$id.job", null) == job &&
                                         prefs.getString("$id.state", null) == "refresh") {
                                         prefs.edit().putString("$id.source", source)
                                             .putString("$id.state", "downloading").apply()
-                                        ApkWorker.schedule(this, id, job, renew = true)
+                                        ApkWorker.schedule(this, id, job, replace = true)
                                     }
                                 }
                             }
@@ -150,6 +172,12 @@ class MainActivity : FlutterActivity() {
                             result.success(null)
                         }
                         "install" -> {
+                            call.argument<String>("job")?.let {
+                                require(it == prefs.getString("$id.job", null) &&
+                                    prefs.getString("$id.state", null) == "ready") {
+                                    "This download changed. Check the current update first."
+                                }
+                            }
                             val file = apkFile(id)
                             require(file.exists()) { "Download the APK again before installing." }
                             val info = packageManager.getPackageArchiveInfo(file.path, 0)
@@ -253,7 +281,8 @@ class MainActivity : FlutterActivity() {
     }
     private fun cancel(id: String) = synchronized(ApkWorker.lock) {
         prefs.getString("$id.job", null)?.let { job ->
-            scheduledJobs.remove(job)
+            observations.remove(job)
+            ApkWorker.interrupt(job)
             WorkManager.getInstance(this).cancelUniqueWork(job)
             File(apkFile(id).parentFile, "$job.part").delete()
         }
@@ -261,7 +290,7 @@ class MainActivity : FlutterActivity() {
         if (downloadId != -1L) manager.remove(downloadId)
         apkFile(id).delete()
         val editor = prefs.edit().remove("$id.confirmed").remove("$id.installError").remove("$id.job").remove("$id.state").remove("$id.source")
-            .remove("$id.api").remove("$id.size").remove("$id.digest").remove("$id.etag")
+            .remove("$id.api").remove("$id.size").remove("$id.digest").remove("$id.etag").remove("$id.failures")
             .remove("$id.download").remove("$id.package")
             .remove("$id.installing").remove("$id.installedAt").remove("$id.releaseTag")
             .remove("$id.session").remove("$id.step").remove("$id.started").remove("$id.expectedVersion")
@@ -288,6 +317,44 @@ class MainActivity : FlutterActivity() {
         }
         if (identity(packageManager.getPackageInfo(pkg, 0)) != expected) return null
         return "sha256:" + hash.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    // Match the validated-network constraint used by Android WorkManager.
+    private fun online(): Boolean {
+        val network = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val capabilities = network.getNetworkCapabilities(network.activeNetwork) ?: return false
+        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    }
+
+    // Check the persistent queue off the UI thread. An in-memory "scheduled"
+    // flag cannot tell us about missing or finished jobs after a process death.
+    private fun reconcile(id: String, job: String, observation: ApkRecovery, stalled: Boolean) {
+        val manager = WorkManager.getInstance(applicationContext)
+        val query = manager.getWorkInfosForUniqueWork(job)
+        query.addListener({
+            val infos = runCatching { query.get() }.getOrNull() ?: return@addListener
+            val pending = infos.filterNot { it.state.isFinished }
+            // Older releases could leave hours of accumulated WorkManager
+            // backoff. Only supersede a stale, queued job with no writer.
+            val replace = stalled && pending.singleOrNull()?.state == WorkInfo.State.ENQUEUED
+            if (!replace && pending.isNotEmpty()) return@addListener
+            synchronized(ApkWorker.lock) {
+                if (observations[job] !== observation || !online() ||
+                    prefs.getString("$id.job", null) != job ||
+                    prefs.getString("$id.state", null) != "downloading" ||
+                    ApkWorker.writing(job)) return@synchronized
+                observations.remove(job)
+                val failures = prefs.getInt("$id.failures", 0) + 1
+                val edit = prefs.edit().putInt("$id.failures", failures)
+                if (failures >= ApkRecovery.MAX_FAILURES) {
+                    edit.putString("$id.state", "paused").apply()
+                } else {
+                    edit.apply()
+                    ApkWorker.schedule(applicationContext, id, job, replace = replace)
+                }
+            }
+        }, ContextCompat.getMainExecutor(applicationContext))
     }
 
     private fun status(id: String, pkg: String?): Map<String, Any?> {
@@ -324,20 +391,35 @@ class MainActivity : FlutterActivity() {
                 state == "ready" -> "ready"
                 else -> "downloading"
             }
-            // Recover if the process died between saving metadata and enqueueing.
-            if (state == "downloading" && scheduledJobs.add(job)) ApkWorker.schedule(this, id, job)
-            if (state == "downloading") {
-                val network = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-                data["offline"] = network.activeNetwork == null
-            }
-            if (state == "refresh") {
-                data["job"] = job
-                data["api"] = prefs.getString("$id.api", null)
-            }
+            val done = File(file.parentFile, "$job.part").length()
             if (total > 0) {
-                val done = File(file.parentFile, "$job.part").length()
                 data["progress"] = if (state == "ready") 1.0 else (done.toDouble() / total).coerceIn(0.0, 1.0)
             }
+            data["assetApi"] = prefs.getString("$id.api", null)
+            if (data["phase"] == "downloading") {
+                val connected = online()
+                data["offline"] = !connected
+                when (state) {
+                    "downloading" -> {
+                        val observation = observations.getOrPut(job) { ApkRecovery() }
+                        val status = observation.observe(
+                            SystemClock.elapsedRealtime(), done, connected, ApkWorker.writing(job),
+                            prefs.getInt("$id.failures", 0)
+                        )
+                        data["recovery"] = status.display
+                        if (status.interrupt) ApkWorker.interrupt(job)
+                        if (status.checkQueue) reconcile(id, job, observation, status.stalledQueue)
+                    }
+                    "refresh" -> {
+                        data["recovery"] = if (connected) "refresh" else "offline"
+                        if (connected) {
+                            data["job"] = job
+                            data["api"] = prefs.getString("$id.api", null)
+                        }
+                    }
+                    else -> data["recovery"] = "paused"
+                }
+            } else observations.remove(job)
             return data
         }
         // Keep downloads queued by earlier versions accessible after upgrading.

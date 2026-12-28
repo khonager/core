@@ -203,6 +203,7 @@ class GitHub {
   }
 
   Future<String> signedApkUrl(String url) async {
+    final account = _account;
     final apiUrl = Uri.tryParse(url);
     if (apiUrl == null ||
         apiUrl.scheme != 'https' ||
@@ -220,6 +221,9 @@ class GitHub {
         .timeout(const Duration(seconds: 20));
     // Do not buffer an APK if GitHub streams the asset instead of redirecting.
     await response.stream.listen((_) {}).cancel();
+    if (account != _account) {
+      throw GitHubException('GitHub access changed. Refresh to retry.');
+    }
     if (response.statusCode == 302 || response.statusCode == 301) {
       final target = Uri.tryParse(response.headers['location'] ?? '');
       if (target != null &&

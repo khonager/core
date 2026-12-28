@@ -101,7 +101,7 @@ class Device {
       }) ==
       true;
 
-  Future<void> download(
+  Future<String?> download(
     String id,
     String name,
     String url,
@@ -112,7 +112,7 @@ class Device {
     if (!android || !name.toLowerCase().endsWith('.apk')) {
       throw StateError('APK downloads require Android.');
     }
-    await channel.invokeMethod('download', {
+    return channel.invokeMethod<String>('download', {
       'id': id,
       'name': name,
       'url': url,
@@ -123,6 +123,12 @@ class Device {
       'api': asset?['url'],
     });
   }
+
+  Future<void> resumeDownload(String id, String job) =>
+      channel.invokeMethod('resumeDownload', {'id': id, 'job': job});
+
+  Future<void> installAutomatic(String id, String job) =>
+      channel.invokeMethod('install', {'id': id, 'job': job});
 
   Future<void> renewDownload(String id, String job, String url) =>
       channel.invokeMethod('renewDownload', {'id': id, 'job': job, 'url': url});

@@ -110,7 +110,7 @@ class AndroidTestDevice extends TestDevice {
     if (id == 'trans.stable') 'releaseTag': releaseTag,
   };
   @override
-  Future<void> download(
+  Future<String?> download(
     String id,
     String name,
     String url,
@@ -122,6 +122,7 @@ class AndroidTestDevice extends TestDevice {
     downloadedPackage = packageId;
     downloadedUrl = url;
     this.releaseTag = releaseTag;
+    return 'manual-job';
   }
 
   @override

@@ -1,3 +1,4 @@
+import 'android_transfer.dart';
 import 'desktop_filter.dart';
 import 'windows_install_stub.dart' if (dart.library.io) 'windows_install.dart';
 import 'package:material_ui/material_ui.dart';
@@ -275,7 +276,9 @@ class _LibraryScreenState extends State<LibraryScreen>
                                       case final summary?)
                                     '${dev ? 'Dev' : 'Stable'}: $summary',
                             ],
-                            transfer: widget.library.transfer(p),
+                            transfer: device.android
+                                ? widget.library.transfer(p)
+                                : null,
                             selected: wide && selected?.id == p.id,
                             onOpen: appLauncher(context, widget.library, p),
                             onTap: () {
@@ -350,13 +353,10 @@ class AppRow extends StatelessWidget {
   final bool selected;
   @override
   Widget build(BuildContext context) {
-    final phase = transfer?['phase'];
-    final downloading =
-        phase == 'downloading' || phase == 'installing' || phase == 'ready';
-    final progress = (transfer?['progress'] as num?)?.toDouble();
+    final status = AndroidTransfer.read(transfer);
     return Semantics(
       button: true,
-      label: '${project.name}. ${downloading ? phase : state.label}',
+      label: '${project.name}. ${status?.label ?? state.label}',
       child: Material(
         color: selected ? CoreColors.surface : Colors.transparent,
         borderRadius: BorderRadius.circular(20),
@@ -406,6 +406,15 @@ class AppRow extends StatelessWidget {
                                     ),
                                   ),
                           ),
+                          if (status != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Text(
+                                status.label,
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(color: CoreColors.blue),
+                              ),
+                            ),
                           for (final version in versions)
                             Padding(
                               padding: const EdgeInsets.only(top: 4),
@@ -422,19 +431,15 @@ class AppRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 20),
                 Tooltip(
-                  message: downloading ? 'Download: $phase' : state.label,
+                  message: status?.label ?? state.label,
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(4),
-                    child: downloading
+                    child: status != null
                         ? LinearProgressIndicator(
                             minHeight: 3,
                             color: CoreColors.blue,
                             backgroundColor: CoreColors.surface,
-                            value: phase == 'installing'
-                                ? null
-                                : phase == 'ready'
-                                ? 1
-                                : progress,
+                            value: status.progress,
                           )
                         : Container(
                             height: 3,

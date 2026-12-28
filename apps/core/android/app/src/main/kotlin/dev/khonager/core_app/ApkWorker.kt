@@ -9,69 +9,114 @@ import java.util.concurrent.TimeUnit
 
 class ApkWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     companion object {
-        // Serialize publication with cancellation and replacement, never network I/O.
+        // All jobs run in the default app process. Serialize ownership and
+        // publication, never network reads or file hashing, with cancellation.
         val lock = Any()
-        fun schedule(context: Context, key: String, job: String, renew: Boolean = false) {
+        private val writers = mutableMapOf<String, ApkWorker>()
+        fun writing(job: String) = synchronized(lock) { job in writers }
+        fun interrupt(job: String) = synchronized(lock) { writers[job]?.activeTransfer?.cancel() }
+
+        fun schedule(context: Context, key: String, job: String, replace: Boolean = false) {
             val request = OneTimeWorkRequest.Builder(ApkWorker::class.java)
                 .setInputData(Data.Builder().putString("key", key).putString("job", job).build())
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .setBackoffCriteria(BackoffPolicy.LINEAR, 10, TimeUnit.SECONDS)
                 .build()
-            val policy = if (renew) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.KEEP
+            val policy = if (replace) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP
             WorkManager.getInstance(context).enqueueUniqueWork(job, policy, request)
         }
     }
 
+    @Volatile private var activeTransfer: ApkTransfer? = null
+    override fun onStopped() {
+        activeTransfer?.cancel()
+    }
+
     override fun doWork(): Result {
-        val key = inputData.getString("key")!!
-        val job = inputData.getString("job")!!
+        val key = inputData.getString("key") ?: return Result.failure()
+        val job = inputData.getString("job") ?: return Result.failure()
         val prefs = applicationContext.getSharedPreferences("core.downloads.v1", Context.MODE_PRIVATE)
-        val dir = applicationContext.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: return Result.retry()
-        val part = File(dir, "$job.part")
-        fun current() = prefs.getString("$key.job", null) == job
+        fun current() = prefs.getString("$key.job", null) == job &&
+            prefs.getString("$key.state", null) == "downloading"
         val source = synchronized(lock) {
-            if (!current() || prefs.getString("$key.state", null) != "downloading") return Result.success()
-            prefs.getString("$key.source", null)!!
+            if (isStopped || !current()) return Result.success()
+            // A cancelled WorkSpec may still be unwinding a blocked read.
+            if (job in writers) return Result.retry()
+            val url = prefs.getString("$key.source", null) ?: return Result.failure()
+            writers[job] = this
+            url
         }
-        val completed = File(dir, "$job.apk")
-        // A process death can occur between the atomic rename and the state commit.
-        val outcome = if (!part.exists() && completed.length() == prefs.getLong("$key.size", -1)) {
-            Transfer.COMPLETE
-        } else try {
-            ApkTransfer(
-                part, prefs.getLong("$key.size", 0), prefs.getString("$key.digest", null),
-                prefs.getString("$key.etag", null),
-                saveTag = { tag ->
-                    synchronized(lock) {
-                        if (current()) prefs.edit().putString("$key.etag", tag).commit()
+        var part: File? = null
+        try {
+            val dir = applicationContext.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+            val completed = dir?.let { File(it, "$job.apk") }
+            val size = prefs.getLong("$key.size", 0)
+            val digest = prefs.getString("$key.digest", null)
+            // The installer also requires this pin. Never checkpoint an
+            // unidentified legacy payload for a future automatic installation.
+            var outcome = if (digest == null || !digest.matches(Regex("sha256:[0-9a-fA-F]{64}"))) {
+                Transfer.INVALID
+            } else if (dir == null || completed == null) Transfer.RETRY else try {
+                val partial = File(dir, "$job.part")
+                part = partial
+                // A crash may separate rename and state commit. Re-verify the
+                // complete APK too, never promote a same-length file on faith.
+                val input = if (!partial.exists() && completed.isFile) completed else partial
+                val transfer = ApkTransfer(
+                    input, size, digest, prefs.getString("$key.etag", null),
+                    saveTag = { tag ->
+                        synchronized(lock) {
+                            if (current()) prefs.edit().putString("$key.etag", tag).commit()
+                        }
+                    },
+                    stopped = { isStopped || !current() },
+                )
+                activeTransfer = transfer
+                if (isStopped || !current()) return Result.success()
+                transfer.run(source)
+            } catch (_: IOException) {
+                Transfer.RETRY
+            } catch (_: SecurityException) {
+                Transfer.INVALID
+            }
+            synchronized(lock) {
+                if (!current() || isStopped) return Result.success()
+                val edit = prefs.edit()
+                if (outcome == Transfer.COMPLETE) {
+                    val file = part
+                    if (file != null && completed != null && (!file.exists() || file.renameTo(completed)) &&
+                        completed.isFile && completed.length() == size) {
+                        edit.putString("$key.state", "ready").remove("$key.source")
+                    } else outcome = Transfer.RETRY
+                }
+                when (outcome) {
+                    Transfer.COMPLETE -> Unit
+                    Transfer.INVALID -> edit.putString("$key.state", "failed").remove("$key.source")
+                    Transfer.RETRY, Transfer.REFRESH -> {
+                        // Count signed-link renewals as well as WorkManager
+                        // retries. A new WorkSpec otherwise resets the budget.
+                        val failures = prefs.getInt("$key.failures", 0) + 1
+                        edit.putInt("$key.failures", failures)
+                        when {
+                            failures >= ApkRecovery.MAX_FAILURES -> edit.putString("$key.state", "paused")
+                            outcome == Transfer.REFRESH && prefs.contains("$key.api") ->
+                                edit.putString("$key.state", "refresh")
+                            else -> {
+                                edit.commit()
+                                return Result.retry()
+                            }
+                        }
                     }
-                },
-                stopped = { isStopped || !current() },
-            ).run(source)
-        } catch (_: IOException) {
-            Transfer.RETRY
-        }
-        synchronized(lock) {
-            if (!current()) {
-                part.delete()
+                }
+                edit.commit()
                 return Result.success()
             }
-            if (isStopped) return Result.retry()
-            val edit = prefs.edit()
-            when (outcome) {
-                Transfer.COMPLETE -> {
-                    if (part.exists() && !part.renameTo(completed)) return Result.retry()
-                    edit.putString("$key.state", "ready").remove("$key.source")
-                }
-                Transfer.INVALID -> edit.putString("$key.state", "failed").remove("$key.source")
-                Transfer.REFRESH -> {
-                    if (prefs.contains("$key.api")) edit.putString("$key.state", "refresh")
-                    else return Result.retry()
-                }
-                Transfer.RETRY -> return Result.retry()
+        } finally {
+            activeTransfer = null
+            synchronized(lock) {
+                writers.remove(job)
+                if (prefs.getString("$key.job", null) != job) part?.delete()
             }
-            edit.commit()
-            return Result.success()
         }
     }
 }

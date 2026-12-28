@@ -192,10 +192,11 @@ class Library extends ChangeNotifier {
           _settling.updateAll((_, v) => (v.$1, v.$2 - 1));
         }
         if (settling ||
+            _unread.isNotEmpty ||
             downloads.values.any(
               (d) => d['phase'] == 'downloading' || d['phase'] == 'installing',
             )) {
-          pollDevice();
+          pollDevice(activeOnly: true);
         }
       });
       // Metadata is loaded when a project is opened. Refreshing every
@@ -250,7 +251,8 @@ class Library extends ChangeNotifier {
     }
   }
 
-  Future<void> refresh() => _refresh(automatic: false);
+  Future<void> refresh() =>
+      refreshing ? pollDevice() : _refresh(automatic: false);
 
   Future<void> _refresh({required bool automatic}) async {
     if (refreshing) return;
@@ -755,18 +757,20 @@ class Library extends ChangeNotifier {
       p.gameDelivery?['androidPreview'] == null &&
       (preferences.getBool('autoUpdate.${updateKey(p, dev)}') ?? false);
 
+  Future<void> _clearIntent(String key) async {
+    await preferences.remove('autoUpdate.pending.$key');
+    await preferences.remove('autoUpdate.job.$key');
+  }
+
   Future<void> setAutoUpdate(Project p, bool dev, bool enabled) async {
     if (enabled && (p.devPackageId == null || p.devPackageId == p.packageId)) {
       final other = updateKey(p, !dev);
       await preferences.setBool('autoUpdate.$other', false);
-      await preferences.setBool('autoUpdate.pending.$other', false);
+      await _clearIntent(other);
     }
     await preferences.setBool('autoUpdate.${updateKey(p, dev)}', enabled);
     if (!enabled) {
-      await preferences.setBool(
-        'autoUpdate.pending.${updateKey(p, dev)}',
-        false,
-      );
+      await _clearIntent(updateKey(p, dev));
     }
     autoUpdateErrors.remove(updateKey(p, dev));
     changed();
@@ -826,7 +830,7 @@ class Library extends ChangeNotifier {
             downloads[key]?['phase'] != 'none') {
           continue;
         }
-        await device.download(
+        final job = await device.download(
           key,
           asset['name'] as String,
           url,
@@ -834,7 +838,15 @@ class Library extends ChangeNotifier {
           asset: asset,
           releaseTag: release.tag,
         );
-        await preferences.setBool('autoUpdate.pending.$key', true);
+        // An earlier approval must never transfer to a manual download at
+        // the same rolling tag. Android binds this UUID to one asset and
+        // checks it again immediately before entering PackageInstaller.
+        if (job != null &&
+            job.isNotEmpty &&
+            autoUpdateEnabled(p, dev) &&
+            await preferences.setString('autoUpdate.job.$key', job)) {
+          await preferences.setBool('autoUpdate.pending.$key', true);
+        }
         autoUpdateErrors.remove(key);
         await pollDevice();
       } catch (e) {
@@ -971,19 +983,66 @@ class Library extends ChangeNotifier {
   }
 
   final _renewAfter = <String, DateTime>{};
+  final _renewFailures = <String, int>{};
+  final _renewing = <String>{};
+  final _resuming = <String>{};
+
+  Future<void> resumeDownload(String key) async {
+    final row = downloads[key];
+    final job = row?['transferId'];
+    if (_disposed ||
+        row?['phase'] != 'downloading' ||
+        job is! String ||
+        !_resuming.add(job)) {
+      return;
+    }
+    try {
+      if (row?['job'] == job && row?['api'] is String) {
+        _renewAfter.remove(job);
+        _renewFailures.remove(job);
+        unawaited(_renewDownload(key, job, row!['api'] as String));
+      } else {
+        await device.resumeDownload(key, job);
+      }
+      await pollDevice();
+    } finally {
+      _resuming.remove(job);
+    }
+  }
+
+  Future<void> cancelDownload(String key) async {
+    await _clearIntent(key);
+    await device.cancel(key);
+    await pollDevice();
+  }
 
   Future<void> _renewDownload(String key, String job, String api) async {
-    if (!github.connected || _disposed) return;
     final now = DateTime.now();
-    if (_renewAfter[job]?.isAfter(now) ?? false) return;
-    _renewAfter[job] = now.add(const Duration(seconds: 30));
+    if (_disposed ||
+        _changingAccount ||
+        !github.connected ||
+        (_renewFailures[job] ?? 0) >= 3 ||
+        (_renewAfter[job]?.isAfter(now) ?? false) ||
+        !_renewing.add(job)) {
+      return;
+    }
     try {
       await ensureAuth();
       final url = await github.signedApkUrl(api);
+      if (_disposed ||
+          _changingAccount ||
+          !github.connected ||
+          downloads[key]?['job'] != job ||
+          downloads[key]?['api'] != api) {
+        return;
+      }
       await device.renewDownload(key, job, url);
-      _renewAfter.remove(job);
+      _renewFailures.remove(job);
     } catch (_) {
-      // Preserve the checkpoint and try again on a later poll.
+      _renewFailures[job] = (_renewFailures[job] ?? 0) + 1;
+    } finally {
+      _renewAfter[job] = DateTime.now().add(const Duration(seconds: 15));
+      _renewing.remove(job);
     }
   }
 
@@ -1056,24 +1115,45 @@ class Library extends ChangeNotifier {
       return latest;
     }
     autoUpdateErrors.remove(key);
-    await preferences.remove('autoUpdate.pending.$key');
+    await _clearIntent(key);
     return {'phase': 'none', 'identity': identity, 'version': data['version']};
   }
 
+  final _unread = <String>{};
   bool _pollAgain = false;
-  Future<void> pollDevice() async {
+  Future<void> pollDevice({bool activeOnly = false}) async {
     if (!device.android || _disposed) return;
     if (_polling) {
-      _pollAgain = true;
+      if (!activeOnly) _pollAgain = true;
       return;
     }
     _polling = true;
+    var incomplete = false;
     try {
       for (final p in projects) {
         for (final dev in [false, true]) {
           final key = '${p.id}.${dev ? 'dev' : 'stable'}';
           final pkg = dev ? p.devPackageId ?? p.packageId : p.packageId;
-          final data = await _transferStatus(key, pkg);
+          if (activeOnly &&
+              !const {
+                'installing',
+                'downloading',
+                'ready',
+              }.contains(downloads[key]?['phase']) &&
+              !_settling.containsKey(key) &&
+              !_unread.contains(key)) {
+            continue;
+          }
+          final Map<String, dynamic> data;
+          try {
+            data = await _transferStatus(key, pkg);
+            _unread.remove(key);
+          } catch (_) {
+            incomplete = true;
+            if (pkg != null) _identities.remove(pkg);
+            _unread.add(key);
+            continue;
+          }
           final job = data['transferId'];
           if (job is String && data['installError'] != null) {
             if (_settling[key]?.$1 != job) {
@@ -1084,7 +1164,23 @@ class Library extends ChangeNotifier {
           }
           downloads[key] = data;
           if (data['job'] case final String job) {
-            unawaited(_renewDownload(key, job, data['api'] as String));
+            final api = data['api'];
+            if (!github.connected ||
+                api is! String ||
+                (_renewFailures[job] ?? 0) >= 3) {
+              data['recovery'] = 'paused';
+              data['needsAccess'] = !github.connected;
+            } else {
+              unawaited(_renewDownload(key, job, api));
+            }
+          }
+          if (preferences.getBool('autoUpdate.pending.$key') == true &&
+              !_preparing.contains(key) &&
+              (job == null ||
+                  preferences.getString('autoUpdate.job.$key') != job ||
+                  data['phase'] == 'failed' ||
+                  data['phase'] == 'none')) {
+            await _clearIntent(key);
           }
           if (pkg != null) {
             _identities.remove(pkg);
@@ -1099,7 +1195,7 @@ class Library extends ChangeNotifier {
           }
         }
       }
-      if (_pollAgain ||
+      if (incomplete ||
           downloads.values.any((d) => d['phase'] == 'installing')) {
         changed();
         return;
@@ -1112,9 +1208,18 @@ class Library extends ChangeNotifier {
               preferences.getBool('autoUpdate.pending.$key') != true) {
             continue;
           }
-          await preferences.setBool('autoUpdate.pending.$key', false);
+          final job = downloads[key]?['transferId'];
+          if (job is! String ||
+              preferences.getString('autoUpdate.job.$key') != job) {
+            continue;
+          }
+          if (!await preferences.setBool('autoUpdate.pending.$key', false)) {
+            continue;
+          }
+          await preferences.remove('autoUpdate.job.$key');
+          if (_disposed || !autoUpdateEnabled(p, dev)) continue;
           try {
-            await device.install(key);
+            await device.installAutomatic(key, job);
             downloads[key] = {...?downloads[key], 'phase': 'installing'};
             changed();
             return;
@@ -1144,9 +1249,11 @@ class Library extends ChangeNotifier {
   }
 
   Map<String, dynamic>? transfer(Project p) {
-    for (final channel in ['stable', 'dev']) {
-      final d = downloads['${p.id}.$channel'];
-      if (d?['phase'] != null && d?['phase'] != 'none') return d;
+    for (final phase in ['installing', 'downloading', 'ready', 'failed']) {
+      for (final channel in ['stable', 'dev']) {
+        final d = downloads['${p.id}.$channel'];
+        if (d?['phase'] == phase) return d;
+      }
     }
     return null;
   }

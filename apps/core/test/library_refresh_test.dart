@@ -19,6 +19,13 @@ class TestDevice extends Device {
 }
 
 class UpdateDevice extends TestDevice {
+  String job = 'auto-job';
+  @override
+  Future<void> installAutomatic(String id, String approved) async {
+    expect(approved, job);
+    installsStarted.add(id);
+  }
+
   final downloadsStarted = <(String, String?)>[];
   final installsStarted = <String>[];
   @override
@@ -32,10 +39,11 @@ class UpdateDevice extends TestDevice {
     'phase': downloadsStarted.any((download) => download.$1 == id)
         ? 'ready'
         : 'none',
+    if (downloadsStarted.any((d) => d.$1 == id)) 'transferId': job,
     if (packageId != null) 'version': '1.0.0',
   };
   @override
-  Future<void> download(
+  Future<String?> download(
     String id,
     String name,
     String url,
@@ -44,6 +52,7 @@ class UpdateDevice extends TestDevice {
     Map<String, dynamic>? asset,
   }) async {
     downloadsStarted.add((id, releaseTag));
+    return job;
   }
 
   @override
@@ -63,10 +72,16 @@ class TraceDevice extends UpdateDevice {
   @override
   Future<Map<String, dynamic>> status(String id, String? packageId) async => {
     'phase': id == 'trace.dev' && downloadsStarted.isNotEmpty ? phase : 'none',
+    if (id == 'trace.dev' && downloadsStarted.isNotEmpty) ...{
+      'transferId': job,
+      'releaseTag': 'dev-latest',
+      'targetDigest':
+          'sha256:fa1af7333d617a1c42f617d50d4749e118900f1cef295a77b2c65bb96535cbb7',
+    },
     if (packageId == 'chat.trace.client') 'version': version,
   };
   @override
-  Future<void> download(
+  Future<String?> download(
     String id,
     String name,
     String url,
@@ -79,6 +94,7 @@ class TraceDevice extends UpdateDevice {
     expect(url, contains('core_asset=949241927'));
     phase = 'downloading';
     downloadsStarted.add((id, releaseTag));
+    return job;
   }
 }
 
@@ -660,6 +676,8 @@ void main() {
       final assets = [
         {
           'id': 949241927,
+          'digest':
+              'sha256:fa1af7333d617a1c42f617d50d4749e118900f1cef295a77b2c65bb96535cbb7',
           'name': 'Trace-unstable-android.apk',
           'size': 116916728,
           'browser_download_url':
