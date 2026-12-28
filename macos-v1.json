@@ -1,6 +1,6 @@
 {
   "schema": "core-macos-1",
-  "revision": 6,
+  "revision": 7,
   "releases": [
     {
       "id": "elemental",
@@ -120,6 +120,23 @@
       "version": "3.0.4",
       "build": 424,
       "executable": "trans"
+    },
+    {
+      "id": "tipstroke",
+      "repo": "khonager/TipStroke",
+      "tag": "macos-v0.1.3-dev.220582538",
+      "filename": "TipStroke-macOS-universal.zip",
+      "commit": "46122a72dde83b5c054cabb6bfab0749b803cebd",
+      "size": 49197919,
+      "assetId": 958665876,
+      "sha256": "749604933a37ddd7b9256c50eee90207b63f63037ac56cfbc5b033add1d69aa9",
+      "channel": "development",
+      "arch": "universal2",
+      "bundle": "TipStroke.app",
+      "bundleId": "dev.tipstroke.mac",
+      "version": "0.1.3",
+      "build": 220582538,
+      "executable": "TipStroke"
     }
   ]
 }
