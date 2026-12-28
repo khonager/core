@@ -2,7 +2,7 @@
   {
     "id": "core",
     "name": "Core",
-    "windowsAsset": "windows-v0.1.0-preview.11/Core-Windows-x64.zip",
+    "windowsAsset": "windows-v0.1.0-preview.12/Core-Windows-x64.zip",
     "category": "Utilities",
     "description": "Install and follow updates for your apps in one place.",
     "repository": "khonager/core",
@@ -141,24 +141,6 @@
     "repository": "khonager/files",
     "website": "https://files.khonager.de",
     "icon": "assets/icons/files.png"
-  },
-  {
-    "id": "wisec",
-    "name": "WiseC",
-    "category": "Productivity",
-    "description": "A branded file sharing portal.",
-    "repository": "khonager/files",
-    "website": "https://wisec-files.web.app",
-    "icon": "assets/icons/wisec.png"
-  },
-  {
-    "id": "safezone",
-    "name": "SafeZone",
-    "category": "Productivity",
-    "description": "A branded file sharing portal.",
-    "repository": "khonager/files",
-    "website": "https://safezone-files.web.app",
-    "icon": "assets/icons/safezone.png"
   },
   {
     "id": "karma-tracker",

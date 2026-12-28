@@ -412,6 +412,55 @@ void main() {
     expect(history, 1);
   });
 
+  test('only the personal file portal survives startup and refresh', () async {
+    const retired = ['wisec', 'safezone'];
+    SharedPreferences.setMockInitialValues({
+      for (final id in retired) 'autoUpdate.$id.dev': true,
+      for (final id in retired) 'cache.v1.$id': '{"releases":[]}',
+      'commits.cache.v2': jsonEncode({
+        'entries': [
+          for (final id in [...retired, 'files'])
+            {
+              'projectId': id,
+              'commit': {'sha': id},
+            },
+        ],
+      }),
+    });
+    final requests = <Uri>[];
+    final library = Library(
+      preferences: await SharedPreferences.getInstance(),
+      github: GitHub(
+        client: MockClient((request) async {
+          requests.add(request.url);
+          return request.url.path.endsWith('/actions/runs')
+              ? http.Response(jsonEncode({'workflow_runs': []}), 200)
+              : http.Response('[]', 200);
+        }),
+      ),
+      device: TestDevice(),
+    );
+    addTearDown(library.dispose);
+    void checkCatalog() {
+      expect(library.error, isNull);
+      final portals = library.projects.where(
+        (p) => p.repository == 'khonager/files',
+      );
+      expect(portals.single.id, 'files');
+      expect(portals.single.website, 'https://files.khonager.de');
+      expect(library.commits.map((c) => c.project.id), ['files']);
+      for (final id in retired) {
+        expect(library.states, isNot(contains(id)));
+      }
+    }
+
+    await library.init();
+    checkCatalog();
+    expect(requests, isEmpty);
+    await library.refresh();
+    checkCatalog();
+  });
+
   test('recent commits load per repository and are cached', () async {
     SharedPreferences.setMockInitialValues({});
     final preferences = await SharedPreferences.getInstance();
@@ -456,7 +505,12 @@ void main() {
       first.projects.firstWhere((p) => p.id == 'files'),
     );
     await first.refreshCommits(
-      first.projects.firstWhere((p) => p.id == 'wisec'),
+      const Project(
+        id: 'second-portal',
+        name: 'Test portal',
+        description: 'Another view of the same repository',
+        repository: 'khonager/files',
+      ),
     );
     expect(first.commits.first.project.id, 'core');
     expect(first.commits.first.title, 'Add core feature');

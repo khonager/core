@@ -22,7 +22,7 @@ catalog preview; installing/uninstalling apps and notifications require Android.
 
 ### Windows x64
 
-[Download the Windows preview](https://github.com/khonager/core/releases/tag/windows-v0.1.0-preview.11).
+[Download the Windows preview](https://github.com/khonager/core/releases/tag/windows-v0.1.0-preview.12).
 Extract the entire ZIP and open `core.exe`. In **Devices**, use the
 [temporary LAN pairing flow](docs/devices-lan.md) with an updated phone,
 tablet or Deck. Select **Stable** for Odd Shift or **Development** for
