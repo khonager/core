@@ -20,6 +20,34 @@ python3 scripts/sync_catalog.py
 For a browser preview: `./core run -d chrome`. The web target is a design and
 catalog preview; installing/uninstalling apps and notifications require Android.
 
+### macOS 13 and later
+
+Core for Mac is a **Development test preview** for Apple silicon and Intel.
+It has an ad hoc signature and has not been notarized by Apple. Gatekeeper
+may block Core or an individual app. Keep your security settings enabled.
+
+1. Extract the [Mac preview](https://github.com/khonager/core/releases/tag/macos-v0.1.0-preview.1)
+   once and place Core.app in the Applications folder under your own home
+   directory (`~/Applications`). Open it there.
+2. In Core, choose **Choose Applications folder** and select that same folder.
+   The sandbox remembers this choice with a security-scoped bookmark. If macOS
+   revokes access, select it again.
+3. Leave **Supported on this device** enabled. Choose **Games** or **Apps**,
+   open the project and select **Development**. Choose **Install for macOS**,
+   then **Play** or **Open**. Apple silicon-only previews stay hidden on Intel.
+4. Refresh the library for new releases. Quit a running game before choosing
+   **Update for macOS**. To update the launcher itself, choose **Core →
+   Development → Update Core**, quit Core and reopen it at the same location.
+
+Core manages only bundles it installs in `~/Applications/Core Library` and
+its own copy in `~/Applications/Core.app`. It leaves manual installations,
+saves and profiles alone. Updates keep the previous app under
+`~/Applications/.core-managed/<project>/previous/`. If the new Core will not
+open, quit it, move the new copy aside and restore the previous Core.app
+from `~/Applications/.core-managed/core/previous/`. Finder’s **Go to Folder**
+can open hidden folders. Read the [publisher checks](docs/mac-catalog.md)
+before adding a release.
+
 ### Windows x64
 
 [Download the Windows preview](https://github.com/khonager/core/releases/tag/windows-v0.1.0-preview.14).
@@ -121,9 +149,8 @@ updates. Steam shortcuts and private games keep their existing setup.
 Choose **Stable** for Odd Shift 1.6.0 and **Development** for the
 [ShadowStrikeArena 0.5.2 desktop preview](https://github.com/khonager/core/releases/tag/shadow-strike-arena-0.5.2).
 LAN matches work with 0.5.1. Linux uses a verified delta from 0.5.1 when
-available. Windows uses the full unsigned ZIP. Both are public downloads. Android and macOS remain on the private
-0.4.0 release. The macOS ZIP requires a signed-in browser and is ad-hoc
-signed without notarization. On Android, connect GitHub in Core and choose **Development**
+available. Windows uses the full unsigned ZIP. Both are public downloads. Mac previews use the separate verified Mac catalog.
+Android remains on the private 0.4.0 release. On Android, connect GitHub in Core and choose **Development**
 then **Install** on ARM64 or x86_64. This test APK has a temporary signing
 key that differs from 0.2 and 0.3. Keep an existing copy to protect its
 local progress. Core hides automatic updates and uninstall for this preview. There is no iOS install

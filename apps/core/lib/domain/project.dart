@@ -740,6 +740,7 @@ List<BuildRun> latestWorkflows(Iterable<BuildRun> history) {
 enum BuildTarget {
   android({'android', 'apk', 'aab'}),
   windows({'windows', 'win', 'win64', 'exe', 'msix'}),
+  macos({'macos', 'mac', 'darwin'}),
   linux({'linux', 'appimage', 'deb'}),
   web({'web', 'hosting', 'pages'});
 

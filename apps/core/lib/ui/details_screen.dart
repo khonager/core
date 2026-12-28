@@ -13,6 +13,7 @@ import '../domain/game_delivery.dart';
 import 'build_activity.dart';
 import 'github_sign_in_dialog.dart';
 import 'linux_install.dart';
+import 'mac_install.dart';
 import 'windows_install_stub.dart' if (dart.library.io) 'windows_install.dart';
 import 'open_app.dart';
 import 'theme.dart';
@@ -33,6 +34,7 @@ class DetailsScreen extends StatefulWidget {
 
 class _DetailsScreenState extends State<DetailsScreen> {
   late bool dev;
+  bool awaitingMacFeed = false;
   bool busy = false, copying = false;
   bool initialMetadataReady = false;
   bool refreshingDetails = false;
@@ -63,6 +65,8 @@ class _DetailsScreenState extends State<DetailsScreen> {
   void initState() {
     super.initState();
     dev = lib.prefersDevelopment(p);
+    awaitingMacFeed =
+        lib.device.macSupported && lib.mac?.available(p.id) != true;
     lib.addListener(loadVisibleBuilds);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) initialRefresh = loadProject();
@@ -90,6 +94,11 @@ class _DetailsScreenState extends State<DetailsScreen> {
   }
 
   void loadVisibleBuilds() {
+    // A new Mac may open details while the first public catalog is loading.
+    if (awaitingMacFeed && lib.mac?.available(p.id) == true) {
+      awaitingMacFeed = false;
+      dev = lib.prefersDevelopment(p);
+    }
     checkInstallation();
     if (!initialMetadataReady) return;
     final state = lib.states[p.id];
@@ -118,6 +127,10 @@ class _DetailsScreenState extends State<DetailsScreen> {
     }
     setState(() => refreshingDetails = true);
     try {
+      if (lib.device.macSupported) {
+        await lib.refresh();
+        if (!mounted) return;
+      }
       await initialRefresh;
       if (!mounted) return;
       await lib.pollDevice();
@@ -152,6 +165,8 @@ class _DetailsScreenState extends State<DetailsScreen> {
       ? BuildTarget.windows
       : lib.device.linux
       ? BuildTarget.linux
+      : lib.device.mac
+      ? BuildTarget.macos
       : BuildTarget.web;
 
   Iterable<Widget> buildActivity(ProjectState state) sync* {
@@ -646,6 +661,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
   }
 
   Future<void> selectChannel(bool development) async {
+    awaitingMacFeed = false;
     setState(() => dev = development);
     checkInstallation();
     lib.refreshCommits(p, dev: dev);
@@ -768,15 +784,19 @@ class _DetailsScreenState extends State<DetailsScreen> {
       final showAndroid = lib.device.android && p.packageId != null;
       final windows = platform == TargetPlatform.windows && lib.device.windows;
       final managed = windows && lib.device.windowsX64 && managedWindows(p);
-      final desktopGame =
-          managed ||
-          (windows &&
-              lib.device.windowsX64 &&
-              p.gameDelivery?['windowsX64'] != null) ||
-          (platform == TargetPlatform.macOS &&
-              p.gameDelivery?['macosUniversal'] != null);
+      final mac = lib.device.mac;
+      final desktopGame = mac
+          ? lib.device.macSupported &&
+                (p.id == 'core' || lib.mac?.available(p.id) == true)
+          : managed ||
+                (windows &&
+                    lib.device.windowsX64 &&
+                    p.gameDelivery?['windowsX64'] != null) ||
+                (platform == TargetPlatform.macOS &&
+                    p.gameDelivery?['macosUniversal'] != null);
       final delivery =
-          platform == TargetPlatform.android ||
+          mac ||
+              platform == TargetPlatform.android ||
               managed ||
               (platform == TargetPlatform.windows && !lib.device.windowsX64)
           ? null
@@ -830,20 +850,21 @@ class _DetailsScreenState extends State<DetailsScreen> {
               onPressed: refreshingDetails ? null : refreshDetails,
               icon: const Icon(Icons.refresh_rounded),
             ),
-            IconButton(
-              tooltip: 'Notification preferences',
-              onPressed: notifications,
-              icon: Icon(
-                [
-                      'stable',
-                      'dev',
-                      'failed',
-                      'finished',
-                    ].any((type) => lib.enabled(p, type))
-                    ? Icons.notifications_active_outlined
-                    : Icons.notifications_none_rounded,
+            if (!mac)
+              IconButton(
+                tooltip: 'Notification preferences',
+                onPressed: notifications,
+                icon: Icon(
+                  [
+                        'stable',
+                        'dev',
+                        'failed',
+                        'finished',
+                      ].any((type) => lib.enabled(p, type))
+                      ? Icons.notifications_active_outlined
+                      : Icons.notifications_none_rounded,
+                ),
               ),
-            ),
             const SizedBox(width: 12),
           ],
         ),
@@ -876,7 +897,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                           style: Theme.of(context).textTheme.headlineMedium,
                         ),
                         const SizedBox(height: 6),
-                        Text(p.description),
+                        Text(mac ? macDescription(p) : p.description),
                         if (showAndroid && installed != null)
                           Padding(
                             padding: const EdgeInsets.only(top: 8),
@@ -909,11 +930,16 @@ class _DetailsScreenState extends State<DetailsScreen> {
                     ButtonSegment(value: true, label: Text('Development')),
                   ],
                   selected: {dev},
-                  onSelectionChanged: (v) => selectChannel(v.first),
+                  onSelectionChanged: mac && lib.mac?.busy(p.id) == true
+                      ? null
+                      : (v) => selectChannel(v.first),
                 ),
                 const SizedBox(height: 20),
               ],
-              if (managed) ...[
+              if (mac) ...[
+                MacInstall(library: lib, project: p, dev: dev),
+                const SizedBox(height: 16),
+              ] else if (managed) ...[
                 WindowsInstall(
                   key: ValueKey('windows-${p.id}'),
                   library: lib,
@@ -1413,6 +1439,8 @@ Future<String?> askForGitHubToken(
             Text(
               lib.device.secureStorage
                   ? 'Use a fine-grained token for selected repositories. Private releases need read access to Contents. Add read access to Actions only for build logs. It is stored in this device\'s secure storage.'
+                  : lib.device.mac
+                  ? 'Core keeps your token in memory only until you quit. Use a fine-grained token with read access to the selected repositories.'
                   : 'Tokens in this browser preview are held in memory for this session only. Log downloads may require the desktop or Android app.',
             ),
             const SizedBox(height: 16),

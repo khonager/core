@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 
 import '../domain/project.dart';
+import '../domain/mac_release.dart';
 import '../domain/windows_app.dart';
 import '../domain/game_feed.dart';
 import 'github.dart';
@@ -379,7 +380,8 @@ class LinuxBuild {
 /// Restartable transfers are keyed by digest. URLs and credentials never go on disk.
 class LinuxDownload {
   final WindowsApp? app;
-  LinuxDownload(this.github, this.cache, {this.app});
+  final MacRelease? mac;
+  LinuxDownload(this.github, this.cache, {this.app, this.mac});
   final GitHub github;
   final Directory cache;
   final _cancel = Completer<void>();
@@ -428,7 +430,21 @@ class LinuxDownload {
     // Keep credentials off the web request and the allowlisted CDN redirect.
     final direct = build.publicDownload;
     final verified = app;
-    if (verified != null) {
+    if (mac case final release?) {
+      if (app != null ||
+          project.id != release.id ||
+          project.repository != release.repo ||
+          direct != release.url ||
+          build.assetId != release.assetId ||
+          build.size != release.size ||
+          build.sha != release.commit ||
+          build.digest != 'sha256:${release.digest}' ||
+          !build.dev ||
+          build.version != release.version ||
+          release.channel != 'development') {
+        throw const FormatException('Unexpected Mac release');
+      }
+    } else if (verified != null) {
       if (project.repository != verified.policy.repo ||
           project.id != verified.policy.project ||
           direct != verified.url ||

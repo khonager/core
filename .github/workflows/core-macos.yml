@@ -1,0 +1,120 @@
+name: Core macOS Development
+on:
+  push:
+    branches: ['distribution/macos-v*', 'qa/core-macos-v1']
+permissions:
+  contents: read
+concurrency:
+  group: core-macos-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.repository == 'khonager/core'
+    runs-on: macos-15-intel
+    timeout-minutes: 36
+    defaults:
+      run:
+        working-directory: apps/core
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.0'
+      - name: Verify project and Mac controls
+        run: |
+          set -euo pipefail
+          flutter config --no-enable-macos-arm64-only
+          flutter pub get --enforce-lockfile
+          flutter test --no-pub --reporter expanded test/mac_ui_test.dart test/mac_catalog_test.dart test/mac_store_test.dart
+      - name: Build Universal 2 and validate nested code
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^version: \([0-9.]*\)+[0-9]*$/\1/p' pubspec.yaml)
+          build=1
+          if [[ "$GITHUB_REF_NAME" != qa/* ]]; then
+            build=${GITHUB_REF_NAME##*.}
+            [[ "$build" =~ ^[1-9][0-9]*$ && "$GITHUB_REF_NAME" == "distribution/macos-v$version-preview.$build" ]]
+          fi
+          flutter build macos --release --no-pub --build-name="$version" --build-number="$build" --dart-define="CORE_MAC_BUILD=$build"
+          cd build/macos/Build/Products/Release
+          codesign --verify --strict --deep --all-architectures Core.app
+          codesign -d --entitlements - --xml Core.app > "$RUNNER_TEMP/rights.plist"
+          python3 - "$RUNNER_TEMP/rights.plist" <<'PY'
+          import plistlib,sys
+          with open(sys.argv[1],'rb') as source:
+              permissions = plistlib.load(source)
+          for item in ('app-sandbox', 'network.client', 'files.user-selected.read-write',
+                       'files.user-selected.executable', 'files.bookmarks.app-scope'):
+              if permissions.get('com.apple.security.'+item) is not True:
+                  raise SystemExit('Missing signed entitlement '+item)
+          PY
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' Core.app/Contents/Info.plist)" = dev.khonager.core
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' Core.app/Contents/Info.plist)" = "$build"
+          for exe in Core.app/Contents/MacOS/Core Core.app/Contents/Frameworks/*.framework; do
+            if [[ -d "$exe" ]]; then exe="$exe/$(basename "$exe" .framework)"; fi
+            lipo "$exe" -verify_arch arm64 x86_64
+          done
+          zip="Core-$version-preview.$build-macOS-universal.zip"
+          /usr/bin/zip -q -r -y -X "$RUNNER_TEMP/$zip" Core.app
+          echo "CORE_MAC_NATIVE_ZIP=$RUNNER_TEMP/$zip" >> "$GITHUB_ENV"
+          cd "$RUNNER_TEMP"
+          shasum -a 256 "$zip" | tee "$zip.sha256"
+      - name: Extract, validate, upgrade and keep the previous signed app
+        run: flutter test --no-pub --reporter expanded test/mac_store_native_test.dart
+      - name: Launch exact packaged Core to first frame
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir launch-check
+          /usr/bin/unzip -q "$CORE_MAC_NATIVE_ZIP" -d launch-check
+          codesign --verify --strict --deep --all-architectures launch-check/Core.app
+          CORE_SMOKE=1 launch-check/Core.app/Contents/MacOS/Core > app.log 2>&1 &
+          app=$!
+          trap 'kill "$app" 2>/dev/null || true' EXIT
+          for n in {1..40}; do
+            if ! kill -0 "$app"; then tail -30 app.log; exit 1; fi
+            if grep -Fq 'Core rendered its first frame.' app.log; then
+              sleep 3
+              kill -0 "$app"
+              echo 'Signed, sandboxed Core rendered its first frame'
+              exit 0
+            fi
+            sleep 1
+          done
+          tail -30 app.log
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref_name, 'distribution/macos-v')
+        with:
+          name: macOS-universal
+          path: |
+            ${{ runner.temp }}/Core-*-macOS-universal.zip
+            ${{ runner.temp }}/Core-*-macOS-universal.zip.sha256
+          if-no-files-found: error
+          retention-days: 2
+  release:
+    needs: qualify
+    if: startsWith(github.ref_name, 'distribution/macos-v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: macOS-universal
+      - name: Publish a new Development preview only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME#distribution/}"
+          [[ "$tag" =~ ^macos-v[0-9]+\.[0-9]+\.[0-9]+-preview\.[1-9][0-9]*$ ]]
+          zip="Core-${tag#macos-v}-macOS-universal.zip"
+          sha256sum -c "$zip.sha256"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)" = "$GITHUB_SHA"
+          gh api --silent -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --latest=false \
+            --title "Core for Mac · ${tag#macos-v}" \
+            --notes 'Development test build for macOS 13+, Apple silicon and Intel. Ad hoc signature only. No Developer ID or Apple notarization. Gatekeeper may block the preview. Place Core.app in your home Applications folder (~/Applications) and select that folder in Core. Existing saves and manually installed apps stay in place. Approve each update in Core, then quit and reopen Core for self-updates.' "$zip" "$zip.sha256"

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'data/game_catalog.dart';
+import 'data/mac_manager.dart';
 import 'data/github.dart';
 import 'data/library.dart';
 import 'platform/device.dart';
@@ -56,7 +57,24 @@ Future<void> main() async {
       /* No app feed. Keep legacy verified offers only. */
     }
   }
+  MacManager? mac;
+  if (device.macSupported) {
+    final seed = await rootBundle.loadString('assets/macos-v1.json');
+    try {
+      mac = MacManager(
+        MacCatalog(
+          preferences,
+          github.client,
+          seed,
+          cache: openCatalogCache(macApps: true),
+        ),
+      );
+    } catch (_) {
+      // A missing home directory must not prevent opening Core.
+    }
+  }
   final library = Library(
+    mac: mac,
     windowsCatalog: windows,
     preferences: preferences,
     github: github,
@@ -65,6 +83,12 @@ Future<void> main() async {
     extraGames: extra,
   );
   runApp(CoreApp(library: library));
+  if (mac != null) {
+    final manager = mac;
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => manager.confirmStartup(),
+    );
+  }
   await library.init();
 }
 
