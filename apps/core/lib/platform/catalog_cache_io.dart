@@ -2,8 +2,22 @@ import 'dart:io';
 import '../domain/game_feed.dart';
 import 'catalog_cache.dart' show CatalogCache;
 
-CatalogCache openCatalogCache({bool windowsApps = false, bool extra = false}) {
+CatalogCache openCatalogCache({
+  bool macApps = false,
+  bool windowsApps = false,
+  bool extra = false,
+}) {
   final env = Platform.environment;
+  if (Platform.isMacOS && macApps) {
+    final home = env['HOME'];
+    if (home == null || !home.startsWith('/')) {
+      throw StateError('Missing home directory.');
+    }
+    return LinuxCatalogCache(
+      Directory('$home/Library/Application Support'),
+      macApps: true,
+    );
+  }
   if (Platform.isWindows) {
     final local = env['LOCALAPPDATA'];
     if (local == null || !RegExp(r'^[A-Za-z]:\\').hasMatch(local)) {
@@ -28,12 +42,15 @@ CatalogCache openCatalogCache({bool windowsApps = false, bool extra = false}) {
 class LinuxCatalogCache implements CatalogCache {
   LinuxCatalogCache(
     Directory data, {
+    this.macApps = false,
     this.windowsApps = false,
     this.extra = false,
   }) : root = Directory('${data.path}/khonager-core');
   final Directory root;
-  final bool windowsApps, extra;
-  String get _stem => extra
+  final bool macApps, windowsApps, extra;
+  String get _stem => macApps
+      ? 'public-macos-v1'
+      : extra
       ? "public-extra-v1"
       : windowsApps
       ? 'public-windows-v3'

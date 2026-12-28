@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../domain/project.dart';
 import '../data/library.dart';
 import '../platform/device.dart';
@@ -15,9 +16,13 @@ class DesktopFilter {
   CatalogGroup group = CatalogGroup.all;
   bool supported = true;
 
-  bool known(Device d) => !d.android && (d.windows || d.linux);
+  bool known(Device d) => !d.android && (d.windows || d.linux || d.mac);
   bool native(Project p, Device d, {bool deck = false}) {
     if (deck) return linuxAvailable?.call(p) == true || hasNixInstall(p);
+    if (d.mac) {
+      return d.macSupported &&
+          (p.id == 'core' || library?.mac?.available(p.id) == true);
+    }
     if (d.windows) {
       return d.windowsX64 &&
           (installedWindows.contains(p.id) ||
@@ -46,6 +51,7 @@ class DesktopFilter {
 
   String label(Project p, Device d, {bool deck = false}) {
     if (native(p, d, deck: deck)) {
+      if (d.mac && !deck) return 'macOS';
       return deck || !d.windows ? 'Linux' : 'Windows';
     }
     if (p.safeWebsite != null) return 'Website';

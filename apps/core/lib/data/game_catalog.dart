@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/game_feed.dart';
 import '../domain/windows_app.dart';
+import '../domain/mac_release.dart';
 import '../platform/catalog_cache.dart' show CatalogCache;
 
 /// Same GitHub repository as the public binaries. Never send the GitHub
@@ -44,6 +45,25 @@ class GameCatalog extends _PublicCatalog<GameFeed> {
          endpoint,
          'games.public.linux.v1',
          GameFeed.parse,
+         (v) => v.revision,
+         cache,
+       );
+}
+
+class MacCatalog extends _PublicCatalog<MacFeed> {
+  static final endpoint = GameCatalog.endpoint.resolve('macos-v1.json');
+  MacCatalog(
+    SharedPreferences prefs,
+    http.Client client,
+    String seed, {
+    CatalogCache? cache,
+  }) : super(
+         prefs,
+         client,
+         seed,
+         endpoint,
+         'macos.public.v1',
+         MacFeed.parse,
          (v) => v.revision,
          cache,
        );

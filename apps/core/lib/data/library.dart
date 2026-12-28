@@ -9,6 +9,7 @@ import '../domain/project.dart';
 import '../domain/game_delivery.dart';
 import '../platform/device.dart';
 import 'game_catalog.dart';
+import 'mac_manager.dart';
 import 'github.dart';
 import 'github_auth.dart';
 import 'github_device_flow.dart';
@@ -23,6 +24,7 @@ class Library extends ChangeNotifier {
     this.gameCatalog,
     this.extraGames,
     this.windowsCatalog,
+    this.mac,
   }) : auth =
            auth ??
            (device.linux
@@ -33,6 +35,7 @@ class Library extends ChangeNotifier {
   GameCatalog? gameFeedFor(String id) =>
       id == 'glowferry' ? extraGames : gameCatalog;
   final WindowsCatalog? windowsCatalog;
+  final MacManager? mac;
 
   // Public games start anonymously and share only the HTTP transport.
   late final publicGitHub = GitHub(client: github.client);
@@ -84,6 +87,10 @@ class Library extends ChangeNotifier {
   }
 
   Future<void> init() async {
+    if (device.macSupported) {
+      mac?.addListener(changed);
+      mac?.start();
+    }
     if (device.windowsX64) {
       gameCatalog?.addListener(changed);
       extraGames?.addListener(changed);
@@ -254,6 +261,18 @@ class Library extends ChangeNotifier {
 
   Future<void> _refresh({required bool automatic}) async {
     if (refreshing) return;
+    if (device.macSupported) {
+      refreshing = true;
+      changed();
+      try {
+        await mac?.feed.refresh(force: !automatic);
+        await mac?.inspect();
+      } finally {
+        refreshing = false;
+        changed();
+      }
+      return;
+    }
     if (device.windowsX64) {
       unawaited(gameCatalog?.refresh(force: !automatic));
       unawaited(extraGames?.refresh(force: !automatic));
@@ -691,6 +710,10 @@ class Library extends ChangeNotifier {
     final packageId = dev ? p.devPackageId ?? p.packageId : p.packageId;
     final state = states[p.id]!;
     final target = device.host;
+    if (device.mac) {
+      final release = mac?.release(p.id, dev);
+      return release == null ? null : 'Latest ${release.version}';
+    }
     if (device.windowsX64 && dev) {
       final app = windowsCatalog?.current.builds
           .where((b) => b.release.policy.project == p.id)
@@ -726,6 +749,10 @@ class Library extends ChangeNotifier {
   bool prefersDevelopment(Project p) {
     final saved = preferences.get('release.development.${p.id}');
     if (saved is bool) return saved;
+    if (device.mac) {
+      return mac?.release(p.id, false) == null &&
+          mac?.release(p.id, true) != null;
+    }
     // These Windows games have only a Development build. A saved choice
     // always wins, including a deliberately selected empty Stable channel.
     return p.developmentFeed ||
@@ -1157,6 +1184,7 @@ class Library extends ChangeNotifier {
     _timer?.cancel();
     gameCatalog?.dispose();
     extraGames?.dispose();
+    mac?.dispose();
     windowsCatalog?.dispose();
     github.dispose();
     super.dispose();

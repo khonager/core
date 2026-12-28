@@ -6,6 +6,7 @@ abstract interface class CatalogCache {
 }
 
 CatalogCache? openCatalogCache({
+  bool macApps = false,
   bool windowsApps = false,
   bool extra = false,
 }) => null;

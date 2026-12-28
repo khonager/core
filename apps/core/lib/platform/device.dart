@@ -13,6 +13,13 @@ class Device {
   bool get linux => !kIsWeb && defaultTargetPlatform == TargetPlatform.linux;
   bool get windows =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
+  bool get mac =>
+      !kIsWeb &&
+      defaultTargetPlatform == TargetPlatform.macOS &&
+      !android &&
+      !linux &&
+      !windows;
+  bool get macSupported => mac && arch.macUniversal;
   bool get windowsX64 => windows && arch.windowsX64;
   TargetPlatform get host => android
       ? TargetPlatform.android

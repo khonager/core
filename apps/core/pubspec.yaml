@@ -31,4 +31,5 @@ flutter:
     - assets/games-v1.json
     - assets/windows-v1.json
     - assets/extra-v1.json
+    - assets/macos-v1.json
     - assets/icons/

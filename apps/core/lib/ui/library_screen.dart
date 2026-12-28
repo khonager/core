@@ -1,10 +1,13 @@
 import 'desktop_filter.dart';
 import 'windows_install_stub.dart' if (dart.library.io) 'windows_install.dart';
+
 import 'package:material_ui/material_ui.dart';
+
 import '../data/library.dart';
 import '../domain/project.dart';
 import 'details_screen.dart';
 import 'linux_install.dart';
+import 'mac_install.dart';
 import 'open_app.dart';
 import 'theme.dart';
 
@@ -81,6 +84,8 @@ class _LibraryScreenState extends State<LibraryScreen>
         final query = search.text.trim().toLowerCase();
         final device = widget.library.device;
         final desktop = !device.android;
+        String description(Project p) =>
+            device.mac ? macDescription(p) : p.description;
         final managed = {
           for (final p in widget.linuxGames?.call() ?? const <Project>[])
             p.id: p,
@@ -96,7 +101,8 @@ class _LibraryScreenState extends State<LibraryScreen>
                   filter.accepts(p, device, deck: widget.onGames != null),
             )
             .where(
-              (p) => '${p.name} ${p.description}'.toLowerCase().contains(query),
+              (p) =>
+                  '${p.name} ${description(p)}'.toLowerCase().contains(query),
             )
             .toList();
         final catalogOrder = {
@@ -204,6 +210,7 @@ class _LibraryScreenState extends State<LibraryScreen>
                               }),
                               known: filter.known(device),
                             ),
+                          if (device.macSupported) MacAccess(widget.library),
                           SizedBox(height: desktop ? 8 : 24),
                           TextField(
                             controller: search,
@@ -258,6 +265,7 @@ class _LibraryScreenState extends State<LibraryScreen>
                           return AppRow(
                             project: p,
                             state: s ?? ProjectState(),
+                            description: description(p),
                             versions: [
                               if (desktop)
                                 filter.label(
@@ -265,6 +273,9 @@ class _LibraryScreenState extends State<LibraryScreen>
                                   device,
                                   deck: widget.onGames != null,
                                 ),
+                              if (widget.library.mac?.installed(p.id)
+                                  case final local?)
+                                'Installed ${local.version} (build ${local.build})',
                               if (s != null && !managed.containsKey(p.id))
                                 for (final dev in [false, true])
                                   if (widget.library.versionSummary(
@@ -275,7 +286,14 @@ class _LibraryScreenState extends State<LibraryScreen>
                                       case final summary?)
                                     '${dev ? 'Dev' : 'Stable'}: $summary',
                             ],
-                            transfer: widget.library.transfer(p),
+                            transfer: widget.library.mac?.busy(p.id) == true
+                                ? {
+                                    'phase': 'downloading',
+                                    'progress': widget.library.mac?.progress(
+                                      p.id,
+                                    ),
+                                  }
+                                : widget.library.transfer(p),
                             selected: wide && selected?.id == p.id,
                             onOpen: appLauncher(context, widget.library, p),
                             onTap: () {
@@ -338,11 +356,13 @@ class AppRow extends StatelessWidget {
     required this.onTap,
     this.onOpen,
     this.versions = const [],
+    this.description,
     this.transfer,
     this.selected = false,
   });
   final Project project;
   final List<String> versions;
+  final String? description;
   final ProjectState state;
   final VoidCallback onTap;
   final VoidCallback? onOpen;
@@ -387,7 +407,7 @@ class AppRow extends StatelessWidget {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            project.description,
+                            description ?? project.description,
                             style: Theme.of(context).textTheme.bodyMedium,
                           ),
                           const SizedBox(height: 4),
