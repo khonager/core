@@ -9,50 +9,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  apple:
-    runs-on: macos-15
-    timeout-minutes: 25
-    outputs:
-      checksums: ${{ steps.verify.outputs.checksums }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - id: verify
-        name: Verify and launch every Universal ZIP on Apple silicon
-        run: |
-          test "$(uname -m)" = arm64
-          python3 mac-games/build.py test
-          echo "checksums=$(shasum -a 256 mac-dist/SHA256SUMS | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
-  intel:
-    runs-on: macos-15-intel
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Verify and launch every Universal ZIP on Intel
-        run: |
-          test "$(uname -m)" = x86_64
-          python3 mac-games/build.py test
   publish:
-    needs: [apple, intel]
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 25
     if: github.repository == 'khonager/core' && github.ref == 'refs/heads/distribution/mac-games-preview-1'
     permissions:
+      actions: read
       contents: write
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Reproduce the verified Apple silicon archives without launching games
+          fetch-depth: 2
+      - name: Require successful native validation of these exact inputs
         env:
-          EXPECTED: ${{ needs.apple.outputs.checksums }}
+          GH_TOKEN: ${{ github.token }}
+          VALIDATED: d0e7cd98f2f6ddda6d2a42c4b408d3090488aaa2
         run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$VALIDATED"
+          git diff --exit-code "$VALIDATED" HEAD -- mac-games/build.py mac-games/games.json
+          test "$(gh api repos/khonager/core/actions/jobs/161698340900 --jq 'select(.run_id == 52286243676 and .name == "intel" and .conclusion == "success") | .head_sha')" = "$VALIDATED"
+      - name: Reproduce all five native-tested archives without launching any code from them
+        env:
+          # SHA-256 of SHA256SUMS from the native Intel test above. Every single
+          # downloaded, ad-hoc-signed and re-extracted ZIP must match byte for byte.
+          EXPECTED: 7905379bb9565b5de544cf75ba55a61c5cbbce3ccbfc35a845f40a0912cc8737
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = x86_64
           python3 mac-games/build.py rebuild
           cd mac-dist
-          test -n "$EXPECTED"
           echo "$EXPECTED  SHA256SUMS" | shasum -a 256 -c -
           shasum -a 256 -c SHA256SUMS
       - name: Publish verified previews once

@@ -8,6 +8,6 @@ Universal Mac builds for Apple silicon and Intel on macOS 13 or later.
 
 These development previews have local ad-hoc signatures. They lack Apple Developer ID signatures and notarization. Gatekeeper may prevent opening them. Keep your Mac security settings enabled.
 
-The game packs match the published desktop releases byte for byte. Both Mac architectures passed automated headless launch checks. The checks do not verify graphical performance, hardware controllers or multiplayer on a physical Mac.
+The game packs match the published desktop releases byte for byte. The Universal executables and signatures were checked for both architectures. The [native Intel macOS launch test](https://github.com/khonager/core/actions/runs/52286243676/job/161698340900) ran every game headless from its extracted ZIP. Launch on Apple silicon has not yet been verified. The checks do not verify graphical performance, hardware controllers or multiplayer on a physical Mac.
 
 Each ZIP contains one app. SHA256SUMS lists the expected hashes. The release inputs and bundle versions are pinned in mac-games/games.json.
