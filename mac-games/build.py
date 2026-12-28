@@ -152,7 +152,7 @@ def verify(game, packed, smoke):
         check(digest(app / "Contents" / "Resources" / (game["name"] + ".pck")) == game["packSha256"],
               "Re-extracted pack mismatch")
         run("plutil", "-lint", app / "Contents" / "Info.plist")
-        run("lipo", "-verify_arch", "arm64", "x86_64", exe)
+        run("lipo", exe, "-verify_arch", "arm64", "x86_64")
         run("codesign", "--verify", "--deep", "--strict", "--all-architectures", app)
         if not smoke:
             return
