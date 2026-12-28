@@ -35,7 +35,7 @@ tiffutil -cathidpicheck "$work/background.tiff" "$work/background@2x.tiff" \
   -out "$work/Core.tiff"
 
 # Assign Finder's background alias on the image itself, retaining its catalog IDs.
-hdiutil create -size 192m -fs HFS+ -volname 'Install Core' -format UDRW "$work/edit.dmg"
+hdiutil create -size 192m -fs HFS+ -volname 'Install Core' -type UDIF "$work/edit.dmg"
 hdiutil attach -nobrowse -noautoopen -readwrite -mountpoint "$volume" "$work/edit.dmg"
 mounted=true
 ditto "$app" "$volume/Core.app"

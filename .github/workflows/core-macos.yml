@@ -6,11 +6,11 @@ permissions:
   contents: read
 concurrency:
   group: core-macos-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   qualify:
     if: github.repository == 'khonager/core'
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 36
     defaults:
       run:
@@ -28,6 +28,7 @@ jobs:
       - name: Verify project and Mac controls
         run: |
           set -euo pipefail
+          test "$(uname -m)" = arm64
           flutter config --no-analytics --no-enable-macos-arm64-only
           flutter pub get --enforce-lockfile
           flutter test --no-pub --reporter expanded test/mac_folder_test.dart test/mac_ui_test.dart test/mac_catalog_test.dart test/mac_store_test.dart test/trusted_devices_test.dart test/trusted_protocol_test.dart test/trusted_targets_test.dart test/trusted_vault_test.dart test/lan_discovery_test.dart
@@ -137,7 +138,7 @@ jobs:
           done
           tail -30 app.log
           exit 1
-      - name: Mount the drag installer and launch both copies through LaunchServices on Intel
+      - name: Mount the drag installer and launch both copies through LaunchServices on Apple silicon
         run: |
           set -euo pipefail
           dmg="${CORE_MAC_NATIVE_ZIP%.zip}.dmg"
@@ -168,10 +169,10 @@ jobs:
             ${{ runner.temp }}/Core-*-macOS-universal.dmg.sha256
           if-no-files-found: error
           retention-days: 2
-  silicon:
+  intel:
     needs: qualify
     if: startsWith(github.ref_name, 'distribution/macos-v')
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v5
@@ -181,15 +182,15 @@ jobs:
         with:
           name: macOS-universal
           path: ${{ runner.temp }}/package
-      - name: Mount identical image and launch both copies on native Apple silicon
+      - name: Mount identical image and launch both copies on native Intel
         working-directory: apps/core
         run: |
           set -euo pipefail
-          test "$(uname -m)" = arm64
+          test "$(uname -m)" = x86_64
           (cd "$RUNNER_TEMP/package" && shasum -a 256 -c ./*.sha256)
           bash tool/dmg/check.sh "$RUNNER_TEMP"/package/*.dmg
   release:
-    needs: [qualify, silicon]
+    needs: [qualify, intel]
     if: startsWith(github.ref_name, 'distribution/macos-v')
     runs-on: ubuntu-latest
     permissions:

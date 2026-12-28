@@ -61,8 +61,9 @@ void main() {
       var cancel = false;
       native = (call) async {
         if (call.method == 'restore') return saved;
-        if (call.method == 'authorize')
+        if (call.method == 'authorize') {
           return cancel ? null : saved = folder('home');
+        }
         throw PlatformException(code: 'folder-expired');
       };
       final first = fresh();
