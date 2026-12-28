@@ -27,6 +27,17 @@ Map<String, dynamic> game([int build = 1]) => {
   'size': 100,
   'assetId': build,
 };
+Map<String, dynamic> witness() => {
+  ...game(3),
+  'id': 'gram-witness',
+  'tag': 'mac-games-preview-4',
+  'version': '1.0.0',
+  'filename': 'GramWitness-1.0.0-macOS-universal.zip',
+  'bundle': 'GramWitness.app',
+  'bundleId': 'org.khonager.gramwitness',
+  'executable': 'GramWitness',
+};
+
 String feed(int revision, List<Map<String, dynamic>> rows) => jsonEncode({
   'schema': 'core-macos-1',
   'revision': revision,
@@ -283,6 +294,70 @@ void main() {
     }
   });
 
+  test('Only the public Universal Gram Witness game identity is eligible', () {
+    final row = witness();
+    final primary = feed(1, [row]);
+    expect(MacFeed.parse(primary).entries.keys, ['gram-witness']);
+    expect(() => MacFeed.parse(primary, apps: true), throwsFormatException);
+    for (final field in {
+      'id': 'gram',
+      'repo': 'khonager/gram',
+      'tag': 'gram-witness-1.0.0-preview.3',
+      'filename': 'GramWitness-Android.apk',
+      'bundle': 'Gram.app',
+      'bundleId': 'org.khonager.gram',
+      'executable': 'Gram',
+      'channel': 'stable',
+      'arch': 'arm64',
+    }.entries) {
+      expect(
+        () => MacRelease.decode({...row, field.key: field.value}),
+        throwsFormatException,
+        reason: field.key,
+      );
+    }
+  });
+
+  test(
+    'OriginGuessr binds only the reviewed Mac build and keeps its identity',
+    () {
+      final origin = {
+        ...game(),
+        'id': 'originguessr',
+        'version': '1.0.0',
+        'assetId': 55,
+        'tag': 'mac-games-preview-5',
+        'filename': 'OriginGuessr-1.0.0-macOS-universal.zip',
+        'bundle': 'OriginGuessr.app',
+        'bundleId': 'org.khonager.originguessr',
+        'executable': 'OriginGuessr',
+      };
+      final previous = MacFeed.parse(feed(8, [game(), witness()]));
+      final current = MacFeed.parse(
+        feed(9, [game(), witness(), origin]),
+        previous: previous,
+      );
+      expect(current.entries.length, 3);
+      for (final field in {
+        'bundleId': 'io.khonager.originguessr',
+        'bundle': 'GramWitness.app',
+        'executable': 'Core',
+        'tag': 'originguessr-1.0.0',
+        'arch': 'arm64',
+        'repo': 'khonager/originguessr',
+      }.entries) {
+        expect(
+          () => MacRelease.decode({...origin, field.key: field.value}),
+          throwsFormatException,
+        );
+      }
+      expect(
+        () => MacFeed.parse(feed(10, [game(), origin]), previous: current),
+        throwsFormatException,
+      );
+    },
+  );
+
   test('Mac bootstrap and publication pins are valid', () {
     final seed = MacFeed.parse(File('assets/macos-v1.json').readAsStringSync());
     for (final release in seed.entries.values) {
@@ -365,7 +440,7 @@ void main() {
         expect(
           req.url,
           Uri.parse(
-            'https://raw.githubusercontent.com/khonager/core/refs/heads/catalog/development-v1/macos-v1.json',
+            'https://raw.githubusercontent.com/khonager/core/refs/heads/catalog/development-v1/macos-v2.json',
           ),
         );
         expect(req.headers.containsKey('authorization'), false);

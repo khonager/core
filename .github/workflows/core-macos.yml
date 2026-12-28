@@ -32,7 +32,7 @@ jobs:
         run: |
           set -euo pipefail
           version=$(sed -n 's/^version: \([0-9.]*\)+[0-9]*$/\1/p' pubspec.yaml)
-          build=3
+          build=4
           if [[ "$GITHUB_REF_NAME" != qa/* ]]; then
             build=${GITHUB_REF_NAME##*.}
             [[ "$build" =~ ^[1-9][0-9]*$ && "$GITHUB_REF_NAME" == "distribution/macos-v$version-preview.$build" ]]
@@ -88,9 +88,14 @@ jobs:
           python3 - <<'PY'
           import hashlib, json, os, pathlib, subprocess
           entries = {v['id']: v for v in json.load(open('assets/macos-v1.json'))['releases']}
-          for project, repo, output in [('core', 'khonager/core','CORE_MAC_OLD_ZIP'),
-                                         ('trans', 'khonager/Trans','CORE_MAC_TRANS_ZIP')]:
-              row = entries[project]
+          apps = {v['id']: v for v in json.load(open('assets/macos-apps-v2.json'))['releases']}
+          entries['tip-old'] = json.load(open('test/fixtures/tipstroke-macos-538.json'))
+          for project, repo, output in [('core', 'khonager/core', 'CORE_MAC_OLD_ZIP'),
+                                         ('trans', 'khonager/Trans', 'CORE_MAC_TRANS_ZIP'),
+                                         ('tip-old', 'khonager/TipStroke', 'CORE_MAC_PREVIOUS_TIP_ZIP'),
+                                         ('tipstroke', 'khonager/TipStroke', 'CORE_MAC_TIP_ZIP'),
+                                         ('unai', 'khonager/UNAI', 'CORE_MAC_UNAI_ZIP')]:
+              row = (apps if project == 'unai' else entries)[project]
               assert row['repo'] == repo and row['channel'] == 'development'
               target = pathlib.Path(os.environ['RUNNER_TEMP']) / (project + '-published.zip')
               url = 'https://github.com/' + repo + '/releases/download/' + row['tag'] + '/' + row['filename']

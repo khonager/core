@@ -12,7 +12,8 @@ Only publish approved public prerelease assets. Keep private projects in their o
 
 Start with the exact current file from the `catalog/development-v1` branch. The client maintains two separate sets of approved projects.
 
-* `macos-v1.json` carries Core, the five Mac games, Apple silicon Trans and Universal TipStroke. Keep this file compatible with preview.1 so it can still update Core.
+* `macos-v2.json` carries Core, the original five Mac games, Apple silicon Trans and Universal TipStroke for preview.4 and newer. It also recognizes Gram Witness and OriginGuessr after each passes its Mac release checks. Only publish Gram Witness under `gram-witness` in this file. It uses `GramWitness.app` and is independent of Gram. OriginGuessr uses a separate sandbox under the approved org.khonager.originguessr identity. This installer understands TipStroke’s corrected macOS 13 minimum. The bundled seed retains its old filename so that the app can verify upgrades from preview.3.
+* `macos-v1.json` serves previews 1–3. Publish each new Core build here too, so that older copies can update themselves. Keep the TipStroke pin at 220582538 in this file. Earlier clients require that release’s old 12.0 notice. Core itself requires macOS 13 on every build.
 * `macos-apps-v1.json` is the compatibility feed for preview.2. Keep it limited to TypeSync, Majika and Trace.
 * `macos-apps-v2.json` adds Universal 2 UNAI to the same approved list beginning with preview.3. Keep both feeds current for the overlapping apps. It has its own revision counter, ETag, disk cache and lock. The first publication can start from the empty seed in assets. An empty seed makes no install offers.
 

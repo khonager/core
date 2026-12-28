@@ -9,6 +9,8 @@ const _gameNames = {
   'odd-shift': 'OddShift',
   'glowferry': 'Glowferry',
   'pocket-parade': 'PocketParade',
+  'gram-witness': 'GramWitness',
+  'originguessr': 'OriginGuessr',
 };
 // The first Core for Mac client knows the original game, Core, TipStroke and
 // ARM64 Trans formats. Other applications get their own versioned catalog so

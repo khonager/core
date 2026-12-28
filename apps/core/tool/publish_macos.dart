@@ -118,6 +118,7 @@ Future<void> main(List<String> args) async {
   final raw = await File(args.first).readAsString();
   final apps = additionalMacApps.contains(args[2]);
   final seed = apps ? 'macos-apps-v2.json' : 'macos-v1.json';
+  final destination = apps ? seed : 'macos-v2.json';
   final old = MacFeed.parse(
     raw,
     apps: apps,
@@ -154,5 +155,5 @@ Future<void> main(List<String> args) async {
   MacFeed.parse(data, previous: old, apps: apps);
   await output.create(exclusive: true);
   await output.writeAsString('$data\n');
-  stdout.writeln('Validated revision ${old.revision + 1} for $seed');
+  stdout.writeln('Validated revision ${old.revision + 1} for $destination');
 }

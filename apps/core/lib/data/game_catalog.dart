@@ -51,7 +51,7 @@ class GameCatalog extends _PublicCatalog<GameFeed> {
 }
 
 class MacCatalog extends _PublicCatalog<MacFeed> {
-  static final endpoint = GameCatalog.endpoint.resolve('macos-v1.json');
+  static final endpoint = GameCatalog.endpoint.resolve('macos-v2.json');
   static final appsEndpoint = GameCatalog.endpoint.resolve(
     'macos-apps-v2.json',
   );
@@ -86,7 +86,7 @@ class MacCatalog extends _PublicCatalog<MacFeed> {
          client,
          seed,
          endpoint,
-         'macos.public.v1',
+         'macos.public.v2',
          MacFeed.parse,
          (v) => v.revision,
          cache,

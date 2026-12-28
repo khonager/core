@@ -148,6 +148,8 @@ class MacStore {
     Directory stage,
     MacRelease release,
   ) async {
+    // TipStroke corrected its minimum macOS notice in build 220582539.
+    final expectedMinimum = release.build <= 220582538 ? '12.0' : '13.0';
     final notices = Directory('${stage.path}/notices');
     final info = jsonDecode(
       await File('${notices.path}/TipStroke-macOS.json').readAsString(),
@@ -162,7 +164,7 @@ class MacStore {
         info['bundleId'] != release.bundleId ||
         info['platform'] != 'macos-universal' ||
         jsonEncode(info['architectures']) != '["arm64","x86_64"]' ||
-        info['minimumMacOS'] != '12.0' ||
+        info['minimumMacOS'] != expectedMinimum ||
         info['channel'] != 'Development' ||
         info['signing'] != 'ad-hoc' ||
         info['notarized'] != false ||

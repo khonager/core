@@ -8,6 +8,7 @@ import '../domain/project.dart';
 String macDescription(Project project) => switch (project.id) {
   'elemental' => 'Cross the river together using elemental powers.',
   'tipstroke' => 'A local-first drawing app.',
+  'gram-witness' => 'A standalone preview that installs separately from Gram.',
   'pocket-parade' =>
     'A local party game for two to six players on one computer.',
   _ => project.description,

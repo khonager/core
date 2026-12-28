@@ -87,6 +87,17 @@ void main() {
       );
       final prior = previousFeed.entries['core']!;
       final trans = previousFeed.entries['trans']!;
+      final additional = MacFeed.parse(
+        await File('assets/macos-apps-v2.json').readAsString(),
+        apps: true,
+      );
+      final oldTip = MacRelease.decode(
+        jsonDecode(
+          await File('test/fixtures/tipstroke-macos-538.json').readAsString(),
+        ),
+      );
+      final tip = previousFeed.entries['tipstroke']!;
+      final unai = additional.entries['unai']!;
       final old = prior.build;
       expect(old, lessThan(build));
       final before = await extractMacBundle(
@@ -104,6 +115,27 @@ void main() {
         File(Platform.environment['CORE_MAC_TRANS_ZIP']!),
       );
       expect((await appStore.installed(trans))!.build, trans.build);
+      final oldArchive = File(
+        Platform.environment['CORE_MAC_PREVIOUS_TIP_ZIP']!,
+      );
+      expect(tip.advances(oldTip), isTrue);
+      await appStore.install(oldTip, oldArchive);
+      expect((await appStore.installed(oldTip))!.build, oldTip.build);
+      for (final (release, variable) in [
+        (unai, 'CORE_MAC_UNAI_ZIP'),
+        (tip, 'CORE_MAC_TIP_ZIP'),
+      ]) {
+        final zip = File(Platform.environment[variable]!);
+        await appStore.install(release, zip);
+        expect((await appStore.installed(release))!.version, release.version);
+        final marked = await Process.run('/usr/bin/xattr', [
+          '-p',
+          'com.apple.quarantine',
+          '${apps.path}/Core Library/${release.bundle}',
+        ]);
+        expect(marked.exitCode, 0);
+        await expectLater(appStore.install(release, zip), throwsStateError);
+      }
       final saved = await File(
         '${home.path}/save',
       ).writeAsString('old profile');
@@ -132,6 +164,16 @@ void main() {
       expect(await saved.readAsString(), 'old profile');
       expect((await reopened.installed(trans))!.build, trans.build);
       expect((await reopened.installed(other))!.build, build);
+      expect((await reopened.installed(unai))!.build, unai.build);
+      final previousTip = Directory(
+        '${apps.path}/.core-managed/tipstroke/previous/TipStroke.app',
+      );
+      expect(
+        (await native.inspect(previousTip, oldTip, managed: true)).build,
+        oldTip.build,
+      );
+      await expectLater(reopened.install(oldTip, oldArchive), throwsStateError);
+      expect((await reopened.installed(tip))!.build, tip.build);
       await expectLater(reopened.install(core, archive), throwsStateError);
       await File(
         '$app/Contents/Resources/broken.txt',
@@ -141,7 +183,7 @@ void main() {
         throwsA(isA<PlatformException>()),
       );
     },
-    timeout: const Timeout(Duration(minutes: 4)),
+    timeout: const Timeout(Duration(minutes: 8)),
   );
 }
 

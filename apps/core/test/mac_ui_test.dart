@@ -20,7 +20,7 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'mac_catalog_test.dart' show feed, game;
+import 'mac_catalog_test.dart' show feed, game, witness;
 
 class _Mac extends Device {
   _Mac(this.macSupported);
@@ -232,6 +232,87 @@ void main() {
   }
 
   for (final arm64 in [true, false]) {
+    testWidgets(
+      'CoreApp installs and plays only Gram Witness on ${arm64 ? 'Apple silicon' : 'Intel'}',
+      (t) async {
+        t.view.devicePixelRatio = 1;
+        t.view.physicalSize = const Size(1280, 900);
+        addTearDown(t.view.resetPhysicalSize);
+        addTearDown(t.view.resetDevicePixelRatio);
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final cache = Directory.systemTemp.createTempSync('core-witness-ui-');
+        addTearDown(() => cache.deleteSync(recursive: true));
+        const bytes = [80, 75, 3, 4];
+        final primary = feed(1, [
+          game(),
+          {
+            ...witness(),
+            'size': bytes.length,
+            'sha256': sha256.convert(bytes).toString(),
+          },
+        ]);
+        final url = Uri.https(
+          'github.com',
+          '/khonager/core/releases/download/mac-games-preview-4/GramWitness-1.0.0-macOS-universal.zip',
+        );
+        final downloads = <http.Request>[];
+        final client = MockClient((request) async {
+          if (request.url == MacCatalog.endpoint) {
+            return http.Response(primary, 200);
+          }
+          if (request.url == url) {
+            downloads.add(request);
+            return http.Response.bytes(bytes, 200);
+          }
+          return http.Response('[]', 200);
+        });
+        final store = _Store();
+        final manager = MacManager(
+          MacCatalog(prefs, client, feed(0, [])),
+          store: store,
+          cache: cache,
+          arm64: arm64,
+        );
+        final device = _Mac(true);
+        final library = Library(
+          mac: manager,
+          github: GitHub(client: client),
+          preferences: prefs,
+          device: device,
+        );
+        addTearDown(library.dispose);
+        await t.runAsync(() async {
+          await library.init();
+          await manager.refresh(force: true);
+        });
+        await t.pumpWidget(CoreApp(library: library));
+        await t.pumpAndSettle();
+        await press(t, 'Games');
+        expect(find.text('Gram'), findsNothing);
+        expect(find.text('Gram Witness'), findsOneWidget);
+        await press(t, 'Gram Witness');
+        expect(find.textContaining('1.0.0 (build 3) ·'), findsOneWidget);
+        expect(find.textContaining('ARM64'), findsNothing);
+        expect(find.textContaining('Android'), findsNothing);
+        expect(find.textContaining('APK'), findsNothing);
+        await press(t, 'Stable');
+        expect(find.text('Install for macOS'), findsNothing);
+        expect(downloads, isEmpty);
+        await press(t, 'Development');
+        await transfer(t, manager, 'gram-witness', 'Install for macOS');
+        expect(downloads.single.headers.containsKey('authorization'), isFalse);
+        expect(store.commits, [bytes]);
+        expect(store.committed!.bundle, 'GramWitness.app');
+        expect(store.committed!.id, 'gram-witness');
+        await press(t, 'Play');
+        expect(store.launches, 1);
+        expect(device.opened, isEmpty);
+        expect(manager.available('gram'), isFalse);
+        expect(manager.installed('gram'), isNull);
+      },
+    );
+
     testWidgets(
       'CoreApp installs Universal UNAI on ${arm64 ? 'Apple silicon' : 'Intel'} through the Mac apps feed',
       (t) async {

@@ -262,19 +262,23 @@ open(path,'wb').write(data)
       expect(await sentinel.readAsString(), 'untouched');
     },
   );
-  Future<MacRelease> tipFixture(int build, String mode) async {
+  Future<MacRelease> tipFixture(
+    int build,
+    String mode, {
+    String minimumMacOS = '12.0',
+  }) async {
     await fixture(build);
     final result = await Process.run('python3', [
       '-c',
       r'''
 import io,json,struct,sys,zipfile,zlib
-path,mode,version=sys.argv[1:]
+path,mode,version,minimum=sys.argv[1:]
 with zipfile.ZipFile(path) as base:
     items=[(n.replace("Demo","TipStroke"),base.read(n),base.getinfo(n).external_attr>>16)
            for n in base.namelist()]
 info=dict(version=f'1.0.{version}-dev.{version}',editor='a'*40,revision='b'*40,
           platform='macos-universal',architectures=['arm64','x86_64'],bundleId='dev.tipstroke.mac',
-          minimumMacOS='12.0',channel='Development',signing='ad-hoc',notarized=False,testOnly=True)
+          minimumMacOS=minimum,channel='Development',signing='ad-hoc',notarized=False,testOnly=True)
 if mode=='revision':info['revision']='f'*40
 items.append(('TipStroke-macOS.json',json.dumps(info).encode(),0o100644))
 for n in ['NOTICE.txt','FFmpeg/LICENSE.md','FFmpeg/COPYING.GPLv3',
@@ -315,6 +319,7 @@ open(path,'wb').write(buf.getvalue()+central.getvalue()+end)
       archive.path,
       mode,
       '$build',
+      minimumMacOS,
     ]);
     expect(result.exitCode, 0, reason: result.stderr.toString());
     return MacRelease(
@@ -370,6 +375,38 @@ open(path,'wb').write(buf.getvalue()+central.getvalue()+end)
       );
     },
   );
+  test('TipStroke requires the exact minimum macOS for each build', () async {
+    final mislabeled = await tipFixture(
+      220582538,
+      'signed',
+      minimumMacOS: '13.0',
+    );
+    await expectLater(
+      store.install(mislabeled, archive),
+      throwsFormatException,
+    );
+    expect(await store.installed(mislabeled), isNull);
+
+    final previous = await tipFixture(220582538, 'signed');
+    await store.install(previous, archive);
+    for (final value in ['12.0', '13', '13.1', '14.0']) {
+      final invalid = await tipFixture(
+        220582539,
+        'signed',
+        minimumMacOS: value,
+      );
+      await expectLater(
+        store.install(invalid, archive),
+        throwsFormatException,
+        reason: value,
+      );
+      expect((await store.installed(previous))!.build, previous.build);
+    }
+    final next = await tipFixture(220582539, 'signed', minimumMacOS: '13.0');
+    await store.install(next, archive);
+    expect((await store.installed(next))!.build, next.build);
+  });
+
   test(
     'ditto rejects forged descriptors or additional, executable and unverified notices',
     () async {
