@@ -1,0 +1,37 @@
+name: Verify and attach EOS 0.35 to 0.36 metadata
+on:
+  push:
+    branches: [distribution/elemental-delta-0.35-0.36]
+permissions:
+  contents: write
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    if: github.repository == 'khonager/core'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: distribution
+      - name: Verify immutable inputs and attach only the new metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: khonager/core
+        run: |
+          set -euo pipefail
+          tag='elemental-0.36.0-dev.1'
+          asset='Elemental-Crossing-v0.35-to-v0.36.delta.json'
+          cd distribution
+          echo 'fe78aed94a2d766c691d71a0e641e94e491f8f0e7a58b259f956b1f5870a1b0b  Elemental-Crossing-v0.35-to-v0.36.delta.json' | sha256sum -c -
+          test "$(gh api "repos/khonager/core/git/ref/tags/$tag" --jq '.object.sha')" = '124f98412a29e16b0d3fc3b2bf9294c1c0cb47f9'
+          gh api "repos/khonager/core/releases/tags/$tag" > "$RUNNER_TEMP/release.json"
+          python3 - "$RUNNER_TEMP/release.json" <<'PY'
+          import json,sys
+          r=json.load(open(sys.argv[1]))
+          assert r["id"] == 500139910 and r["prerelease"] and not r["draft"]
+          original={"Elemental-Crossing-v0.35-to-v0.36.coredelta":[955152057,346279,"sha256:cb7b04f30935639a4bd3d49971efb9137ea0410d16e5805559d7306f60dcf7c0"],"Elemental-Crossing-v0.36-Asset-Credits.txt":[955111117,3418,"sha256:aedf6d766ef42233711a2214d9ea084153642c6cd5c5be69f07a961d9bdbebd4"],"Elemental-Crossing-v0.36-LAB.md":[955152225,54932,"sha256:8a6bda63e01c3649ff1a7377464fc8dc855b64a571707218336a6bf5338c6c4f"],"Elemental-Crossing-v0.36-Linux.tar.gz":[955152817,327008351,"sha256:08a4aab00ef6d19f7ccb96cfe9f29f2d890cfd4385a5750e4d43cfdc9c774467"],"Elemental-Crossing-v0.36-Windows.zip":[955166051,297358429,"sha256:d26b445feb50ca3d0b70695099f2c686a6b8baa78c0273e645d50137559a9ba9"],"Elemental-Crossing-v0.36.delta.json":[955152154,3784,"sha256:9c7855a726f2ec9bea034768c9ad63a9d729af98f08061f2e883fab061302c34"]}
+          assert {a["name"]:[a["id"],a["size"],a["digest"]] for a in r["assets"]} == original
+          PY
+          gh release upload "$tag" "$asset" --repo khonager/core
+          test "$(gh api 'repos/khonager/core/releases/500139910/assets' --jq '.[]|select(.name=="Elemental-Crossing-v0.35-to-v0.36.delta.json")|.digest')" = 'sha256:fe78aed94a2d766c691d71a0e641e94e491f8f0e7a58b259f956b1f5870a1b0b'
