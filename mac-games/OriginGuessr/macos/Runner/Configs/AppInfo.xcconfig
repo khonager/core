@@ -1,0 +1,3 @@
+PRODUCT_NAME = OriginGuessr
+PRODUCT_BUNDLE_IDENTIFIER = org.khonager.originguessr
+PRODUCT_COPYRIGHT = © 2026 khonager

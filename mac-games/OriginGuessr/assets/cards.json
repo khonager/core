@@ -1,0 +1,542 @@
+[
+  {
+    "country": "Egypt",
+    "region": "Africa",
+    "category": "Landmarks",
+    "clue": "Khufu’s towering tomb is the last of the ancient Seven Wonders still standing.",
+    "hint": "Look for the three great pyramids of Giza.",
+    "explanation": "The Great Pyramid is part of a larger burial landscape. The fields between Giza and Dahshur also hold temples and tombs cut into rock.",
+    "source": "https://whc.unesco.org/en/list/86/"
+  },
+  {
+    "country": "Ethiopia",
+    "region": "Africa",
+    "category": "Landmarks",
+    "clue": "In the highlands of Lalibela, builders carved eleven churches out of solid rock.",
+    "hint": "The capital of this East African country is Addis Ababa.",
+    "explanation": "Lalibela was conceived as a new Jerusalem. Pilgrims still visit the medieval churches tucked into the mountains.",
+    "source": "https://whc.unesco.org/en/list/18/"
+  },
+  {
+    "country": "Zimbabwe",
+    "region": "Africa",
+    "category": "Landmarks",
+    "clue": "A narrow passage in the Great Enclosure leads to a cone-shaped tower near Masvingo.",
+    "hint": "The ruins share their name with the country whose capital is Harare.",
+    "explanation": "Shona builders stacked cut granite blocks to make the oval enclosure. Their city flourished as a centre of trade in southern Africa.",
+    "source": "https://whc.unesco.org/en/list/364/"
+  },
+  {
+    "country": "Algeria",
+    "region": "Africa",
+    "category": "Landmarks",
+    "clue": "At Timgad, two Roman streets cross at right angles beneath the Aurès Mountains.",
+    "hint": "Find the ruins in North Africa. The capital is Algiers.",
+    "explanation": "Emperor Trajan founded Timgad as a military colony in 100 CE. Its square boundary and street grid preserve the original town plan.",
+    "source": "https://whc.unesco.org/en/list/194/"
+  },
+  {
+    "country": "Botswana",
+    "region": "Africa",
+    "category": "Nature",
+    "clue": "As the dry season arrives, the Okavango spills over its inland delta far from any ocean.",
+    "hint": "This southern African country has its capital at Gaborone.",
+    "explanation": "The river feeds permanent marshes as well as plains that flood each year. Plants and animals time their life cycles to the rising water.",
+    "source": "https://whc.unesco.org/en/list/1432/"
+  },
+  {
+    "country": "Uganda",
+    "region": "Africa",
+    "category": "Nature",
+    "clue": "Mountain gorillas roam Bwindi, where lowland forest meets the trees of the high slopes.",
+    "hint": "Look in East Africa. The country’s capital is Kampala.",
+    "explanation": "Bwindi Impenetrable National Park shelters more than 100 species of fern. Butterflies and birds thrive in the varied forest, too.",
+    "source": "https://whc.unesco.org/en/list/682/"
+  },
+  {
+    "country": "Tanzania",
+    "region": "Africa",
+    "category": "Nature",
+    "clue": "A volcanic summit rises 5,895 metres above sea level, the highest point in Africa.",
+    "hint": "Look for the summit of Mount Kilimanjaro.",
+    "explanation": "A belt of mountain forest circles Kilimanjaro above the open plains. The national park also protects threatened mammals on its slopes.",
+    "source": "https://whc.unesco.org/en/list/403/"
+  },
+  {
+    "country": "Madagascar",
+    "region": "Africa",
+    "category": "Nature",
+    "clue": "Six parks protect the rainforests of Atsinanana along the east of a huge island.",
+    "hint": "Think of lemurs and the island capital of Antananarivo.",
+    "explanation": "The island has been isolated for over 60 million years. Its rainforests shelter rare primates that evolved in that isolation.",
+    "source": "https://whc.unesco.org/en/list/1257/"
+  },
+  {
+    "country": "Morocco",
+    "region": "Africa",
+    "category": "Culture",
+    "clue": "Schools, palaces and fountains crowd the medina of Fez, a former royal capital.",
+    "hint": "Marrakesh and Rabat are in the same country.",
+    "explanation": "Fez replaced Marrakesh as capital under the Marinid dynasty. It remained a cultural and spiritual centre after the capital moved to Rabat.",
+    "source": "https://whc.unesco.org/en/list/170/"
+  },
+  {
+    "country": "Benin",
+    "region": "Africa",
+    "category": "Culture",
+    "clue": "Successive kings built the palaces of Abomey inside a shared earthen enclosure.",
+    "hint": "The capital of this West African country is Porto-Novo.",
+    "explanation": "Of the twelve kings who ruled from 1625 to 1900, only Akaba built his palace in a separate enclosure.",
+    "source": "https://whc.unesco.org/en/list/323/"
+  },
+  {
+    "country": "Ghana",
+    "region": "Africa",
+    "category": "Culture",
+    "clue": "Which West African country nominated the craft of weaving kente strips for UNESCO recognition?",
+    "hint": "Its capital is Accra.",
+    "explanation": "In the Ghanaian tradition, weavers use horizontal looms and silk, cotton or rayon. A chief weaver helps each group maintain its standards.",
+    "source": "https://ich.unesco.org/en/RL/craftsmanship-of-traditional-woven-textile-kente-02130"
+  },
+  {
+    "country": "Senegal",
+    "region": "Africa",
+    "category": "Culture",
+    "clue": "Ceebu jën pairs fish with broken rice. Its story begins on the island of Saint-Louis.",
+    "hint": "Head for the West African coast. Dakar is the capital.",
+    "explanation": "Fishing communities developed this dish. Local recipes might add okra, cassava, dried fish or whatever vegetables are in season.",
+    "source": "https://ich.unesco.org/en/RL/ceebu-jen-a-culinary-art-of-senegal-01748"
+  },
+  {
+    "country": "United States",
+    "region": "Americas",
+    "category": "Landmarks",
+    "clue": "A torch towers above the harbour where a gift from Paris was unveiled in 1886.",
+    "hint": "The Statue of Liberty welcomes ships to New York.",
+    "explanation": "Sculptor Bartholdi worked with Gustave Eiffel, whose framework supports the statue from within.",
+    "source": "https://whc.unesco.org/en/list/307/"
+  },
+  {
+    "country": "Peru",
+    "region": "Americas",
+    "category": "Landmarks",
+    "clue": "At 2,430 metres, Inca terraces climb through the mountain forest of Machu Picchu.",
+    "hint": "The country’s capital is Lima.",
+    "explanation": "This sanctuary sits on the eastern slopes of the Andes, where high mountain landscapes meet the upper Amazon basin.",
+    "source": "https://whc.unesco.org/en/list/274/"
+  },
+  {
+    "country": "Mexico",
+    "region": "Americas",
+    "category": "Landmarks",
+    "clue": "El Castillo and the round observatory El Caracol stand in the same ancient Maya city.",
+    "hint": "Look for Chichén Itzá on the Yucatán Peninsula.",
+    "explanation": "Builders at Chichén Itzá combined Maya and Toltec ideas. The Temple of the Warriors is another surviving part of the city.",
+    "source": "https://whc.unesco.org/en/list/483/"
+  },
+  {
+    "country": "Brazil",
+    "region": "Americas",
+    "category": "Landmarks",
+    "clue": "Lúcio Costa planned a capital whose shape from above has been compared to a bird in flight.",
+    "hint": "Rio de Janeiro lies on the coast of the same South American country.",
+    "explanation": "Brasília took shape between 1956 and 1960. Oscar Niemeyer designed government buildings to fit Costa’s city plan.",
+    "source": "https://whc.unesco.org/en/list/445/"
+  },
+  {
+    "country": "Ecuador",
+    "region": "Americas",
+    "category": "Nature",
+    "clue": "On the islands Darwin visited in 1835, giant tortoises share the land with iguanas.",
+    "hint": "The Galápagos lie in the Pacific. Quito is the mainland capital.",
+    "explanation": "Three ocean currents meet around the archipelago. The islands’ isolation helped produce the unusual wildlife that caught Darwin’s eye.",
+    "source": "https://whc.unesco.org/en/list/1/"
+  },
+  {
+    "country": "Argentina",
+    "region": "Americas",
+    "category": "Nature",
+    "clue": "Ice breaks from the face of Perito Moreno Glacier into a lake of milky water.",
+    "hint": "Look for Los Glaciares National Park. The capital is Buenos Aires.",
+    "explanation": "Two other glaciers, Upsala and Onelli, also feed Lake Argentino. The lake stretches for about 160 kilometres.",
+    "source": "https://whc.unesco.org/en/list/145/"
+  },
+  {
+    "country": "Canada",
+    "region": "Americas",
+    "category": "Nature",
+    "clue": "The badlands of Alberta hold dinosaur fossils dating back roughly 75 million years.",
+    "hint": "Ottawa is the national capital.",
+    "explanation": "Researchers have identified some 35 dinosaur species in the finds from Dinosaur Provincial Park.",
+    "source": "https://whc.unesco.org/en/list/71/"
+  },
+  {
+    "country": "Costa Rica",
+    "region": "Americas",
+    "category": "Nature",
+    "clue": "Sharks and rays patrol the waters of Cocos Island National Park in the eastern Pacific.",
+    "hint": "The park lies offshore from a Central American country with its capital in San José.",
+    "explanation": "About 550 kilometres of ocean separate Cocos from the mainland. Tropical rainforest covers the island above the dive sites.",
+    "source": "https://whc.unesco.org/en/list/820/"
+  },
+  {
+    "country": "Colombia",
+    "region": "Americas",
+    "category": "Culture",
+    "clue": "Handmade animal masks bob to the beat of cumbia at the Carnival of Barranquilla.",
+    "hint": "The parade takes place on the Caribbean coast. Bogotá is the national capital.",
+    "explanation": "Barranquilla grew as a trading port. The carnival brings together dance and music from Indigenous, African and European traditions.",
+    "source": "https://ich.unesco.org/en/RL/carnival-of-barranquilla-00051"
+  },
+  {
+    "country": "Cuba",
+    "region": "Americas",
+    "category": "Culture",
+    "clue": "Chants and handclaps drive the rumba tradition that took root in Matanzas.",
+    "hint": "Think of a Caribbean island with Havana as its capital.",
+    "explanation": "Even a household utensil can become a percussion instrument in rumba. Gesture and dance carry part of the conversation.",
+    "source": "https://ich.unesco.org/en/RL/rumba-in-cuba-01185"
+  },
+  {
+    "country": "Bolivia",
+    "region": "Americas",
+    "category": "Culture",
+    "clue": "Oruro holds its carnival in a former mining town some 3,700 metres above sea level.",
+    "hint": "Sucre is this Andean country’s constitutional capital.",
+    "explanation": "Long before mining boomed, Oruro was a ceremonial centre. Older Andean traditions survived there alongside Christian observances.",
+    "source": "https://ich.unesco.org/en/RL/carnival-of-oruro-00003"
+  },
+  {
+    "country": "Chile",
+    "region": "Americas",
+    "category": "Culture",
+    "clue": "Historic lifts climb the steep hills of the port of Valparaíso.",
+    "hint": "Its national capital is Santiago.",
+    "explanation": "The port curves around a natural amphitheatre. Streets on the flat ground follow a grid, while those on the slopes take their cues from the hills.",
+    "source": "https://whc.unesco.org/en/list/959/"
+  },
+  {
+    "country": "United Kingdom",
+    "region": "Europe",
+    "category": "Landmarks",
+    "clue": "The standing stones of Avebury and a second famous circle share a site in Wiltshire.",
+    "hint": "That other circle is Stonehenge.",
+    "explanation": "Both stone circles stand among prehistoric monuments. Researchers are still exploring how their layouts might relate to the sky.",
+    "source": "https://whc.unesco.org/en/list/373/"
+  },
+  {
+    "country": "Italy",
+    "region": "Europe",
+    "category": "Landmarks",
+    "clue": "A famously tilted bell tower shares a green square with a cathedral and a baptistry.",
+    "hint": "The square is the Piazza del Duomo in Pisa.",
+    "explanation": "A cemetery completes the set of four medieval monuments. Together they influenced art and architecture for centuries.",
+    "source": "https://whc.unesco.org/en/list/395/"
+  },
+  {
+    "country": "France",
+    "region": "Europe",
+    "category": "Landmarks",
+    "clue": "On a rock between Normandy and Brittany, powerful tides surround an abbey and village.",
+    "hint": "The abbey crowns Mont-Saint-Michel.",
+    "explanation": "Builders had to fit a Gothic abbey onto a tiny rocky island. They worked on the complex from the 11th to the 16th century.",
+    "source": "https://whc.unesco.org/en/list/80/"
+  },
+  {
+    "country": "Greece",
+    "region": "Europe",
+    "category": "Landmarks",
+    "clue": "Walk through the Propylaea and the Parthenon stands ahead on a rocky hill.",
+    "hint": "You’re on the Acropolis in Athens.",
+    "explanation": "The monumental gateway and the Parthenon were part of an ambitious building programme in the fifth century BCE.",
+    "source": "https://whc.unesco.org/en/list/404/"
+  },
+  {
+    "country": "Croatia",
+    "region": "Europe",
+    "category": "Nature",
+    "clue": "At Plitvice, water builds its own limestone barriers, creating lakes and waterfalls.",
+    "hint": "The national capital is Zagreb.",
+    "explanation": "Dissolved calcium carbonate settles on obstacles in the water. As the deposits grow, they dam the flow and reshape the lakes.",
+    "source": "https://whc.unesco.org/en/list/98/"
+  },
+  {
+    "country": "Iceland",
+    "region": "Europe",
+    "category": "Nature",
+    "clue": "Surtsey rose out of the ocean during a series of eruptions from 1963 to 1967.",
+    "hint": "Think of the volcanic island nation with its capital in Reykjavík.",
+    "explanation": "Ocean currents carried seeds to the new island. Scientists recorded its first vascular plant in 1965, while eruptions were still under way.",
+    "source": "https://whc.unesco.org/en/list/1267/"
+  },
+  {
+    "country": "Norway",
+    "region": "Europe",
+    "category": "Nature",
+    "clue": "The walls of Geirangerfjord and Nærøyfjord drop hundreds of metres below the sea.",
+    "hint": "Find these fjords northeast of Bergen. Oslo is the capital.",
+    "explanation": "The two inlets are about 120 kilometres apart. Some of their sheer rock faces reach 1,400 metres above sea level.",
+    "source": "https://whc.unesco.org/en/list/1195/"
+  },
+  {
+    "country": "Bulgaria",
+    "region": "Europe",
+    "category": "Nature",
+    "clue": "Glacial lakes nestle among the limestone peaks of Pirin National Park, near Bansko.",
+    "hint": "The capital of this Balkan country is Sofia.",
+    "explanation": "Pirin’s conifer forests give way to a high country of alpine meadows and loose rock. Much of the park extension lies above 2,000 metres.",
+    "source": "https://whc.unesco.org/en/list/225/"
+  },
+  {
+    "country": "Netherlands",
+    "region": "Europe",
+    "category": "Culture",
+    "clue": "At Kinderdijk, rows of windmills form part of a centuries-old effort to keep farmland dry.",
+    "hint": "Amsterdam is the capital.",
+    "explanation": "Work to drain this land began in the Middle Ages. The mills belong to a larger network of dykes, reservoirs and pumping stations.",
+    "source": "https://whc.unesco.org/en/list/818/"
+  },
+  {
+    "country": "Portugal",
+    "region": "Europe",
+    "category": "Culture",
+    "clue": "A pear-shaped instrument with twelve strings accompanies a solo voice in fado.",
+    "hint": "Listen for it in the neighbourhoods of Lisbon.",
+    "explanation": "The guitarra often plays alongside an acoustic guitar. Fado draws on both rural musical traditions and the songs of city life.",
+    "source": "https://ich.unesco.org/en/RL/fado-urban-popular-song-of-portugal-00563/"
+  },
+  {
+    "country": "Poland",
+    "region": "Europe",
+    "category": "Culture",
+    "clue": "In December, makers bring tiny nativity scenes inspired by Kraków’s buildings to the main square.",
+    "hint": "The national capital is Warsaw.",
+    "explanation": "A szopka can also tell a modern story. Builders add miniature figures and lighting to depict events in the city’s life.",
+    "source": "https://ich.unesco.org/en/RL/nativity-scene-szopka-tradition-in-krakow-01362"
+  },
+  {
+    "country": "Belgium",
+    "region": "Europe",
+    "category": "Culture",
+    "clue": "Clogs and tall ostrich-feather hats mark the Gilles at the Carnival of Binche.",
+    "hint": "The town lies south of Brussels.",
+    "explanation": "The carnival fills the old town for three days before Lent. The Gilles also wear bells and wax masks with tiny glasses.",
+    "source": "https://ich.unesco.org/en/RL/carnival-of-binche-00033"
+  },
+  {
+    "country": "India",
+    "region": "Asia",
+    "category": "Landmarks",
+    "clue": "A Mughal emperor ordered a vast white marble tomb in Agra in memory of his wife.",
+    "hint": "The monument is the Taj Mahal.",
+    "explanation": "Shah Jahan commissioned the mausoleum. Work on the marble tomb began in 1631 and continued until 1648.",
+    "source": "https://whc.unesco.org/en/list/252/"
+  },
+  {
+    "country": "Cambodia",
+    "region": "Asia",
+    "category": "Landmarks",
+    "clue": "The sculpted Bayon temple stands among the ruins of the Khmer capital of Angkor Thom.",
+    "hint": "Nearby stands Angkor Wat. The national capital is Phnom Penh.",
+    "explanation": "The archaeological park spans about 400 square kilometres. Its forests hold traces of several capitals from the 9th to the 15th century.",
+    "source": "https://whc.unesco.org/en/list/668/"
+  },
+  {
+    "country": "China",
+    "region": "Asia",
+    "category": "Landmarks",
+    "clue": "Around 220 BCE, Qin Shi Huang joined older fortifications to defend against attacks from the north.",
+    "hint": "Work on the Great Wall continued under the Ming dynasty.",
+    "explanation": "What looks like one vast project took many generations. The Ming were still building more than a millennium after the first sections were linked.",
+    "source": "https://whc.unesco.org/en/list/438/"
+  },
+  {
+    "country": "Jordan",
+    "region": "Asia",
+    "category": "Landmarks",
+    "clue": "A winding cleft called the Siq opens onto a caravan city carved into rock.",
+    "hint": "Petra lies between the Red Sea and the Dead Sea.",
+    "explanation": "The Nabataeans channelled and stored water to sustain a trading city among the mountains. Its buildings mix local and Hellenistic styles.",
+    "source": "https://whc.unesco.org/en/list/326/"
+  },
+  {
+    "country": "Nepal",
+    "region": "Asia",
+    "category": "Nature",
+    "clue": "Snow leopards and red pandas live in Sagarmatha National Park below the world’s highest peak.",
+    "hint": "The park lies on the same side of Everest as Kathmandu.",
+    "explanation": "The park protects glaciers and deep valleys as well as mountain summits. Sherpa communities also make their home here.",
+    "source": "https://whc.unesco.org/en/list/120/"
+  },
+  {
+    "country": "Indonesia",
+    "region": "Asia",
+    "category": "Nature",
+    "clue": "Giant lizards stalk dry savannah on the volcanic islands of Komodo National Park.",
+    "hint": "The lizards are called dragons. The same country includes Java and Bali.",
+    "explanation": "Dry, thorny hillsides give way to white beaches and coral reefs in the park. The dragons are native only to this part of the world.",
+    "source": "https://whc.unesco.org/en/list/609/"
+  },
+  {
+    "country": "Philippines",
+    "region": "Asia",
+    "category": "Nature",
+    "clue": "At Puerto Princesa, an underground river leaves its limestone cave and flows straight into the sea.",
+    "hint": "The river is on Palawan, southwest of Manila.",
+    "explanation": "Tides reach into the lower stretch of the cave. The park protects a continuous band of habitats from mountain forests to the coast.",
+    "source": "https://whc.unesco.org/en/list/652/"
+  },
+  {
+    "country": "Vietnam",
+    "region": "Asia",
+    "category": "Nature",
+    "clue": "More than a thousand islands and islets dot the waters of Ha Long Bay and the Cat Ba archipelago.",
+    "hint": "Hanoi is the national capital.",
+    "explanation": "Limestone towers rise from the water alone or in clusters. The protected seascape spans parts of Quang Ninh and Hai Phong.",
+    "source": "https://whc.unesco.org/en/list/672/"
+  },
+  {
+    "country": "South Korea",
+    "region": "Asia",
+    "category": "Culture",
+    "clue": "At Jongmyo Shrine, music and dance honour the ancestors of the Joseon dynasty.",
+    "hint": "Seoul is the capital.",
+    "explanation": "The rite dates back to the 14th century. Tablets kept in the shrine record teachings of members of the former royal family.",
+    "source": "https://whc.unesco.org/en/list/738/"
+  },
+  {
+    "country": "Japan",
+    "region": "Asia",
+    "category": "Culture",
+    "clue": "The washoku tradition welcomes a new year with pounded rice cakes and carefully arranged dishes.",
+    "hint": "The country’s capital is Tokyo.",
+    "explanation": "Each ingredient in a festive dish can carry a special meaning. Washoku also covers how food is grown and prepared throughout the year.",
+    "source": "https://ich.unesco.org/en/RL/washoku-traditional-dietary-cultures-of-the-japanese-notably-for-the-new-year-00869"
+  },
+  {
+    "country": "Singapore",
+    "region": "Asia",
+    "category": "Culture",
+    "clue": "Which city-state won UNESCO recognition for its hawker food culture in 2020?",
+    "hint": "In Southeast Asia, this island city and its country share a name.",
+    "explanation": "Street food grew into a tradition of eating together. Hawkers cook at individual stalls while neighbours gather over meals throughout the day.",
+    "source": "https://ich.unesco.org/en/RL/hawker-culture-in-singapore-community-dining-and-culinary-practices-in-a-multicultural-urban-context-01568"
+  },
+  {
+    "country": "Thailand",
+    "region": "Asia",
+    "category": "Culture",
+    "clue": "In khon, masked dancers tell how Rama’s monkey army battles the giant king Thosakan.",
+    "hint": "The country’s capital is Bangkok.",
+    "explanation": "Khon developed at court over centuries. The performance brings together storytelling, singing, dance and the crafts behind the costumes.",
+    "source": "https://ich.unesco.org/en/RL/khon-masked-dance-drama-01385"
+  },
+  {
+    "country": "Australia",
+    "region": "Oceania",
+    "category": "Landmarks",
+    "clue": "Three groups of interlocking shells form the roof of a harbourfront opera house opened in 1973.",
+    "hint": "The building stands on a peninsula in Sydney Harbour.",
+    "explanation": "Jørn Utzon won the design competition in 1957. The vaulted shells shelter two main performance halls and a restaurant.",
+    "source": "https://whc.unesco.org/en/list/166/"
+  },
+  {
+    "country": "Fiji",
+    "region": "Oceania",
+    "category": "Landmarks",
+    "clue": "Coconut and mango trees line the waterfront of Levuka, a former colonial capital on Ovalau.",
+    "hint": "Suva is now the capital of this Pacific island nation.",
+    "explanation": "Levuka grew as a trading port in the 1800s. Indigenous villages helped shape the layout of the town beneath an extinct volcano.",
+    "source": "https://whc.unesco.org/en/list/1399/"
+  },
+  {
+    "country": "Micronesia",
+    "region": "Oceania",
+    "category": "Landmarks",
+    "clue": "At Nan Madol, builders made over 100 islets from basalt and coral off the coast of Pohnpei.",
+    "hint": "The islands form a federation whose capital is Palikir.",
+    "explanation": "Between 1200 and 1500, the Saudeleur dynasty used this complex as a ceremonial centre. Remains of palaces and temples still stand.",
+    "source": "https://whc.unesco.org/en/list/1503/"
+  },
+  {
+    "country": "Vanuatu",
+    "region": "Oceania",
+    "category": "Landmarks",
+    "clue": "Three sites on Efate, Lelepa and Artok trace the life and death of Chief Roi Mata.",
+    "hint": "Port Vila is the capital of this South Pacific nation.",
+    "explanation": "Oral histories help explain the early 17th-century sites. They connect the chief’s home and burial place with his work to settle conflicts.",
+    "source": "https://whc.unesco.org/en/list/1280/"
+  },
+  {
+    "country": "New Zealand",
+    "region": "Oceania",
+    "category": "Nature",
+    "clue": "An alpine parrot called the kea lives among the glacial valleys of Te Wahipounamu.",
+    "hint": "This island nation has its capital in Wellington.",
+    "explanation": "Repeated glaciations sculpted the fjords and cliffs. The forests also shelter the takahē, a rare bird that cannot fly.",
+    "source": "https://whc.unesco.org/en/list/551/"
+  },
+  {
+    "country": "Solomon Islands",
+    "region": "Oceania",
+    "category": "Nature",
+    "clue": "Lake Tegano was once a lagoon on Rennell, the world’s largest raised coral atoll.",
+    "hint": "The capital of this western Pacific island group is Honiara.",
+    "explanation": "As the atoll rose, the lagoon became a brackish lake. Jagged limestone islands now break its surface.",
+    "source": "https://whc.unesco.org/en/list/854/"
+  },
+  {
+    "country": "Palau",
+    "region": "Oceania",
+    "category": "Nature",
+    "clue": "Mushroom-shaped islands rise from turquoise water in the Rock Islands Southern Lagoon.",
+    "hint": "Look for the Pacific nation with its capital in Ngerulmud.",
+    "explanation": "The protected lagoon includes 445 uninhabited limestone islands. Some contain lakes of seawater cut off from the open ocean.",
+    "source": "https://whc.unesco.org/en/list/1386/"
+  },
+  {
+    "country": "Kiribati",
+    "region": "Oceania",
+    "category": "Nature",
+    "clue": "The Phoenix Islands Protected Area spans more than 400,000 square kilometres of the Pacific.",
+    "hint": "The Phoenix group belongs to the nation that includes Tarawa.",
+    "explanation": "Fourteen known underwater mountains rise beneath the protected waters. Scientists think they are extinct volcanoes.",
+    "source": "https://whc.unesco.org/en/list/1325/"
+  },
+  {
+    "country": "Papua New Guinea",
+    "region": "Oceania",
+    "category": "Culture",
+    "clue": "At Kuk, highland farmers used wooden tools to drain wetlands 1,500 metres above the sea.",
+    "hint": "Port Moresby is the national capital.",
+    "explanation": "Cultivation mounds and later ditches show how farmers reshaped this landscape. People have worked these wetlands for at least 7,000 years.",
+    "source": "https://whc.unesco.org/en/list/887/"
+  },
+  {
+    "country": "Tonga",
+    "region": "Oceania",
+    "category": "Culture",
+    "clue": "Performers sing speeches and dance the lakalaka at royal coronations in this Pacific kingdom.",
+    "hint": "Its capital is Nukuʻalofa.",
+    "explanation": "Lakalaka combines carefully arranged steps with many voices singing different parts. It also marks anniversaries of the constitution.",
+    "source": "https://ich.unesco.org/en/RL/lakalaka-dances-and-sung-speeches-of-tonga-00072"
+  },
+  {
+    "country": "Samoa",
+    "region": "Oceania",
+    "category": "Culture",
+    "clue": "Two rows of green and red feathers trim a ceremonial pandanus mat listed by UNESCO in 2019.",
+    "hint": "The island country that nominated the mat has its capital in Apia.",
+    "explanation": "The ʻIe Samoa has a loose fringe at one end. Strips of pandanus are woven so finely that the finished mat feels like silk.",
+    "source": "https://ich.unesco.org/en/RL/ie-samoa-fine-mat-and-its-cultural-value-01499"
+  },
+  {
+    "country": "Tuvalu",
+    "region": "Oceania",
+    "category": "Culture",
+    "clue": "In Funafuti, performers gather in a community hall for a traditional dance known as fatele.",
+    "hint": "This small Pacific nation has the internet country code .tv.",
+    "explanation": "A local heritage workshop documented the dance alongside practices such as garland making, canoe building and weaving mats.",
+    "source": "https://ich.unesco.org/doc/src/44473-EN.pdf#page=54"
+  }
+]

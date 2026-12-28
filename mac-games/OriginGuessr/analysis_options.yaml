@@ -1,0 +1,18 @@
+analyzer:
+  errors:
+    unused_import: error
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
+    - windows/**
+    - macos/**
+    - linux/**
+linter:
+  rules:
+    - use_build_context_synchronously
+    - avoid_print
+    - cancel_subscriptions
+    - prefer_final_fields
+    - unawaited_futures

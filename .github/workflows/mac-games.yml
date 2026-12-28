@@ -1,36 +1,105 @@
-name: ShadowStrike Arena 0.5.5 Mac Development
+name: OriginGuessr Mac Development
 on:
   push:
-    branches: [distribution/mac-games-preview-3]
+    branches: [distribution/mac-games-preview-5]
 permissions:
   contents: read
 concurrency:
-  group: mac-games-preview-3
+  group: mac-games-preview-5
   cancel-in-progress: false
 
 jobs:
   native:
-    runs-on: macos-15-intel
-    timeout-minutes: 25
+    runs-on: macos-15
+    timeout-minutes: 34
     outputs:
       digest: ${{ steps.verified.outputs.digest }}
+    defaults:
+      run:
+        working-directory: mac-games/OriginGuessr
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - id: verified
-        name: Verify both slices and launch on Intel before and after the bundle swap
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.0'
+      - name: Verify offline geography game and Mac controls
         run: |
           set -euo pipefail
-          test "$(uname -m)" = x86_64
-          python3 mac-games/build.py
+          flutter config --no-enable-macos-arm64-only
+          flutter pub get --enforce-lockfile
+          flutter analyze --no-pub
+          flutter test --no-pub --concurrency=1 --reporter expanded
+      - name: Build the sandboxed app and verify both architectures
+        run: |
+          set -euo pipefail
+          flutter build macos --release --no-pub --build-name=1.0.0 --build-number=1
+          cd build/macos/Build/Products/Release
+          codesign --verify --strict --deep --all-architectures OriginGuessr.app
+          codesign -d --entitlements - --xml OriginGuessr.app > "$RUNNER_TEMP/entitlements.plist"
+          python3 - "$RUNNER_TEMP/entitlements.plist" <<'PY'
+          import plistlib,sys
+          with open(sys.argv[1],"rb") as f:
+              rights = plistlib.load(f)
+          assert rights.get("com.apple.security.app-sandbox") is True
+          assert not any(k.startswith("com.apple.security.network") and v for k,v in rights.items())
+          with open('OriginGuessr.app/Contents/Info.plist','rb') as f:
+              app = plistlib.load(f)
+          assert app['CFBundleIdentifier']=='org.khonager.originguessr'
+          assert app['CFBundleExecutable']=='OriginGuessr'
+          assert app['CFBundleShortVersionString']=='1.0.0'
+          assert app['CFBundleVersion']=='1'
+          assert app['LSMinimumSystemVersion']=='13.0'
+          PY
+          for exe in OriginGuessr.app/Contents/MacOS/OriginGuessr OriginGuessr.app/Contents/Frameworks/*.framework; do
+            if [[ -d "$exe" ]]; then exe="$exe/$(basename "$exe" .framework)"; fi
+            lipo "$exe" -verify_arch arm64 x86_64
+          done
+          mkdir "$RUNNER_TEMP/mac-dist"
+          /usr/bin/zip -q -r -y -X "$RUNNER_TEMP/mac-dist/OriginGuessr-1.0.0-macOS-universal.zip" OriginGuessr.app
+      - id: verified
+        name: Confirm the exact archive starts and reopens with working local storage
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir check
+          /usr/bin/unzip -q mac-dist/OriginGuessr-1.0.0-macOS-universal.zip -d check
+          codesign --verify --strict --deep --all-architectures check/OriginGuessr.app
+          python3 - <<'PY'
+          import os, subprocess, pathlib, time
+          for attempt in (1,2):
+              log = pathlib.Path('launch-%d.log'%attempt)
+              with log.open('w') as output:
+                  app = subprocess.Popen(['check/OriginGuessr.app/Contents/MacOS/OriginGuessr'],
+                      env={**os.environ,'ORIGIN_SMOKE':'1'}, stdout=output, stderr=subprocess.STDOUT)
+                  try:
+                      for _ in range(75):
+                          if app.poll() is not None:
+                              break
+                          if 'ORIGIN_FIRST_FRAME_OK' in log.read_text().splitlines():
+                              time.sleep(2)
+                              assert app.poll() is None
+                              print('Offline decks, journal, first frame and responsive launch', attempt)
+                              break
+                          time.sleep(1)
+                      else:
+                          raise RuntimeError('Missing first frame')
+                      assert app.poll() is None
+                  finally:
+                      if app.poll() is not None or 'ORIGIN_FIRST_FRAME_OK' not in log.read_text().splitlines():
+                          print(log.read_text()[-2000:])
+                      if app.poll() is None:
+                          app.terminate()
+                          app.wait(timeout=10)
+          PY
           cd mac-dist
-          shasum -a 256 -c SHA256SUMS
+          shasum -a 256 *.zip | tee SHA256SUMS
           echo "digest=$(shasum -a 256 SHA256SUMS | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
-          name: mac-ssa-055
-          path: mac-dist/
+          name: mac-origin-1
+          path: ${{ runner.temp }}/mac-dist/
           if-no-files-found: error
           compression-level: 0
           retention-days: 1
@@ -38,7 +107,7 @@ jobs:
     needs: native
     runs-on: ubuntu-latest
     timeout-minutes: 12
-    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/distribution/mac-games-preview-3'
+    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/distribution/mac-games-preview-5'
     permissions:
       contents: write
     steps:
@@ -47,7 +116,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: mac-ssa-055
+          name: mac-origin-1
           path: mac-dist
       - name: Verify exact tested archive
         working-directory: mac-dist
@@ -57,15 +126,15 @@ jobs:
           set -euo pipefail
           test -n "$EXPECTED"
           echo "$EXPECTED  SHA256SUMS" | sha256sum -c -
-          grep -Ex '[a-f0-9]{64}  ShadowStrikeArena-0\.5\.5-macOS-universal\.zip' SHA256SUMS
+          grep -Ex '[a-f0-9]{64}  OriginGuessr-1\.0\.0-macOS-universal\.zip' SHA256SUMS
           sha256sum -c SHA256SUMS
       - name: Publish verified preview once
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: mac-games-preview-3
+          TAG: mac-games-preview-5
         run: |
           set -euo pipefail
-          test "$(gh api repos/khonager/core/git/ref/heads/distribution/mac-games-preview-3 --jq .object.sha)" = "$GITHUB_SHA"
+          test "$(gh api repos/khonager/core/git/ref/heads/distribution/mac-games-preview-5 --jq .object.sha)" = "$GITHUB_SHA"
           gh api -X POST repos/khonager/core/git/refs -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" --silent
-          gh release create "$TAG" mac-dist/ShadowStrikeArena-0.5.5-macOS-universal.zip mac-dist/SHA256SUMS --verify-tag --prerelease --latest=false \
-            --title "ShadowStrike Arena 0.5.5 · Mac Development build 2" --notes-file mac-games/RELEASE.md
+          gh release create "$TAG" mac-dist/OriginGuessr-1.0.0-macOS-universal.zip mac-dist/SHA256SUMS --verify-tag --prerelease --latest=false \
+            --title "OriginGuessr 1.0.0 · Mac Development build 1" --notes-file mac-games/RELEASE.md
