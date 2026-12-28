@@ -463,8 +463,18 @@ void main() {
       ]);
       damaged = true;
       revision++;
-      await t.tap(find.byTooltip('Refresh library'));
-      await t.pumpAndSettle();
+      await t.runAsync(() async {
+        await t.tap(find.byTooltip('Refresh library'));
+        await manager.feed.refresh();
+      });
+      await t.pump(const Duration(milliseconds: 300));
+      expect(library.refreshing, false);
+      expect(manager.feed.current.revision, 2);
+      await t.pumpAndSettle(
+        const Duration(milliseconds: 100),
+        EnginePhase.sendSemanticsUpdate,
+        const Duration(seconds: 3),
+      );
       await transfer('Update for macOS');
       expect(store.commits, hasLength(1));
       expect(manager.error('elemental'), isNotNull);
