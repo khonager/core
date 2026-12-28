@@ -1,54 +1,71 @@
-name: Verify and publish Universal Mac game previews
+name: ShadowStrike Arena 0.5.5 Mac Development
 on:
   push:
-    branches: [distribution/mac-games-preview-1]
+    branches: [distribution/mac-games-preview-3]
 permissions:
   contents: read
 concurrency:
-  group: mac-games-preview-1
-  cancel-in-progress: true
+  group: mac-games-preview-3
+  cancel-in-progress: false
 
 jobs:
-  publish:
+  native:
     runs-on: macos-15-intel
     timeout-minutes: 25
-    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/distribution/mac-games-preview-1'
+    outputs:
+      digest: ${{ steps.verified.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: verified
+        name: Verify both slices and launch on Intel before and after the bundle swap
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = x86_64
+          python3 mac-games/build.py
+          cd mac-dist
+          shasum -a 256 -c SHA256SUMS
+          echo "digest=$(shasum -a 256 SHA256SUMS | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-ssa-055
+          path: mac-dist/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+  publish:
+    needs: native
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/distribution/mac-games-preview-3'
     permissions:
-      actions: read
       contents: write
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 2
-      - name: Require successful native validation of these exact inputs
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-ssa-055
+          path: mac-dist
+      - name: Verify exact tested archive
+        working-directory: mac-dist
+        env:
+          EXPECTED: ${{ needs.native.outputs.digest }}
+        run: |
+          set -euo pipefail
+          test -n "$EXPECTED"
+          echo "$EXPECTED  SHA256SUMS" | sha256sum -c -
+          grep -Ex '[a-f0-9]{64}  ShadowStrikeArena-0\.5\.5-macOS-universal\.zip' SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - name: Publish verified preview once
         env:
           GH_TOKEN: ${{ github.token }}
-          VALIDATED: d0e7cd98f2f6ddda6d2a42c4b408d3090488aaa2
+          TAG: mac-games-preview-3
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "$VALIDATED"
-          git diff --exit-code "$VALIDATED" HEAD -- mac-games/build.py mac-games/games.json
-          test "$(gh api repos/khonager/core/actions/jobs/161698340900 --jq 'select(.run_id == 52286243676 and .name == "intel" and .conclusion == "success") | .head_sha')" = "$VALIDATED"
-      - name: Reproduce all five native-tested archives without launching any code from them
-        env:
-          # SHA-256 of SHA256SUMS from the native Intel test above. Every single
-          # downloaded, ad-hoc-signed and re-extracted ZIP must match byte for byte.
-          EXPECTED: 7905379bb9565b5de544cf75ba55a61c5cbbce3ccbfc35a845f40a0912cc8737
-        run: |
-          set -euo pipefail
-          test "$(uname -m)" = x86_64
-          python3 mac-games/build.py rebuild
-          cd mac-dist
-          echo "$EXPECTED  SHA256SUMS" | shasum -a 256 -c -
-          shasum -a 256 -c SHA256SUMS
-      - name: Publish verified previews once
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: mac-games-preview-1
-        run: |
-          set -euo pipefail
-          test "$(gh api repos/khonager/core/git/ref/heads/distribution/mac-games-preview-1 --jq .object.sha)" = "$GITHUB_SHA"
+          test "$(gh api repos/khonager/core/git/ref/heads/distribution/mac-games-preview-3 --jq .object.sha)" = "$GITHUB_SHA"
           gh api -X POST repos/khonager/core/git/refs -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" --silent
-          gh release create "$TAG" mac-dist/*.zip mac-dist/SHA256SUMS --verify-tag --prerelease --latest=false \
-            --title "Mac games · Development preview 1" --notes-file mac-games/RELEASE.md
+          gh release create "$TAG" mac-dist/ShadowStrikeArena-0.5.5-macOS-universal.zip mac-dist/SHA256SUMS --verify-tag --prerelease --latest=false \
+            --title "ShadowStrike Arena 0.5.5 · Mac Development build 2" --notes-file mac-games/RELEASE.md
