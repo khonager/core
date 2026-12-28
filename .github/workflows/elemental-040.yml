@@ -1,0 +1,45 @@
+name: Element of Survival 0.40 Development
+on:
+  push:
+    branches: [release/elemental-0.40.0]
+permissions:
+  contents: read
+concurrency:
+  group: elemental-0.40.0-dev.1
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/release/elemental-0.40.0' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: distribution/eos-0.40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Reproduce the qualified archives from the previous release and verified patch
+        run: |
+          set -euo pipefail
+          url=https://github.com/khonager/core/releases/download/elemental-0.39.0-dev.1
+          for file in Elemental-Crossing-v0.39-Linux.tar.gz Elemental-Crossing-v0.39-Windows.zip; do
+            curl --proto '=https' --proto-redir '=https' --fail -sSL --retry 3 "$url/$file" -o "$file"
+          done
+          /usr/bin/python3 reproduce.py
+      - name: Publish only the five exact playtest assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=elemental-0.40.0-dev.1
+          sha256sum -c SHA256SUMS
+          mapfile -t files < <(cut -c67- SHA256SUMS)
+          test "${#files[@]}" = 5
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')" = "$GITHUB_SHA"
+          gh api --silent -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
+          gh release create "$tag" "${files[@]}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --verify-tag --prerelease --latest=false \
+            --title 'Element of Survival 0.40 Development' \
+            --notes 'Update every player to 0.40 before starting LAN. Protocol 19 changes world placements and rejects older builds. Save format v5 is preserved. Creative powers are off by default and host-controlled. This playtest also updates elemental movement, spirit placement, heat and pickups. Includes full Linux and Windows archives plus a verified Linux update from 0.39.'
