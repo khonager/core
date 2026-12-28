@@ -1,0 +1,29 @@
+{
+  "name": "Element of Survival",
+  "version": "0.37.0",
+  "channel": "Development",
+  "platform": "Linux x86_64",
+  "asset": "Elemental-Crossing-v0.37-Linux.tar.gz",
+  "size": 327030571,
+  "digest": "sha256:cd7dede476e684e50f93be89b409b37fa17424552541d70d82bcdbe0d727576a",
+  "windows": {
+    "platform": "Windows x86_64",
+    "asset": "Elemental-Crossing-v0.37-Windows.zip",
+    "size": 297374460,
+    "digest": "sha256:fe1769b8ae2dbf343d571e8c1943659a14d808ddfe0187542db14821750c5e00",
+    "verification": "The Windows ZIP has the same game pack as the Linux archive. Native Windows execution was not tested."
+  },
+  "deltaDigest": "sha256:9e2b61b2acacb602cf84c69e0addfe4fecc8dd06312ad828fe780af7d39e1146",
+  "delta": {
+    "manifest": "Elemental-Crossing-v0.37.delta.json",
+    "size": 3733,
+    "digest": "sha256:9e2b61b2acacb602cf84c69e0addfe4fecc8dd06312ad828fe780af7d39e1146",
+    "asset": "Elemental-Crossing-v0.36-to-v0.37.coredelta",
+    "bytes": 3711864,
+    "patchDigest": "sha256:65615192f9a43a78b91b23951569d69d2a1a0fe5859a6ccf156f1c15fb4fcdb0"
+  },
+  "packDigest": "sha256:778054fef67b30921501da1a33055244b32ab95394ca46f61fa55e4795d28632",
+  "releaseTag": "elemental-0.37.0-dev.1",
+  "releaseTagCommit": "c15c84f89e8f95fd65b6a83be63294494ff73062",
+  "verification": "This receipt was recorded after release. The original Git tag identifies the Core distribution repository snapshot. The release asset hashes identify the game builds. Every member of both desktop archives matched the 0.37 file inventory."
+}
