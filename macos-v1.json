@@ -1,6 +1,6 @@
 {
   "schema": "core-macos-1",
-  "revision": 2,
+  "revision": 3,
   "releases": [
     {
       "id": "elemental",
@@ -103,6 +103,23 @@
       "version": "0.1.0",
       "build": 1,
       "executable": "Core"
+    },
+    {
+      "id": "trans",
+      "repo": "khonager/Trans",
+      "tag": "v3.0.4-dev.424-macos.52286588132.1",
+      "filename": "Trans-3.0.4-dev.424-macOS-arm64.zip",
+      "commit": "20ea889b1075db06f948387c404eaa6b8438a6a0",
+      "size": 25774609,
+      "assetId": 958117777,
+      "sha256": "fc0e599d7b3d364cd0ed42cd16e595986ad65781f416063ebbb7956ac5803fa5",
+      "channel": "development",
+      "arch": "arm64",
+      "bundle": "trans.app",
+      "bundleId": "de.khonager.trans.macos.dev",
+      "version": "3.0.4",
+      "build": 424,
+      "executable": "trans"
     }
   ]
 }
