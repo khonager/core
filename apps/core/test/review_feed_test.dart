@@ -17,7 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 // ignore: depend_on_referenced_packages
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
-final seed = File('assets/games-v1.json').readAsStringSync();
+final seed = File('test/fixtures/games-revision-1.json').readAsStringSync();
 final baseline = GameFeed.parse(seed);
 final projects =
     (jsonDecode(File('assets/catalog.json').readAsStringSync()) as List)

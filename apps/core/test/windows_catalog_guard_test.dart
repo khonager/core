@@ -56,7 +56,7 @@ void main() {
       requested.add(req.url);
       return http.Response('', 503);
     });
-    final seed = File('assets/games-v1.json').readAsStringSync();
+    final seed = File('test/fixtures/games-revision-1.json').readAsStringSync();
     catalog = GameCatalog(prefs, httpClient, seed);
     final row = jsonDecode(seed);
     row['revision']++;

@@ -18,6 +18,8 @@ class _PC extends Device {
   @override
   bool get windows => true;
   @override
+  bool get windowsX64 => true;
+  @override
   bool get android => false;
   @override
   bool get linux => false;
@@ -32,7 +34,7 @@ void main() {
     final catalog = GameCatalog(
       await SharedPreferences.getInstance(),
       client,
-      File('assets/games-v1.json').readAsStringSync(),
+      File('test/fixtures/games-revision-10.json').readAsStringSync(),
     );
     final lib = Library(
       gameCatalog: catalog,
@@ -112,22 +114,16 @@ void main() {
       );
       await expectLater(games.installLocal(project), throwsStateError);
       if (pair.$1 == Item.elemental) {
-        final fixture = await client.get(
-          Uri.parse(
-            'https://raw.githubusercontent.com/khonager/core/64d61869169f4f16f7518d596cb04823b782153e/games.json',
-          ),
-        );
-        expect(fixture.statusCode, 200);
         catalog.current = GameFeed.parse(
-          fixture.body,
+          File('assets/games-v1.json').readAsStringSync(),
           previous: catalog.current,
         );
-        expect(games.localOffer(project, true)!.version, '0.32.0');
-        expect(await games.installed(pair.$1), '0.31.0');
+        expect(games.localOffer(project, true)!.version, '0.38.0');
+        expect(await games.installed(pair.$1), '0.37.0');
         final save = File('${profile.path}/fixture.save')
           ..writeAsStringSync('keep');
         await games.installLocal(project);
-        expect(await games.installed(pair.$1), '0.32.0', reason: games.status);
+        expect(await games.installed(pair.$1), '0.38.0', reason: games.status);
         expect(save.readAsStringSync(), 'keep');
         await expectLater(games.installLocal(project), throwsStateError);
       }
@@ -136,7 +132,7 @@ void main() {
         final glow = pair.$1 == Item.glowferry;
         final dir = glow
             ? '${profile.path}/CoreManagedGames/Glowferry-0.1.1/Glowferry-Windows'
-            : '${profile.path}/CoreManagedGames/elemental-0.32.0/Elemental-Crossing-v0.32-Windows';
+            : '${profile.path}/CoreManagedGames/elemental-0.38.0/Elemental-Crossing-v0.38-Windows';
         final run = await Process.run(
           glow ? '$dir/Glowferry.exe' : '$dir/elemental.exe',
           ['--headless', '--fixed-fps', '60', '--quit-after', '300'],
@@ -154,9 +150,15 @@ void main() {
       final profile = await Directory.systemTemp.createTemp('core-windows-');
       addTearDown(() => profile.delete(recursive: true));
       SharedPreferences.setMockInitialValues({});
+      final client = IOClient();
       final lib = Library(
         preferences: await SharedPreferences.getInstance(),
-        github: GitHub(client: IOClient()),
+        github: GitHub(client: client),
+        gameCatalog: GameCatalog(
+          await SharedPreferences.getInstance(),
+          client,
+          File('assets/games-v1.json').readAsStringSync(),
+        ),
         device: _PC(),
       );
       addTearDown(lib.dispose);
@@ -175,6 +177,8 @@ void main() {
       bool allow = false;
       Future<bool> consent(String who, Permission p, Item i, String? v) async =>
           allow;
+      expect(lib.prefersDevelopment(shadow), isTrue);
+      await lib.rememberChannel(shadow, false);
       await expectLater(games.target(Item.shadow, consent), throwsStateError);
       await expectLater(games.target(Item.currents, consent), throwsStateError);
       await lib.rememberChannel(shadow, true);
@@ -282,7 +286,7 @@ void main() {
         while (games.busy) {
           await Future<void>.delayed(const Duration(milliseconds: 100));
         }
-        final v = item == Item.odd ? '1.6.0' : '0.5.2';
+        final v = item == Item.odd ? '1.6.0' : '0.5.4';
         expect(await games.installed(item), v, reason: games.status);
         expect(sender.pending?.offer.item, item);
         final statusPort = Completer<int>();

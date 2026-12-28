@@ -17,7 +17,7 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-final seed = File('assets/games-v1.json').readAsStringSync();
+final seed = File('test/fixtures/games-revision-1.json').readAsStringSync();
 final projects =
     (jsonDecode(File('assets/catalog.json').readAsStringSync()) as List)
         .cast<Map<String, dynamic>>()

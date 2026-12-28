@@ -117,7 +117,10 @@ void main() {
 
   testWidgets('unavailable channel cannot install an EOS build', (t) async {
     await _show(t, _Games(null), dev: false);
-    expect(find.textContaining('No verified Windows build'), findsOneWidget);
+    expect(
+      find.textContaining('Select Development for Windows x64'),
+      findsOneWidget,
+    );
     expect(find.text('Install for Windows'), findsNothing);
   });
 }

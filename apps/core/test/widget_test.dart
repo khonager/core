@@ -736,6 +736,9 @@ void main() {
         );
         await tester.pumpAndSettle();
         final download = find.text('Install for Windows');
+        expect(download, findsOneWidget);
+        await tester.tap(find.text('Stable'));
+        await tester.pumpAndSettle();
         expect(download, findsNothing);
         await tester.tap(find.text('Development'));
         await tester.pumpAndSettle();

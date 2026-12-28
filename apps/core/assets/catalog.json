@@ -2,7 +2,7 @@
   {
     "id": "core",
     "name": "Core",
-    "windowsAsset": "windows-v0.1.0-preview.12/Core-Windows-x64.zip",
+    "windowsAsset": "windows-v0.1.0-preview.13/Core-Windows-x64.zip",
     "category": "Utilities",
     "description": "Install and follow updates for your apps in one place.",
     "repository": "khonager/core",
@@ -239,7 +239,7 @@
     "id": "shadow-strike-arena",
     "name": "ShadowStrikeArena",
     "category": "Games",
-    "description": "Local, LAN and training battles. Desktop 0.5.2 supports LAN matches with 0.5.1.",
+    "description": "Local, LAN and training battles. Use matching versions for network play.",
     "repository": "khonager/ShadowStrikeArena",
     "linuxX64": {
       "schema": 1,
@@ -347,7 +347,7 @@
     "id": "elemental",
     "name": "Element of Survival",
     "category": "Games",
-    "description": "Cross the river together using elemental powers. Early EOS co-op preview for Linux and Steam Deck.",
+    "description": "Cross the river together using elemental powers. Co-op preview for Windows, Linux and Steam Deck.",
     "repository": "khonager/core",
     "linuxX64": {
       "schema": 1,

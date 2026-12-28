@@ -52,7 +52,9 @@ void main() {
         'release.development.shadow-strike-arena': true,
       });
       final prefs = await SharedPreferences.getInstance();
-      final seed = jsonDecode(File('assets/games-v1.json').readAsStringSync());
+      final seed = jsonDecode(
+        File('test/fixtures/games-revision-1.json').readAsStringSync(),
+      );
       final spec =
           (jsonDecode(File('assets/catalog.json').readAsStringSync()) as List)
               .singleWhere((g) => g['id'] == 'shadow-strike-arena');

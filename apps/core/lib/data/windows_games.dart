@@ -631,7 +631,7 @@ class WindowsGames extends ChangeNotifier {
         digest: 'sha256:${_builds[item]![version]!.$1}',
         cancelled: () => _disposed || _transfer?.cancelled == true,
       );
-      final exe = File('${directory.path}/Riverfold.exe');
+      final exe = File('${directory.path}/$title.exe');
       for (final file in directory.listSync(followLinks: false)) {
         require(
           file is File &&

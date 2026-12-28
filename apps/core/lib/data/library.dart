@@ -12,6 +12,7 @@ import 'game_catalog.dart';
 import 'github.dart';
 import 'github_auth.dart';
 import 'github_device_flow.dart';
+import 'linux_download.dart' show LinuxBuild;
 
 class Library extends ChangeNotifier {
   Library({
@@ -179,7 +180,11 @@ class Library extends ChangeNotifier {
       _androidApi = await device.androidApi();
       changed();
       await pollDevice();
-      // Only opted-in apps need release checks when Core opens.
+      // A private Windows game needs a verified release before its card
+      // can appear in Supported. Public launches stay anonymous.
+      if (device.windowsX64 && github.connected) {
+        unawaited(_discoverWindowsGram());
+      }
       unawaited(_checkEnabledUpdates());
       _timer = Timer.periodic(const Duration(seconds: 2), (_) {
         final settling = _settling.values.any((v) => v.$2 > 0);
@@ -197,6 +202,50 @@ class Library extends ChangeNotifier {
       // repository on launch consumes most of GitHub's anonymous allowance.
     } catch (_) {
       error = 'The catalog could not be loaded. Restart Core to retry.';
+      changed();
+    }
+  }
+
+  bool _needsWindowsAccess(Project p) =>
+      device.windows &&
+      !github.connected &&
+      (p.repository == 'khonager/gram' || p.repository == 'khonager/Riverfold');
+
+  // Resolve just the pinned release. No Actions access or manual refresh
+  // is needed on first launch with an existing GitHub connection.
+  Future<void> _discoverWindowsGram() async {
+    final project = projects
+        .where((p) => p.id == 'gram' && p.repository == 'khonager/gram')
+        .firstOrNull;
+    if (project == null || github.rateLimited || _disposed) return;
+    final state = states[project.id]!;
+    if (state.loading ||
+        LinuxBuild.gram(project, state.releases, windows: true) != null) {
+      return;
+    }
+    state.loading = true;
+    try {
+      await ensureAuth();
+      if (_disposed || !github.connected) return;
+      const tag = 'native-v0.1.1';
+      final entry = await github.get(
+        '/repos/${project.repository}/releases/tags/$tag',
+      );
+      final releases = parseReleases([entry], project: project);
+      if (_disposed ||
+          !github.connected ||
+          LinuxBuild.gram(project, releases, windows: true) == null) {
+        return;
+      }
+      state.releases = [
+        ...releases,
+        ...state.releases.where((r) => r.tag != tag),
+      ];
+      state.releaseError = null;
+    } catch (_) {
+      // Discovery is optional. Keep offline launches and cached history.
+    } finally {
+      state.loading = false;
       changed();
     }
   }
@@ -241,6 +290,7 @@ class Library extends ChangeNotifier {
     bool automatic = true,
     bool loadMore = false,
   }) async {
+    if (_needsWindowsAccess(p)) return;
     final state = states[p.id];
     final ref = dev ? state?.latest(true)?.tag : null;
     if (dev && ref == null) return;
@@ -369,6 +419,7 @@ class Library extends ChangeNotifier {
     BuildRun run, {
     bool force = false,
   }) async {
+    if (_needsWindowsAccess(p)) return;
     final state = states[p.id]!;
     if (state.buildDetailsLoading.contains(run.id) ||
         (!force &&
@@ -422,6 +473,7 @@ class Library extends ChangeNotifier {
   }
 
   Future<void> refreshBuilds(Project p, {bool automatic = false}) async {
+    if (_needsWindowsAccess(p)) return;
     final state = states[p.id]!;
     if (github.rateLimited) {
       state.buildError = github.rateLimitMessage;
@@ -455,7 +507,7 @@ class Library extends ChangeNotifier {
     bool prepareUpdates = true,
   }) async {
     final s = states[p.id]!;
-    if (s.loading) return;
+    if (s.loading || _needsWindowsAccess(p)) return;
     final source = releaseSource(p);
     if (source.rateLimited) {
       s.releaseError = source.rateLimitMessage;
@@ -673,7 +725,14 @@ class Library extends ChangeNotifier {
 
   bool prefersDevelopment(Project p) {
     final saved = preferences.get('release.development.${p.id}');
-    return saved is bool ? saved : p.developmentFeed;
+    if (saved is bool) return saved;
+    // These Windows games have only a Development build. A saved choice
+    // always wins, including a deliberately selected empty Stable channel.
+    return p.developmentFeed ||
+        (device.windowsX64 &&
+            ((p.id == 'shadow-strike-arena' &&
+                    p.repository == 'khonager/core') ||
+                (p.id == 'gram' && p.repository == 'khonager/gram')));
   }
 
   Future<bool> rememberChannel(Project p, bool dev) =>

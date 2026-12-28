@@ -1,0 +1,108 @@
+import 'package:core_app/data/game_catalog.dart';
+import 'package:core_app/data/github.dart';
+import 'package:core_app/data/library.dart';
+import 'package:core_app/main.dart';
+import 'package:core_app/platform/device.dart';
+import 'package:core_app/ui/library_screen.dart';
+import 'package:core_app/ui/windows_install.dart';
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _Windows extends Device {
+  @override
+  bool get windows => true;
+  @override
+  bool get windowsX64 => true;
+  @override
+  bool get android => false;
+  @override
+  bool get linux => false;
+  @override
+  bool get secureStorage => false;
+}
+
+void main() {
+  testWidgets(
+    'Windows Games opens public desktop offers offline and remembers Stable',
+    (t) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(1280, 900);
+      addTearDown(t.view.resetDevicePixelRatio);
+      addTearDown(t.view.resetPhysicalSize);
+      SharedPreferences.setMockInitialValues({});
+      Future<void> tap(Finder finder) async {
+        await t.ensureVisible(finder);
+        await t.pumpAndSettle();
+        await t.tap(finder);
+        await t.pumpAndSettle();
+      }
+
+      Future<Library> open() async {
+        final library = (await t.runAsync(() async {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.reload();
+          final client = MockClient((_) async => http.Response('', 503));
+          final feed = await rootBundle.loadString('assets/games-v1.json');
+          final lib = Library(
+            preferences: prefs,
+            github: GitHub(client: client),
+            device: _Windows(),
+            gameCatalog: GameCatalog(prefs, client, feed),
+          );
+          await lib.init();
+          return lib;
+        }))!;
+        addTearDown(library.dispose);
+        expect(library.github.connected, isFalse);
+        await t.pumpWidget(CoreApp(library: library));
+        await t.pumpAndSettle();
+        expect(
+          t.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+          isTrue,
+        );
+        await tap(find.text('Games'));
+        return library;
+      }
+
+      Future<void> select(Library library, String id, {bool dev = true}) async {
+        final row = find.byWidgetPredicate(
+          (w) => w is AppRow && w.project.id == id,
+        );
+        expect(row, findsOneWidget);
+        await tap(row);
+        final detail = t.widget<WindowsInstall>(find.byType(WindowsInstall));
+        expect(detail.project.id, id);
+        expect(detail.dev, dev);
+        expect(find.textContaining('APK'), findsNothing);
+        expect(
+          find.text('Install for Windows'),
+          dev ? findsOneWidget : findsNothing,
+        );
+        final version = library.gameCatalog!.current.windows
+            .lastWhere((r) => r.game == id)
+            .version;
+        expect(
+          dev
+              ? find.textContaining('Windows x64 · $version')
+              : find.text('Select Development for Windows x64 · $version.'),
+          findsOneWidget,
+        );
+      }
+
+      final first = await open();
+      await select(first, 'elemental');
+      await select(first, 'shadow-strike-arena');
+      await tap(find.text('Stable'));
+      await t.pumpWidget(const SizedBox.shrink());
+      await t.pumpAndSettle();
+
+      final second = await open();
+      await select(second, 'shadow-strike-arena', dev: false);
+      await select(second, 'elemental');
+    },
+  );
+}

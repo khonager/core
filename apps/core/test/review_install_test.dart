@@ -15,7 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const id = 'game-lake';
 const label = 'Lake';
-final seed = File('assets/games-v1.json').readAsStringSync();
+final seed = File('test/fixtures/games-revision-1.json').readAsStringSync();
 const runnerHash =
     'b82e14a8372e07ac58abf333459175bbe2c156e2c66258390dcc7adb4900a535';
 const root = '$id-Linux';
