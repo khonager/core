@@ -1,0 +1,40 @@
+Branches:
+	https://polyhaven.com/a/dry_branches_medium_01
+Grass:
+	https://polyhaven.com/a/grass_medium_01
+Ferns:
+	https://polyhaven.com/a/fern_02
+Rocks:
+	https://polyhaven.com/a/rock_moss_set_02
+	https://polyhaven.com/a/rock_moss_set_01
+Tree textures:
+	https://polyhaven.com/a/bark_brown_02
+	https://ambientcg.com/view?id=Leaf001
+Terrain textures:
+	https://polyhaven.com/a/forest_ground_04
+	https://polyhaven.com/a/forest_leaves_03
+	https://polyhaven.com/a/rocks_ground_01
+	https://polyhaven.com/a/brown_mud_leaves_01
+	https://polyhaven.com/a/rocks_ground_03
+	https://polyhaven.com/a/brown_mud_dry
+Earth bridge material: Mossy Rock (Rob Tuytel, Poly Haven, CC0) https://polyhaven.com/a/mossy_rock
+Diffuse, normal GL and roughness, original 2K JPEG maps. See Texture/Earth material and source.
+Earth fused rock geometry and particle effects: original deterministic project code.
+
+Current travelers: MakeHuman/MPFB original CC0 system assets, CC0 KinemIQ/Quaternius in-place motions retargeted to each custom 53-bone character. See Characters/TRAVELER-CREDITS.txt.
+
+Bilberry shrub and fruit meshes: tevy Bilberry Bush CC0, https://tevy.dev/models/bilberry-bush/v1/lod0.glb (original SHA-256 57b0a57e3a5ff6a8f7eb75c07e4f54e24062f239c4de499db9ced3abc45a30ef). Original meshopt/KTX2 data decoded losslessly, quantized positions expanded, foliage and fruit indices split by non-overlapping atlas region; no new model geometry.
+
+Riverwheel landmark: original geometry, segmented rotor, sluice, piers, timber material and irrigation components created for Element of Survival. Piers reuse Poly Haven Mossy Rock (Rob Tuytel, CC0) derivative 1024px textures; bilberry garden uses the above CC0 bilberry model. No proprietary game assets.
+
+Weathered ruin masonry: Rabdentse Ruins Wall by Amal Kumar, Poly Haven, CC0. https://polyhaven.com/a/rabdentse_ruins_wall (2 m real-world width). Original 1K JPG diffuse, OpenGL normal and packed AO/roughness/metallic maps, no generated or commercially restricted textures. Source file digests (SHA-256):
+  rabdentse_ruins_wall_diff_1k.jpg bb9ac11cae8661e9c69dc4760ba8132d1dbf3cb8031439ac7c7a473113b8b354
+  rabdentse_ruins_wall_nor_gl_1k.jpg 373cad29f2300fa7a0599312d037fb6d0c83ae4b36ee1eb85c3c5b1589a5e791
+  rabdentse_ruins_wall_arm_1k.jpg 9c3b9186eb871d7682b3b75fe85cbaf3640afc9b6c896b848a27ad4cc6831a7a
+
+Clay water vessels and slings: original EOS procedural source-native geometry and deterministic, baked 256×256 clay albedo/OpenGL normal/roughness maps. No outside mesh, image, model or proprietary asset. Backpack attachment derives from the existing EOS-owned rigid spine_03 weighted fieldpack and uses both actual generic traveler bind rigs. Regeneration script: water_vessels/generate_clay_maps.py.
+
+Tree close-view bark: eight authored Rytelier Godot 4 Forest Benchmark tree GLBs (MIT, original LICENSE retained), https://github.com/Rytelier/Godot-4-forest-benchmark. EOS modifies only 8–59 high-detail lower-stem normal vectors per tree; positions, triangle indices, UVs, colors, all leaves and mid/far LODs are unchanged. Major crease groups stay untouched. Reproducible script and original source SHA-256 checks: qa/smooth_stem_normals.py. Bark texture remains the existing Poly Haven Bark Brown 02 (CC0), https://polyhaven.com/a/bark_brown_02: original scene's 2048px albedo/OpenGL normal/ORM derivatives. New opaque bark shader preserves authored UVs, wind and wetness.
+
+Optional Chaos Spirit audio: CC0 recordings; detailed sources and editing attribution in private_fire/audio/CREDITS.md.
+Water Spirit standing preview: CC0 MakeHuman/MPFB system assets and community hair (Messy Bun by Rehman, model by Umongus), original EOS hammer and character materials. See WaterSpirit/ASSET-PROVENANCE.md and WaterSpirit/LICENSE.MPFB-ASSETS.md for exact sources and license. No raw private concept art included.

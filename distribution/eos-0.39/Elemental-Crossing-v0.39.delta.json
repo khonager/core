@@ -1,0 +1,135 @@
+{
+  "schema": "core-delta-1",
+  "format": "COREDEL1+gzip",
+  "game": "Element of Survival",
+  "base_tag": "elemental-0.38.0-dev.1",
+  "target_tag": "elemental-0.39.0-dev.1",
+  "base_version": "0.38.0",
+  "target_version": "0.39.0",
+  "patch": {
+    "size": 8339615,
+    "digest": "sha256:a953270a87d16dd17b717cbc5073fa30d09f067017b268041d6d8e4ff88d3318",
+    "asset": "Elemental-Crossing-v0.38-to-v0.39.coredelta"
+  },
+  "base_pck": {
+    "size": 334235112,
+    "digest": "sha256:2dbe4530872775594ee21b220cc4a67c4d46d623d77f939ed4fb8c05a54221b2",
+    "path": "elemental.pck"
+  },
+  "target_pck": {
+    "size": 345734024,
+    "digest": "sha256:f42e5c7b6c44139c8f0c8f12f810e86d8f6cc69ec377d4ddbe56cb56906d4359",
+    "path": "elemental.pck"
+  },
+  "readme": {
+    "size": 59425,
+    "digest": "sha256:719b20902d11ce92ce7e5087b72f0064eab0d97a33088dabd6121d15e6107e21",
+    "path": "ELEMENTAL-LAB.md",
+    "asset": "Elemental-Crossing-v0.39-LAB.md"
+  },
+  "platforms": {
+    "linux": {
+      "unchanged": [
+        {
+          "size": 1619,
+          "digest": "sha256:d7f6decc49ba1aa4ee85452b7626284ffb4b9af3c4d0f76c933b684356f95f3a",
+          "path": "Audio-Credits.txt"
+        },
+        {
+          "size": 1715,
+          "digest": "sha256:812f99f16bcfe9ddcb474522ebde44ebff8d0a22084e401542fb4312f51b7370",
+          "path": "BOSS-DESIGN-NOTES.md"
+        },
+        {
+          "size": 1065,
+          "digest": "sha256:9ee895fa8a09b5fb8f096ce46f2b3002f7a1e560e3bbd9233eec51d9e656841b",
+          "path": "LICENSE"
+        },
+        {
+          "size": 2745,
+          "digest": "sha256:07d9b6dc0577ec86014d1829c13b1ded50ee75ec871faabdb0f05da1cc6cd594",
+          "path": "TRAVELER-CREDITS.txt"
+        },
+        {
+          "size": 138918352,
+          "digest": "sha256:282e94c68452b889e85f8ce42bc08ddc3bab8fce0633c567ddd4856c02e1942a",
+          "path": "elemental"
+        },
+        {
+          "size": 96,
+          "digest": "sha256:a35add62d11239069d682dd0cc7df13e00244dc57993a5b784875d7d953f490f",
+          "path": "launch.sh"
+        }
+      ],
+      "base_readme": {
+        "size": 58067,
+        "digest": "sha256:073420c9181f7802daa8669cf14aab124204804b21d91861ed7758041e012fcc",
+        "path": "ELEMENTAL-LAB.md"
+      },
+      "replacements": [
+        {
+          "base": {
+            "size": 3539,
+            "digest": "sha256:eb19a701604b68e883e3a255d657414ea3f01b7d584818d14241b22ef81654f7",
+            "path": "Asset Credits.txt"
+          },
+          "target": {
+            "size": 3851,
+            "digest": "sha256:30abe3839440566b923e327bd16a16374ebcd3a63de64150afc46935c67c795d",
+            "path": "Asset Credits.txt",
+            "asset": "Elemental-Crossing-v0.39-Asset-Credits.txt"
+          }
+        }
+      ]
+    },
+    "windows": {
+      "unchanged": [
+        {
+          "size": 1619,
+          "digest": "sha256:d7f6decc49ba1aa4ee85452b7626284ffb4b9af3c4d0f76c933b684356f95f3a",
+          "path": "Audio-Credits.txt"
+        },
+        {
+          "size": 1715,
+          "digest": "sha256:812f99f16bcfe9ddcb474522ebde44ebff8d0a22084e401542fb4312f51b7370",
+          "path": "BOSS-DESIGN-NOTES.md"
+        },
+        {
+          "size": 1065,
+          "digest": "sha256:9ee895fa8a09b5fb8f096ce46f2b3002f7a1e560e3bbd9233eec51d9e656841b",
+          "path": "LICENSE"
+        },
+        {
+          "size": 2745,
+          "digest": "sha256:07d9b6dc0577ec86014d1829c13b1ded50ee75ec871faabdb0f05da1cc6cd594",
+          "path": "TRAVELER-CREDITS.txt"
+        },
+        {
+          "size": 104544768,
+          "digest": "sha256:582330ed96d4981bc408e6db5cf2c46033c5e46c43254f229a6ab1ee1711f9eb",
+          "path": "elemental.exe"
+        }
+      ],
+      "base_readme": {
+        "size": 58067,
+        "digest": "sha256:073420c9181f7802daa8669cf14aab124204804b21d91861ed7758041e012fcc",
+        "path": "ELEMENTAL-LAB.md"
+      },
+      "replacements": [
+        {
+          "base": {
+            "size": 3539,
+            "digest": "sha256:eb19a701604b68e883e3a255d657414ea3f01b7d584818d14241b22ef81654f7",
+            "path": "Asset Credits.txt"
+          },
+          "target": {
+            "size": 3851,
+            "digest": "sha256:30abe3839440566b923e327bd16a16374ebcd3a63de64150afc46935c67c795d",
+            "path": "Asset Credits.txt",
+            "asset": "Elemental-Crossing-v0.39-Asset-Credits.txt"
+          }
+        }
+      ]
+    }
+  }
+}
