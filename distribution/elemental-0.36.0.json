@@ -4,21 +4,21 @@
   "channel": "Development",
   "platform": "Linux x86_64",
   "asset": "Elemental-Crossing-v0.36-Linux.tar.gz",
-  "size": 327009520,
-  "digest": "sha256:d2c145189e9e4c6ee4a647f34fd7238a08fffae0f741816df70fc72d329d8d8d",
+  "size": 327008351,
+  "digest": "sha256:08a4aab00ef6d19f7ccb96cfe9f29f2d890cfd4385a5750e4d43cfdc9c774467",
   "windows": {
     "platform": "Windows x86_64",
     "asset": "Elemental-Crossing-v0.36-Windows.zip",
-    "size": 297358875,
-    "digest": "sha256:a8f3013de77bb64848daf5deec25e0b3286659253e82dd26bd2d89aa44dcc399",
+    "size": 297358429,
+    "digest": "sha256:d26b445feb50ca3d0b70695099f2c686a6b8baa78c0273e645d50137559a9ba9",
     "verification": "Official runner with identical Linux-tested resource pack; Windows execution unverified."
   },
-  "deltaDigest": "sha256:c6d6cb0489701b6648697b3fd5b45837f24a185ba95361d5cde67551ed09fdaf",
+  "deltaDigest": "sha256:9c7855a726f2ec9bea034768c9ad63a9d729af98f08061f2e883fab061302c34",
   "delta": {
     "manifest": "Elemental-Crossing-v0.36.delta.json",
     "size": 3784,
-    "digest": "sha256:c6d6cb0489701b6648697b3fd5b45837f24a185ba95361d5cde67551ed09fdaf",
-    "verification": "Exact 0.35 to 0.36 PCK reconstruction (345,938 byte patch); reconstructed native pack passed jump-descent test; full fallback."
+    "digest": "sha256:9c7855a726f2ec9bea034768c9ad63a9d729af98f08061f2e883fab061302c34",
+    "verification": "Exact 0.35 to repaired 0.36 PCK streaming reconstruction (346,279 byte patch); full fallback."
   },
-  "verification": "Candidate qualified 131/131 distinct exact packaged local tests (72 first pass, 59 resumed after resource contention). Full LAN qualification still in progress; DO NOT publish or add to catalog before resolved. Air/Fire descent, dynamic fire shader, boss telegraphs and resource interaction fixes; actual fresh two-player route including blessing and old exhausted-save recovery passed. LAN v17, v5 saves retained. 805 source files and 176 existing imported/conversion pack records attested; physical Deck GPU/FPS, Windows runtime and player feel unverified."
+  "verification": "Repaired exact PCK: 131/131 distinct local and 46/46 LAN/discovery checks passed; external real guest keyboard Air/Fire host+guest both passed. Premature branch refill fixed, no fresh supply until all original branches exhausted and team actually needs more. Full actual local two-player route camp/shelter/wheel/voluntary boss three seals/blessing passed; old exhausted v5 save recovery verified. Matching LAN v17, v5 saves retained. 805 source files and 176 unchanged imported/conversion records attested. Physical Deck GPU/FPS, native Windows execution and player feel unverified."
 }
