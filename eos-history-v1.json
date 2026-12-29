@@ -267,7 +267,39 @@
           "digest": "sha256:3a10e47552f7358c0013f75ad0d25fbe8443543df977c2293d000b4901f87b47"
         }
       ]
+    },
+    {
+      "id": "elemental",
+      "version": "0.44.0",
+      "tag": "elemental-0.44.0-dev.1",
+      "sha": "45e1014b550bb7b1425927634153615f5b568ba6",
+      "assets": [
+        {
+          "name": "Elemental-Crossing-v0.43-to-v0.44.coredelta",
+          "id": 961702268,
+          "size": 170654,
+          "digest": "sha256:119db44f5c72253e6861a861204d821340a64fe1ff33a0993747537a7b5ca936"
+        },
+        {
+          "name": "Elemental-Crossing-v0.44-LAB.md",
+          "id": 961702266,
+          "size": 65899,
+          "digest": "sha256:6a263aa6ba51e74f2da76ae126a8e1669b8907cd029f4bceb4602be40e2af857"
+        },
+        {
+          "name": "Elemental-Crossing-v0.44-Linux.tar.gz",
+          "id": 961702267,
+          "size": 342512111,
+          "digest": "sha256:d664669ff647bce85d2c4cd388c3e4cfb2bac8c0e186a81675d35a7c72c34880"
+        },
+        {
+          "name": "Elemental-Crossing-v0.44.delta.json",
+          "id": 961702269,
+          "size": 4152,
+          "digest": "sha256:eeb9686d025eee900fdc63635440e2405d772a111d45efce80b7c4c396233a32"
+        }
+      ]
     }
   ],
-  "revision": 3
+  "revision": 4
 }
