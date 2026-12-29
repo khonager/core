@@ -15,10 +15,10 @@ import time
 import zipfile
 
 GAMES = json.loads(Path(__file__).with_name("games.json").read_text())
-BASE = ("https://github.com/khonager/core/releases/download/mac-games-preview-9/"
-        "Elemental-0.44.0-macOS-universal.zip", "Elemental-0.44.0-macOS-universal.zip",
-        332878258, "163f02accc911b064708e234c7001707578d9d0b98315cc3c2962c9368391793")
-BASE_PACK = "fe458115c2abe1e73c434546ba52302e7be0b4ddbab0c6959a7bc7e1ffa9e1fe"
+BASE = ("https://github.com/khonager/core/releases/download/mac-games-preview-10/"
+        "Elemental-0.45.0-macOS-universal.zip", "Elemental-0.45.0-macOS-universal.zip",
+        332895509, "1b07b593406f26248b376d57a60cb7672bac043d04aa0d27b93d7ddb26a878ac")
+BASE_PACK = "f92e43c8c6ab44e32cb7b56ad3698f606ccfab0b656329ad7b2cb69d4c9a4772"
 BASE_ENGINE = "02b1092a7337570142182574a42f2f7a983e5e2b799243a25fde73e6a764bd6f"
 OUT = Path("mac-dist").resolve()
 CACHE = Path("mac-inputs").resolve()
@@ -89,7 +89,7 @@ def resources(game, dest):
             key = game["pack"].rsplit("/", 1)[0] + "/" + notice
             check(Path(notice).name == notice, "Unexpected notice path")
             (dest / notice).write_bytes(read_member(source, key, 2000000))
-    # Keep the engine license, notices and app icon from the verified 0.44 Mac release.
+    # Keep the engine license, notices and app icon from the verified 0.45 Mac release.
     with zipfile.ZipFile(CACHE / BASE[1]) as source:
         for file in ("Godot-License.txt", "Godot-Notices.txt", "icon.icns"):
             (dest / file).write_bytes(read_member(source, "Elemental.app/Contents/Resources/" + file, 2000000))
@@ -184,7 +184,7 @@ def main():
         live.parent.mkdir()
         save.write_bytes(b"untouched test fixture")
         run("ditto", "-x", "-k", CACHE / BASE[1], live.parent)
-        verify(live, "0.44.0", 6, BASE_PACK)
+        verify(live, "0.45.0", 7, BASE_PACK)
         packed = archive(g, make_app(g, root / "Build", live))
         expected = digest(packed)
         run("ditto", "-x", "-k", packed, staged.parent)
@@ -193,10 +193,10 @@ def main():
         smoke(staged)
         swap(staged, live)
         verify(live, g["version"], g["build"], g["packSha256"])
-        verify(staged, "0.44.0", 6, BASE_PACK)
+        verify(staged, "0.45.0", 7, BASE_PACK)
         smoke(live)
         swap(staged, live)
-        verify(live, "0.44.0", 6, BASE_PACK)
+        verify(live, "0.45.0", 7, BASE_PACK)
         check(save.read_bytes() == b"untouched test fixture", "Save fixture")
         check(digest(packed) == expected, "Archive changed during launch")
         (OUT / "SHA256SUMS").write_text(f"{expected}  {packed.name}\n")
