@@ -210,9 +210,26 @@ class MacStore {
     }
   }
 
+  Future<void> requireIdle(MacRelease release) =>
+      _native.requireIdle(_live(release), release);
+
   Future<void> install(
     MacRelease release,
     File archive, {
+    bool Function()? isCurrent,
+  }) => _install(release, archive, isCurrent: isCurrent);
+
+  Future<void> update(
+    MacRelease release,
+    File archive, {
+    required MacInstalled expected,
+    required bool Function() isCurrent,
+  }) => _install(release, archive, expected: expected, isCurrent: isCurrent);
+
+  Future<void> _install(
+    MacRelease release,
+    File archive, {
+    MacInstalled? expected,
     bool Function()? isCurrent,
   }) async {
     void requireCurrent() {
@@ -254,6 +271,14 @@ class MacStore {
 
         // Re-read the active bundle under lock just before committing.
         final current = await installed(release);
+        // A queued replacement must never turn into a fresh install.
+        if (expected != null &&
+            (current?.build != expected.build ||
+                current?.version != expected.version)) {
+          throw StateError(
+            'The installed app changed. Check for updates again.',
+          );
+        }
         if (current == null) {
           if (release.self) throw StateError('Core moved during update.');
           requireCurrent();

@@ -1,0 +1,320 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+abstract class UpdateSource {
+  Future<List<UpdateItem>> scan({required bool refresh});
+  String? get warning => null;
+  String? get advisory => null;
+  void dispose() {}
+}
+
+enum UpdateResult { installed, restart, pending, skipped }
+
+enum UpdateStage {
+  ready,
+  queued,
+  active,
+  review,
+  failed,
+  cancelled,
+  pending,
+  restart,
+  done,
+}
+
+class UpdateFailure implements Exception {
+  const UpdateFailure(this.message);
+  final String message;
+  @override
+  String toString() => message;
+}
+
+class _Cancelled implements Exception {
+  const _Cancelled();
+}
+
+class UpdateItem {
+  const UpdateItem({
+    required this.id,
+    required this.title,
+    required this.installed,
+    required this.version,
+    required this.development,
+    required this.binding,
+    required this.apply,
+    this.self = false,
+    this.bytes,
+    this.icon,
+    this.disabledReason,
+  });
+  final String id, title, installed, version, binding;
+  final String? icon, disabledReason;
+  final bool development, self;
+  final int? bytes;
+  final Future<UpdateResult> Function(UpdateRun run) apply;
+}
+
+class UpdateRow {
+  UpdateRow(this.item);
+  final UpdateItem item;
+  UpdateStage stage = UpdateStage.ready;
+  String? message;
+  double? progress;
+  bool get eligible =>
+      item.disabledReason == null &&
+      (stage == UpdateStage.ready ||
+          stage == UpdateStage.failed ||
+          stage == UpdateStage.cancelled);
+}
+
+typedef Review =
+    Future<bool> Function(String title, String message, String action);
+
+/// Cancellation is only offered at interruptible points in the native pipeline.
+/// An installer already holding a commit is always allowed to report its result.
+class UpdateRun {
+  UpdateRun({
+    required Review confirm,
+    required void Function(String, double?) notify,
+  }) : _confirm = confirm,
+       _notify = notify;
+  final Review _confirm;
+  final void Function(String, double?) _notify;
+  bool _cancelled = false, _finished = false;
+  bool get cancelled => _cancelled;
+  bool get canCancel =>
+      !_finished && !cancelled && (_cancel != null || _review != null);
+  void Function()? _cancel;
+  Completer<bool>? _review;
+  String? reviewAction;
+  void check() {
+    if (cancelled || _finished) throw const _Cancelled();
+  }
+
+  void report(String message, {double? progress, void Function()? cancel}) {
+    if (_finished || cancelled || _review != null) return;
+    _cancel = cancel;
+    _notify(message, progress?.clamp(0.0, 1.0));
+  }
+
+  Future<bool> confirm(String title, String message, String action) async {
+    check();
+    report(message);
+    final response = await _confirm(title, message, action);
+    check();
+    return response;
+  }
+
+  Future<bool> waitForReview(String message, String action) async {
+    check();
+    if (_review != null) throw StateError('Already awaiting confirmation');
+    _cancel = null;
+    final result = _review = Completer<bool>();
+    reviewAction = action;
+    _notify(message, null);
+    final ok = await result.future;
+    _review = null;
+    reviewAction = null;
+    if (!cancelled && !_finished) report('Checking installation…');
+    return ok && !cancelled && !_finished;
+  }
+
+  void approve() {
+    if (_review?.isCompleted == false) _review!.complete(true);
+  }
+
+  void cancel() {
+    if (!canCancel) return;
+    _cancelled = true;
+    if (_review?.isCompleted == false) _review!.complete(false);
+    _cancel?.call();
+  }
+
+  void _finish() {
+    _finished = true;
+    if (_review?.isCompleted == false) _review!.complete(false);
+    _cancel = null;
+  }
+}
+
+class UpdateQueue extends ChangeNotifier {
+  UpdateQueue(this.source, this.review);
+  final UpdateSource source;
+  final Review review;
+  List<UpdateRow> rows = [];
+  String? warning;
+  bool scanning = false, running = false, _closed = false;
+  bool get busy => scanning || running;
+  int get count => rows.where((r) => r.eligible).length;
+  UpdateRun? current;
+  UpdateRow? active;
+  void _changed() {
+    if (!_closed) notifyListeners();
+  }
+
+  Future<void> scan({bool refresh = true}) async {
+    if (_closed || busy) return;
+    scanning = true;
+    warning = null;
+    _changed();
+    try {
+      final fresh = await source.scan(refresh: refresh);
+      if (_closed) return;
+      final ids = <String>{};
+      final results = <UpdateRow>[];
+      for (final item in fresh) {
+        if (!ids.add(item.id) ||
+            item.installed.isEmpty ||
+            item.binding.isEmpty ||
+            item.version.isEmpty ||
+            item.version == item.installed) {
+          continue;
+        }
+        final row = UpdateRow(item);
+        final prior = rows
+            .where(
+              (r) => r.item.id == item.id && r.item.binding == item.binding,
+            )
+            .firstOrNull;
+        if (prior != null &&
+            const {
+              UpdateStage.cancelled,
+              UpdateStage.failed,
+              UpdateStage.restart,
+              UpdateStage.pending,
+            }.contains(prior.stage)) {
+          row.stage = prior.stage;
+          row.message = prior.message;
+        }
+        results.add(row);
+      }
+      results.sort(
+        (a, b) => a.item.self != b.item.self
+            ? a.item.self
+                  ? 1
+                  : -1
+            : a.item.title.toLowerCase().compareTo(b.item.title.toLowerCase()),
+      );
+      rows = results;
+      warning = source.warning;
+    } catch (_) {
+      warning = 'Could not check for updates. Reconnect and try again.';
+    } finally {
+      scanning = false;
+      _changed();
+    }
+  }
+
+  Future<void> start([UpdateRow? only]) async {
+    if (busy || _closed) return;
+    final jobs = rows
+        .where((r) => r.eligible && (only == null || identical(r, only)))
+        .toList();
+    if (jobs.isEmpty) return;
+    running = true;
+    for (final row in jobs) {
+      row.stage = UpdateStage.queued;
+      row.message = 'Queued';
+      row.progress = null;
+    }
+    _changed();
+    try {
+      for (final row in jobs) {
+        if (_closed) break;
+        if (row.stage != UpdateStage.queued) continue;
+        if (row.item.self &&
+            jobs.any((r) => !r.item.self && r.stage != UpdateStage.done)) {
+          row.stage = UpdateStage.ready;
+          row.message = 'Finish the other updates first.';
+          continue;
+        }
+        active = row;
+        row.stage = UpdateStage.active;
+        row.message = 'Checking…';
+        final run = current = UpdateRun(
+          confirm: review,
+          notify: (message, progress) {
+            row.message = message;
+            row.progress = progress;
+            row.stage = current?.reviewAction == null
+                ? UpdateStage.active
+                : UpdateStage.review;
+            _changed();
+          },
+        );
+        _changed();
+        try {
+          final result = await row.item.apply(run);
+          if (run.cancelled &&
+              result != UpdateResult.installed &&
+              result != UpdateResult.restart) {
+            throw const _Cancelled();
+          }
+          row.stage = switch (result) {
+            UpdateResult.installed => UpdateStage.done,
+            UpdateResult.restart => UpdateStage.restart,
+            UpdateResult.pending => UpdateStage.pending,
+            UpdateResult.skipped => UpdateStage.cancelled,
+          };
+          row.message = switch (result) {
+            UpdateResult.installed => 'Updated',
+            UpdateResult.restart => 'Ready on restart',
+            UpdateResult.pending => 'Check installation on this device',
+            UpdateResult.skipped => 'Skipped',
+          };
+        } catch (e) {
+          final stopped = run.cancelled || e is _Cancelled;
+          row.stage = stopped ? UpdateStage.cancelled : UpdateStage.failed;
+          row.message = stopped
+              ? 'Cancelled'
+              : e is UpdateFailure
+              ? e.message
+              : 'Update failed. Reconnect and retry.';
+        } finally {
+          run._finish();
+          current = null;
+          active = null;
+          row.progress = null;
+          _changed();
+        }
+      }
+    } finally {
+      running = false;
+      _changed();
+    }
+  }
+
+  void cancel(UpdateRow row) {
+    if (identical(row, active)) {
+      if (current?.canCancel != true) return;
+      current!.cancel();
+      row.message = 'Cancelling…';
+    } else if (row.stage == UpdateStage.queued) {
+      row.stage = UpdateStage.cancelled;
+      row.message = 'Cancelled';
+    }
+    _changed();
+  }
+
+  void cancelAll() {
+    for (final row in rows) {
+      cancel(row);
+    }
+  }
+
+  @override
+  void dispose() {
+    _closed = true;
+    current?.cancel();
+    current?._finish();
+    source.dispose();
+    super.dispose();
+  }
+}
+
+String updateSize(int bytes) {
+  if (bytes < 1000000) return '${(bytes / 1000).ceil()} KB';
+  if (bytes < 1000000000) return '${(bytes / 1000000).ceil()} MB';
+  return '${(bytes / 1000000000).toStringAsFixed(1)} GB';
+}

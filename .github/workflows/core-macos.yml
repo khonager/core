@@ -31,7 +31,7 @@ jobs:
           test "$(uname -m)" = arm64
           flutter config --no-analytics --no-enable-macos-arm64-only
           flutter pub get --enforce-lockfile
-          flutter test --no-pub --reporter expanded test/mac_folder_test.dart test/mac_ui_test.dart test/mac_catalog_test.dart test/mac_store_test.dart test/trusted_devices_test.dart test/trusted_protocol_test.dart test/trusted_targets_test.dart test/trusted_vault_test.dart test/lan_discovery_test.dart
+          flutter test --no-pub --reporter expanded test/updates_screen_test.dart test/mac_updates_test.dart test/mac_folder_test.dart test/mac_ui_test.dart test/mac_catalog_test.dart test/mac_store_test.dart test/trusted_devices_test.dart test/trusted_protocol_test.dart test/trusted_targets_test.dart test/trusted_vault_test.dart test/lan_discovery_test.dart
       - name: Build Universal 2 and validate nested code
         run: |
           set -euo pipefail
@@ -213,4 +213,4 @@ jobs:
           gh api --silent -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --latest=false \
             --title "Core for Mac · ${tag#macos-v}" \
-            --notes 'Development for macOS 13+, Intel and Apple silicon. Open the DMG and drag Core to Applications. Eject the disk, then open the installed copy. Choose that Applications folder in Core for managed installs and self-updates. Core storage works without folder approval for apps and games. Changing folders leaves previous files in place. ZIP retained for Core updates. Ad hoc signature only, no Developer ID or Apple notarization. Gatekeeper may block these previews.' "$zip" "$zip.sha256" "$dmg" "$dmg.sha256"
+            --notes 'Development for macOS 13+, Intel and Apple silicon. Open Updates to update one installed app or all compatible apps, with Core last. Open the DMG and drag Core to Applications. Eject the disk, then open the installed copy. Choose that Applications folder in Core for managed installs and self-updates. Core storage works without folder approval for apps and games. Changing folders leaves previous files in place. ZIP retained for Core updates. Ad hoc signature only, no Developer ID or Apple notarization. Gatekeeper may block these previews.' "$zip" "$zip.sha256" "$dmg" "$dmg.sha256"

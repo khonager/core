@@ -301,12 +301,37 @@ class MacManager extends ChangeNotifier {
     _changed();
   }
 
-  Future<void> install(MacRelease r) async {
+  Future<bool> isIdle(MacRelease r) async {
+    final store = _store;
+    if (store == null || busy(r.id) || _launching || !_current(r)) return false;
+    try {
+      await store.requireIdle(r);
+      return identical(store, _store) && !_launching && !busy(r.id);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> install(MacRelease r) => _install(r);
+
+  Future<void> update(
+    MacRelease r, {
+    required MacInstalled expected,
+    required bool Function() isSelected,
+  }) => _install(r, expected: expected, isSelected: isSelected);
+
+  Future<void> _install(
+    MacRelease r, {
+    MacInstalled? expected,
+    bool Function()? isSelected,
+  }) async {
+    bool current() => _current(r) && (isSelected?.call() ?? true);
+    if (expected != null && (!authorized || !current())) return;
     final id = r.id;
-    if (busy(id) || !_current(r) || (r.self && restartRequired)) return;
+    if (busy(id) || !current() || (r.self && restartRequired)) return;
     if (!authorized && !await authorize()) return;
     if (_grant != null || !await _stillWritable()) return;
-    if (busy(id) || !_current(r) || _grant != null || !authorized) return;
+    if (busy(id) || !current() || _grant != null || !authorized) return;
     final cache =
         _cache ??
         Directory(
@@ -320,7 +345,12 @@ class MacManager extends ChangeNotifier {
     _changed();
     try {
       final old = await _store!.installed(r);
-      if (!_current(r) || task.cancelled) return;
+      if (!current() || task.cancelled) return;
+      if (expected != null &&
+          (old?.build != expected.build || old?.version != expected.version)) {
+        _errors[id] = 'The installed app changed. Check for updates again.';
+        return;
+      }
       if ((r.self && old == null) || (old != null && old.build >= r.build)) {
         return;
       }
@@ -340,15 +370,19 @@ class MacManager extends ChangeNotifier {
         sha: r.commit,
       );
       final file = await task.fetch(project, download, (received) {
-        if (!_current(r)) task.cancel();
+        if (!current()) task.cancel();
         _progress[id] = received / r.size;
         _changed();
       });
-      if (task.cancelled || !_current(r)) return;
+      if (task.cancelled || !current()) return;
       _progress.remove(id);
       _applying.add(id);
       _changed();
-      await _store!.install(r, file, isCurrent: () => _current(r));
+      if (expected == null) {
+        await _store!.install(r, file, isCurrent: current);
+      } else {
+        await _store!.update(r, file, expected: expected, isCurrent: current);
+      }
       if (r.self) restartRequired = true;
       try {
         await file.delete();

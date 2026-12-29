@@ -67,6 +67,18 @@ class _Feed extends Fake implements MacCatalog {
   }
 }
 
+// Keep network timers outside the widget test's fake clock.
+class _UpdatesCatalog extends MacCatalog {
+  _UpdatesCatalog(SharedPreferences prefs, http.Client client)
+    : super(prefs, client, feed(1, [game(2), witness()]));
+
+  int refreshes = 0;
+  @override
+  Future<void> refresh({bool force = false}) async {
+    if (force) refreshes++;
+  }
+}
+
 class _Manager extends Fake implements MacManager {
   @override
   final _Feed feed = _Feed();
@@ -164,6 +176,9 @@ class _Store extends Fake implements MacStore {
   MacInstalled? app;
   final commits = <List<int>>[];
   int launches = 0;
+
+  @override
+  Future<void> requireIdle(MacRelease release) async {}
 
   @override
   Future<MacInstalled?> installed(MacRelease release) async =>
@@ -1057,6 +1072,57 @@ void main() {
       expect(find.text('Installed 0.39.0 (build 2) · macOS'), findsOneWidget);
       expect(find.text('Update for macOS'), findsNothing);
       expect(find.textContaining('Stable: Installed'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'CoreApp opens Updates for installed Mac apps on the chosen channel',
+    (t) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final requests = <Uri>[];
+      final client = MockClient((request) async {
+        requests.add(request.url);
+        return http.Response('', 404);
+      });
+      final store = _Store()
+        ..committed = MacRelease.decode(game())
+        ..app = const MacInstalled(version: '0.38.0', build: 1);
+      final catalog = _UpdatesCatalog(prefs, client);
+      final manager = MacManager(catalog, store: store);
+      final library = Library(
+        mac: manager,
+        github: GitHub(client: client),
+        preferences: prefs,
+        device: _Mac(true),
+      );
+      addTearDown(library.dispose);
+      library.projects = all.where((p) => manager.available(p.id)).toList();
+      for (final p in library.projects) {
+        library.states[p.id] = ProjectState();
+      }
+      final eos = library.projects.singleWhere((p) => p.id == 'elemental');
+      await t.pumpWidget(CoreApp(library: library));
+      await t.pumpAndSettle();
+      expect(find.text('Devices'), findsOneWidget);
+      await press(t, 'Updates');
+      expect(find.text('1 update available'), findsOneWidget);
+      expect(find.text('Element of Survival'), findsOneWidget);
+      expect(find.textContaining('0.38.0 to 0.39.0'), findsOneWidget);
+      expect(find.text('Gram Witness'), findsNothing);
+      expect(find.text('Update all'), findsOneWidget);
+      expect(find.text('Update'), findsOneWidget);
+      await library.rememberChannel(eos, false);
+      await t.tap(find.byTooltip('Check for updates'));
+      await t.pumpAndSettle();
+      expect(find.text('You’re up to date'), findsOneWidget);
+      expect(find.text('Update all'), findsNothing);
+      expect(catalog.refreshes, 2);
+      expect(requests, isEmpty);
+      expect(store.commits, isEmpty);
+      await t.pageBack();
+      await t.pumpAndSettle();
+      expect(find.text('Devices'), findsOneWidget);
     },
   );
 
