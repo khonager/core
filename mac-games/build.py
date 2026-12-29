@@ -19,7 +19,7 @@ BASE = ("https://github.com/khonager/core/releases/download/mac-games-preview-10
         "Elemental-0.45.0-macOS-universal.zip", "Elemental-0.45.0-macOS-universal.zip",
         332895509, "1b07b593406f26248b376d57a60cb7672bac043d04aa0d27b93d7ddb26a878ac")
 BASE_PACK = "f92e43c8c6ab44e32cb7b56ad3698f606ccfab0b656329ad7b2cb69d4c9a4772"
-BASE_ENGINE = "02b1092a7337570142182574a42f2f7a983e5e2b799243a25fde73e6a764bd6f"
+BASE_ENGINE = "b96917c3475b7d3226dcc7186d458e0524db014ff7e422a0e10ebc3ae0b0b36d"
 OUT = Path("mac-dist").resolve()
 CACHE = Path("mac-inputs").resolve()
 
