@@ -4,6 +4,9 @@ import '../domain/project.dart';
 import '../data/library.dart';
 import '../data/linux_download.dart' show LinuxBuild;
 import '../data/windows_games.dart';
+import 'windows_storage.dart';
+
+export 'windows_storage.dart' show showInstallationFolders;
 
 bool managedWindows(Project p) => WindowsGames.localItem(p) != null;
 
@@ -49,6 +52,37 @@ class _WindowsInstallState extends State<WindowsInstall> {
           'Could not verify the local installation. Your files have been kept.';
     }
     if (mounted) setState(() => working = false);
+  }
+
+  Future<void> folder({required bool move}) async {
+    final version = installed;
+    if (working || games.busy || version == null) return;
+    setState(() => working = true);
+    try {
+      if (move) {
+        await showInstallationFolders(
+          context,
+          widget.library,
+          manager: games,
+          single: (widget.project, version),
+        );
+      } else {
+        await games.openFolder(WindowsGames.localItem(widget.project)!);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              e is WindowsMoveFailure
+                  ? e.message
+                  : 'Could not open the installation folder. Check the drive and try again.',
+            ),
+          ),
+        );
+      }
+    }
+    if (mounted) await inspect();
   }
 
   Future<void> act(bool launch, {LinuxBuild? approved}) async {
@@ -137,6 +171,26 @@ class _WindowsInstallState extends State<WindowsInstall> {
               ),
             ),
           ],
+          if (installed != null)
+            Wrap(
+              spacing: 8,
+              children: [
+                TextButton.icon(
+                  onPressed: working || games.busy
+                      ? null
+                      : () => folder(move: false),
+                  icon: const Icon(Icons.folder_open_rounded),
+                  label: const Text('Open installation folder'),
+                ),
+                TextButton.icon(
+                  onPressed: working || games.busy
+                      ? null
+                      : () => folder(move: true),
+                  icon: const Icon(Icons.drive_file_move_outline),
+                  label: const Text('Move installation'),
+                ),
+              ],
+            ),
           if (games.status.isNotEmpty) Text(games.status),
           if (games.busy)
             TextButton(onPressed: games.cancel, child: const Text('Cancel')),

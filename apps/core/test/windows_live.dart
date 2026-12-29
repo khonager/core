@@ -85,7 +85,7 @@ void main() {
           '${profile.path}/CoreManagedGames/TipStroke-0.1.2-preview.1',
         );
         if (pair.$1 == Item.tipstroke) {
-          expect(build.version, '0.1.3-dev.220572505');
+          expect(build.version, '0.1.3-dev.220715342');
           final old = await client.get(
             Uri.parse(
               'https://github.com/khonager/TipStroke/releases/download/windows-v0.1.2-preview.1/TipStroke-Windows-x64.zip',
@@ -227,6 +227,25 @@ void main() {
               'sha256:135f611ea94876cf29abe8d6bfb95532dc69979bdea8e67ee5bcdce9e1306fc6',
           cancelled: () => false,
         );
+        if (Platform.isWindows) {
+          final dest = await Directory.systemTemp.createTemp('core-odd-move-');
+          addTearDown(() => dest.delete(recursive: true));
+          final save = File('${profile.path}/existing.save')
+            ..writeAsStringSync('keep');
+          expect(await games.installed(Item.odd), '1.5.0');
+          await games.moveInstallation(Item.odd, dest.path, '1.5.0');
+          expect(await games.installed(Item.odd), '1.5.0');
+          final moved = Directory(games.location(Item.odd, '1.5.0'));
+          expect(
+            FileSystemEntity.identicalSync(
+              moved.parent.parent.path,
+              '${dest.path}/CoreManagedGames',
+            ),
+            isTrue,
+          );
+          expect(previous.existsSync(), isFalse);
+          expect(save.readAsStringSync(), 'keep');
+        }
       } else {
         await previous.delete();
       }
@@ -331,7 +350,20 @@ void main() {
         await statusServer;
         expect(sender.pending, isNull);
         final title = windowsTitles[item]!;
-        final dir = '$path/$title-$v/$title-Windows';
+        final dir = '${games.location(item, v)}/$title-Windows';
+        if (Platform.isWindows && item == Item.odd && source != null) {
+          expect(
+            FileSystemEntity.identicalSync(
+              Directory(games.location(item, v)).parent.path,
+              Directory(games.location(item, '1.5.0')).parent.path,
+            ),
+            isTrue,
+          );
+          expect(
+            File('${profile.path}/existing.save').readAsStringSync(),
+            'keep',
+          );
+        }
         if (Platform.isWindows) {
           final run = await Process.run(
             '$dir/$title.exe',
@@ -354,7 +386,9 @@ void main() {
       }
       if (source != null) {
         expect(
-          File('${previous.path}/OddShift-Windows/OddShift.exe').existsSync(),
+          File(
+            '${games.location(Item.odd, "1.5.0")}/OddShift-Windows/OddShift.exe',
+          ).existsSync(),
           true,
         );
       }

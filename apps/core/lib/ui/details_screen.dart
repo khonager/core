@@ -37,6 +37,8 @@ class _DetailsScreenState extends State<DetailsScreen> {
   bool busy = false, copying = false;
   bool initialMetadataReady = false;
   bool refreshingDetails = false;
+  bool historyRequested = false;
+  bool get catalogOnly => !historyRequested && lib.windowsAppFeed(p);
   Future<void>? initialRefresh;
   final selectedReleaseTags = <bool, String>{};
   (bool, String?, List<Release>)? verification;
@@ -70,6 +72,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
     });
     buildPoll = Timer.periodic(const Duration(minutes: 2), (_) {
       if (mounted &&
+          !catalogOnly &&
           lib.states[p.id]?.recentRuns.any(
                 (run) => run.status == BuildStatus.running,
               ) ==
@@ -82,6 +85,10 @@ class _DetailsScreenState extends State<DetailsScreen> {
   }
 
   Future<void> loadProject() async {
+    if (catalogOnly) {
+      await lib.windowsCatalog!.refresh();
+      return;
+    }
     checkInstallation();
     await lib.refreshProject(p, automatic: true);
     if (!mounted) return;
@@ -113,6 +120,15 @@ class _DetailsScreenState extends State<DetailsScreen> {
 
   Future<void> refreshDetails() async {
     if (refreshingDetails) return;
+    if (catalogOnly) {
+      setState(() => refreshingDetails = true);
+      try {
+        await lib.windowsCatalog!.refresh(force: true);
+      } finally {
+        if (mounted) setState(() => refreshingDetails = false);
+      }
+      return;
+    }
     if (lib.device.windowsX64) {
       unawaited(lib.gameFeedFor(p.id)?.refresh(force: true));
       unawaited(lib.windowsCatalog?.refresh(force: true));
@@ -649,7 +665,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
   Future<void> selectChannel(bool development) async {
     setState(() => dev = development);
     checkInstallation();
-    lib.refreshCommits(p, dev: dev);
+    if (!catalogOnly) lib.refreshCommits(p, dev: dev);
     try {
       if (await lib.rememberChannel(p, development)) return;
     } catch (_) {
@@ -921,6 +937,17 @@ class _DetailsScreenState extends State<DetailsScreen> {
                 const SizedBox(height: 20),
               ],
               if (managed) ...[
+                if (lib.windowsAppFeed(p) && lib.windowsCatalog!.stale) ...[
+                  Text(
+                    lib.windowsCatalog!.lastCheck == null
+                        ? 'Using bundled Windows releases. Reconnect and refresh to check again.'
+                        : 'Saved Windows releases · last checked ${lib.windowsCatalog!.lastCheck!.toLocal().toString().substring(0, 16)}',
+                  ),
+                  TextButton(
+                    onPressed: refreshingDetails ? null : refreshDetails,
+                    child: const Text('Retry catalog'),
+                  ),
+                ],
                 WindowsInstall(
                   key: ValueKey('windows-${p.id}'),
                   library: lib,
@@ -1229,50 +1256,61 @@ class _DetailsScreenState extends State<DetailsScreen> {
               ],
               const Divider(),
               const SizedBox(height: 20),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Build activity',
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Refresh build activity',
-                    onPressed: s.loading ? null : () => lib.refreshBuilds(p),
-                    icon: const Icon(Icons.refresh_rounded),
-                  ),
-                ],
-              ),
-              BuildActivity(
-                reload: () => lib.refreshBuilds(p),
-                builder: (_) => Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+              if (catalogOnly)
+                TextButton.icon(
+                  onPressed: () {
+                    setState(() => historyRequested = true);
+                    initialRefresh = loadProject();
+                  },
+                  icon: const Icon(Icons.history_rounded),
+                  label: const Text('Load GitHub activity'),
+                )
+              else ...[
+                Row(
                   children: [
-                    if (s.buildError != null)
-                      Notice(
-                        s.buildError!,
-                        onRetry: lib.github.rateLimited
-                            ? null
-                            : () => lib.refreshProject(p),
-                        onSignIn:
-                            lib.device.secureStorage &&
-                                lib.auth.configured &&
-                                !lib.github.connected
-                            ? signIn
-                            : null,
+                    Expanded(
+                      child: Text(
+                        'Build activity',
+                        style: Theme.of(context).textTheme.titleLarge,
                       ),
-                    if (s.runs.isEmpty && !s.loading && s.buildError == null)
-                      const Text('No recent workflow runs.'),
-                    if (s.loading)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 8),
-                        child: LinearProgressIndicator(),
-                      ),
-                    ...buildActivity(s),
+                    ),
+                    IconButton(
+                      tooltip: 'Refresh build activity',
+                      onPressed: s.loading ? null : () => lib.refreshBuilds(p),
+                      icon: const Icon(Icons.refresh_rounded),
+                    ),
                   ],
                 ),
-              ),
+                BuildActivity(
+                  reload: () => lib.refreshBuilds(p),
+                  builder: (_) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (s.buildError != null)
+                        Notice(
+                          s.buildError!,
+                          onRetry: lib.github.rateLimited
+                              ? null
+                              : () => lib.refreshProject(p),
+                          onSignIn:
+                              lib.device.secureStorage &&
+                                  lib.auth.configured &&
+                                  !lib.github.connected
+                              ? signIn
+                              : null,
+                        ),
+                      if (s.runs.isEmpty && !s.loading && s.buildError == null)
+                        const Text('No recent workflow runs.'),
+                      if (s.loading)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 8),
+                          child: LinearProgressIndicator(),
+                        ),
+                      ...buildActivity(s),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
               TextButton.icon(
                 onPressed: () => open(
@@ -1309,74 +1347,79 @@ class _DetailsScreenState extends State<DetailsScreen> {
                 ),
               ),
               if (lib.deviceError != null) Notice(lib.deviceError!),
-              if (s.checked != null)
-                Center(
-                  child: Text(
-                    'Last synced ${s.checked!.toLocal().toString().substring(0, 16)}',
-                    style: Theme.of(context).textTheme.bodySmall,
+              if (!catalogOnly) ...[
+                if (s.checked != null)
+                  Center(
+                    child: Text(
+                      'Last synced ${s.checked!.toLocal().toString().substring(0, 16)}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                   ),
+                const SizedBox(height: 28),
+                const Divider(),
+                const SizedBox(height: 20),
+                Text(
+                  dev ? 'Recent development commits' : 'Recent commits',
+                  style: Theme.of(context).textTheme.titleLarge,
                 ),
-              const SizedBox(height: 28),
-              const Divider(),
-              const SizedBox(height: 20),
-              Text(
-                dev ? 'Recent development commits' : 'Recent commits',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 8),
-              if (lib.commitsErrors[lib.commitKey(p, dev)] case final error?)
-                Text(error, style: Theme.of(context).textTheme.bodySmall),
-              if (lib.commitsLoading.contains(lib.commitKey(p, dev)))
-                const LinearProgressIndicator(),
-              if (!lib.commitsLoading.contains(lib.commitKey(p, dev)) &&
-                  rows.isEmpty)
-                const Text('No recent commits available.'),
-              for (final (index, commit) in rows.indexed) ...[
-                if (index == boundary)
-                  Row(
-                    children: [
-                      const Expanded(child: Divider()),
-                      Flexible(
-                        flex: 4,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          child: Text(
-                            'Not installed ↑',
-                            semanticsLabel:
-                                'Changes above are not installed. Installed commit follows.',
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.labelSmall
-                                ?.copyWith(
-                                  color: Theme.of(context).colorScheme.primary,
-                                ),
+                const SizedBox(height: 8),
+                if (lib.commitsErrors[lib.commitKey(p, dev)] case final error?)
+                  Text(error, style: Theme.of(context).textTheme.bodySmall),
+                if (lib.commitsLoading.contains(lib.commitKey(p, dev)))
+                  const LinearProgressIndicator(),
+                if (!lib.commitsLoading.contains(lib.commitKey(p, dev)) &&
+                    rows.isEmpty)
+                  const Text('No recent commits available.'),
+                for (final (index, commit) in rows.indexed) ...[
+                  if (index == boundary)
+                    Row(
+                      children: [
+                        const Expanded(child: Divider()),
+                        Flexible(
+                          flex: 4,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            child: Text(
+                              'Not installed ↑',
+                              semanticsLabel:
+                                  'Changes above are not installed. Installed commit follows.',
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.primary,
+                                  ),
+                            ),
                           ),
                         ),
-                      ),
-                      const Expanded(child: Divider()),
-                    ],
+                        const Expanded(child: Divider()),
+                      ],
+                    ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: commitIndicator(s.commitStatus(commit, target)),
+                    minLeadingWidth: 20,
+                    title: Text(commit.title),
+                    subtitle: Text(commitSubtitle(context, commit, now)),
+                    trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+                    onTap: () => open(commit.url),
                   ),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: commitIndicator(s.commitStatus(commit, target)),
-                  minLeadingWidth: 20,
-                  title: Text(commit.title),
-                  subtitle: Text(commitSubtitle(context, commit, now)),
-                  trailing: const Icon(Icons.open_in_new_rounded, size: 18),
-                  onTap: () => open(commit.url),
-                ),
+                ],
+                if (rows.isNotEmpty &&
+                    (lib.commitsHasMore[lib.commitKey(p, dev)] ??
+                        rows.length % 5 == 0))
+                  Center(
+                    child: TextButton(
+                      onPressed:
+                          lib.commitsLoading.contains(lib.commitKey(p, dev))
+                          ? null
+                          : () =>
+                                lib.refreshCommits(p, dev: dev, loadMore: true),
+                      child: const Text('Load more commits'),
+                    ),
+                  ),
               ],
-              if (rows.isNotEmpty &&
-                  (lib.commitsHasMore[lib.commitKey(p, dev)] ??
-                      rows.length % 5 == 0))
-                Center(
-                  child: TextButton(
-                    onPressed:
-                        lib.commitsLoading.contains(lib.commitKey(p, dev))
-                        ? null
-                        : () => lib.refreshCommits(p, dev: dev, loadMore: true),
-                    child: const Text('Load more commits'),
-                  ),
-                ),
             ],
           ),
         ),

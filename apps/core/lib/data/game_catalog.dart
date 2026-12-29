@@ -76,6 +76,7 @@ class GameCatalog extends _PublicCatalog<GameFeed> {
 
 class WindowsCatalog extends _PublicCatalog<WindowsFeed> {
   static final endpoint = GameCatalog.endpoint.resolve('windows-v3.json');
+  DateTime? get lastCheck => _lastSuccess;
   WindowsCatalog(
     SharedPreferences prefs,
     http.Client httpClient,
@@ -103,7 +104,7 @@ class _PublicCatalog<T extends Object> extends ChangeNotifier {
   final http.Client client;
   late T current;
   String? _etag;
-  DateTime? _checked;
+  DateTime? _checked, _lastSuccess;
   Future<void>? _active;
   Completer<void>? _abort;
   bool _disposed = false;
@@ -135,7 +136,9 @@ class _PublicCatalog<T extends Object> extends ChangeNotifier {
       _raw = raw;
       _etag = _safe(stored['etag']);
       final last = DateTime.tryParse(stored['checked'] as String);
-      if (last != null && !last.isAfter(DateTime.now())) _checked = last;
+      if (last != null && !last.isAfter(DateTime.now())) {
+        _lastSuccess = _checked = last;
+      }
     } catch (_) {
       /* Missing, corrupt or older than the bundled catalog. */
     }
@@ -211,6 +214,7 @@ class _PublicCatalog<T extends Object> extends ChangeNotifier {
   }
 
   Future<void> _load() async {
+    final wasStale = stale;
     final abort = _abort = Completer<void>();
     final deadline = Timer(const Duration(seconds: 12), () {
       if (!abort.isCompleted) abort.complete();
@@ -227,7 +231,7 @@ class _PublicCatalog<T extends Object> extends ChangeNotifier {
         await res.stream.listen(null).cancel();
         final now = DateTime.now();
         await _save(_raw, _etag, now);
-        _checked = now;
+        _lastSuccess = _checked = now;
         stale = false;
         return;
       }
@@ -255,7 +259,7 @@ class _PublicCatalog<T extends Object> extends ChangeNotifier {
       current = feed;
       _raw = raw;
       _etag = tag;
-      _checked = now;
+      _lastSuccess = _checked = now;
       stale = false;
       if (changed) notifyListeners();
     } catch (_) {
@@ -281,6 +285,9 @@ class _PublicCatalog<T extends Object> extends ChangeNotifier {
     } finally {
       deadline.cancel();
       _abort = null;
+      if (!_disposed && this is WindowsCatalog && wasStale != stale) {
+        notifyListeners();
+      }
     }
   }
 

@@ -12,6 +12,8 @@ dependencies:
   material_ui: ^1.14.0
   http: ^1.6.0
   crypto: ^3.0.7
+  ffi: ^2.2.0
+  win32: ^6.4.0
   cryptography: ^2.9.0
   basic_utils: ^5.8.2
   qr: ^3.0.2

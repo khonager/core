@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:ffi' show Abi;
 import 'dart:io' hide Link;
 import 'package:crypto/crypto.dart';
@@ -12,6 +13,8 @@ import '../platform/linux_archive.dart';
 import 'lan_target.dart';
 import 'library.dart';
 import 'linux_download.dart';
+import '../platform/windows_folders.dart';
+part 'windows_locations.dart';
 
 // Public, reviewed x64 releases only. The remote peer has no input into the
 // executable, folder, channel, digest, process arguments or release location.
@@ -336,12 +339,43 @@ class WindowsCatalogBehind implements Exception {
 }
 
 class WindowsGames extends ChangeNotifier {
-  WindowsGames(this.library, {Directory? profile}) : _profile = profile;
+  WindowsGames(
+    this.library, {
+    Directory? profile,
+    Future<void> Function(Directory)? explorer,
+    int Function(Directory)? freeBytes,
+    bool Function(File)? idle,
+  }) : _profile = profile,
+       _explorer = explorer ?? openWindowsFolder,
+       _free = freeBytes ?? windowsFreeBytes,
+       _idle = idle ?? windowsExecutableIdle;
+  final Future<void> Function(Directory) _explorer;
+  final int Function(Directory) _free;
+  final bool Function(File) _idle;
+  late final _locations = _WindowsLocations(this);
+  bool _moving = false, _moveCancelled = false;
+  String get defaultLocation => _locations.defaultLocation;
+  Future<String?> pickLocation() async => (await pickWindowsFolder())?.path;
+  Future<void> setDefaultLocation(String? path) => _locations.setDefault(path);
+  String location(Item item, String version) => _release(item, version).path;
+  Future<String> moveInstallation(
+    Item item,
+    String path,
+    String expectedVersion,
+  ) => _locations.move(item, path, expectedVersion);
+  Future<void> openFolder(Item item) => _locations.locked(() async {
+    final version = await installed(item);
+    require(version != null && !_disposed);
+    final dir = _release(item, version!);
+    checkWindowsFolder(dir);
+    await _explorer(dir);
+  });
   final Library library;
   final Directory? _profile;
   LinuxDownload? _transfer;
   bool _disposed = false;
-  bool get busy => _transfer != null;
+  bool _installing = false, _cancelInstall = false;
+  bool get busy => _moving || _installing || _transfer != null;
   String status = '';
   double? _progress;
   double? get progress => _progress;
@@ -358,7 +392,12 @@ class WindowsGames extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
-  void cancel() => _transfer?.cancel();
+  void cancel() {
+    _moveCancelled = true;
+    _cancelInstall = true;
+    _transfer?.cancel();
+  }
+
   @override
   void dispose() {
     _disposed = true;
@@ -377,7 +416,9 @@ class WindowsGames extends ChangeNotifier {
     require(
       parent.isAbsolute && _type(parent.path) == FileSystemEntityType.directory,
     );
-    final dir = Directory('${parent.path}/CoreManagedGames');
+    checkWindowsFolder(parent);
+    final dir = Directory(_under(parent.path, 'CoreManagedGames'));
+    checkWindowsPath(dir.path, allowMissing: true);
     if (_type(dir.path) == FileSystemEntityType.notFound) dir.createSync();
     require(_type(dir.path) == FileSystemEntityType.directory);
     return dir;
@@ -456,7 +497,9 @@ class WindowsGames extends ChangeNotifier {
 
   Directory _release(Item item, String version) {
     require(_versions(item).containsKey(version));
-    return Directory('${_base.path}/${_titles[item]}-$version');
+    return Directory(
+      _under(_locations.root(item).path, '${_titles[item]}-$version'),
+    );
   }
 
   static Item? localItem(Project p) =>
@@ -584,20 +627,22 @@ class WindowsGames extends ChangeNotifier {
     await _install(p, item, build, old, local: true);
   }
 
-  Future<void> launchLocal(Project p, String version) async {
-    require(library.device.windowsX64 && !library.device.android);
-    final item = localItem(p)!;
-    final exe = await _verify(_release(item, version), item, version);
-    require(
-      Platform.isWindows && library.device.windows && !_disposed && !busy,
-    );
-    await Process.start(
-      exe.path,
-      const [],
-      workingDirectory: exe.parent.path,
-      mode: ProcessStartMode.detached,
-    );
-  }
+  Future<void> launchLocal(Project p, String version) =>
+      _locations.locked(() async {
+        require(library.device.windowsX64 && !library.device.android);
+        final item = localItem(p)!;
+        require(await installed(item) == version);
+        final exe = _verifiedExecutable!;
+        require(
+          Platform.isWindows && library.device.windows && !_disposed && !busy,
+        );
+        await Process.start(
+          exe.path,
+          const [],
+          workingDirectory: exe.parent.path,
+          mode: ProcessStartMode.detached,
+        );
+      });
 
   String _folder(Item item, String version) => item == Item.elemental
       ? 'Elemental-Crossing-v${version.endsWith(".0") ? version.substring(0, version.length - 2) : version}-Windows'
@@ -673,9 +718,34 @@ class WindowsGames extends ChangeNotifier {
   }
 
   Future<File> _verify(Directory release, Item item, String version) async {
+    checkWindowsFolder(release);
+    // Junctions are directories to dart:io on some Windows versions. Check
+    // each component before descending, including inside Flutter packages.
+    void validate(Directory dir) {
+      for (final entry in dir.listSync(followLinks: false)) {
+        checkWindowsPath(entry.path);
+        if (entry is Directory) {
+          validate(entry);
+        } else {
+          require(entry is File);
+        }
+      }
+    }
+
+    validate(release);
     final title = _titles[item]!;
     final bundle = _package(item, version);
     if (bundle != null) return bundle.release.verify(release, bundle.index);
+    if (item != Item.tipstroke) {
+      final allowed = {
+        _folder(item, version),
+        if (item == Item.currents || item == Item.gram) 'package.zip',
+      };
+      for (final e in release.listSync(followLinks: false)) {
+        require(allowed.remove(_leaf(e)));
+      }
+      require(allowed.isEmpty);
+    }
     if (item == Item.currents || item == Item.gram) {
       return _verifyPrivate(release, item, version);
     }
@@ -757,7 +827,7 @@ class WindowsGames extends ChangeNotifier {
     // cannot treat it as absent. A name may veto, never authorize, a build.
     final prefix = '${_titles[item]}-'.toLowerCase();
     final managed = RegExp(r'^\d+\.\d+\.\d+(?:-(?:dev|preview)\.\d+)?$');
-    for (final entry in _base.listSync(followLinks: false)) {
+    for (final entry in _locations.root(item).listSync(followLinks: false)) {
       if (entry is File) continue;
       final name = entry.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
       if (!name.toLowerCase().startsWith(prefix)) continue;
@@ -796,12 +866,53 @@ class WindowsGames extends ChangeNotifier {
     String? previous, {
     bool local = false,
   }) async {
+    require(!busy && !_disposed);
+    _installing = true;
+    _cancelInstall = false;
+    try {
+      await _locations.locked(() async {
+        _show('Checking installation…', progress: 0);
+        require(await installed(item) == previous);
+        if (_disposed || _cancelInstall) {
+          _show('Transfer cancelled.');
+          return;
+        }
+        if (previous != null &&
+            Platform.isWindows &&
+            !_idle(_verifiedExecutable!)) {
+          throw _closeFirst;
+        }
+        final prior = _locations.root(item);
+        final dest = _locations.installRoot(item, previous);
+        await _installInto(project, item, build, previous, prior, dest, local);
+      });
+    } on WindowsMoveFailure catch (e) {
+      _show(e.message);
+    } catch (_) {
+      _show(
+        'Installation changed or is unavailable. Check the folder and retry.',
+      );
+    } finally {
+      _installing = false;
+      _show(status);
+    }
+  }
+
+  Future<void> _installInto(
+    Project project,
+    Item item,
+    LinuxBuild build,
+    String? previous,
+    Directory prior,
+    Directory dest,
+    bool local,
+  ) async {
     final bundle = _package(item, build.version);
     final transfer = _transfer = LinuxDownload(
       item == Item.currents || item == Item.gram
           ? library.github
           : library.publicGitHub,
-      _base,
+      dest,
       app: bundle?.release,
     );
     try {
@@ -816,7 +927,7 @@ class WindowsGames extends ChangeNotifier {
       );
       require(!transfer.cancelled);
       _show('Verifying ${project.name}…');
-      final stage = await _base.createTemp('.stage-');
+      final stage = await dest.createTemp('.stage-');
       try {
         final title = _titles[item]!;
         if (bundle != null) {
@@ -852,7 +963,15 @@ class WindowsGames extends ChangeNotifier {
         }
         await _verify(stage, item, build.version);
         require(await installed(item) == previous);
-        final finalDir = _release(item, build.version);
+        if (previous != null &&
+            Platform.isWindows &&
+            !_idle(_verifiedExecutable!)) {
+          throw _closeFirst;
+        }
+        final finalDir = Directory(
+          _under(dest.path, '${_titles[item]}-${build.version}'),
+        );
+        checkWindowsPath(finalDir.path, allowMissing: true);
         require(
           !transfer.cancelled &&
               !_disposed &&
@@ -862,6 +981,7 @@ class WindowsGames extends ChangeNotifier {
               _type(finalDir.path) == FileSystemEntityType.notFound,
         );
         stage.renameSync(finalDir.path);
+        _locations.activate(item, prior, dest);
         _show(
           local
               ? 'Installed ${build.version}.'
@@ -877,11 +997,13 @@ class WindowsGames extends ChangeNotifier {
           await stage.delete(recursive: true);
         }
       }
+    } on WindowsMoveFailure catch (e) {
+      _show(e.message);
     } catch (_) {
       _show(
         transfer.cancelled
             ? 'Transfer cancelled.'
-            : 'Could not verify or install the game. Previous files kept.',
+            : 'Could not verify or install this release. Previous files kept.',
       );
     } finally {
       _transfer = null;
@@ -975,14 +1097,17 @@ class WindowsGames extends ChangeNotifier {
         );
         if (action == Permission.launch) {
           final v = before.installed!;
-          final file = await _verify(_release(item, v), item, v);
-          require(await valid() && ready() && Platform.isWindows);
-          await Process.start(
-            file.path,
-            const [],
-            workingDirectory: file.parent.path,
-            mode: ProcessStartMode.detached,
-          );
+          await _locations.locked(() async {
+            require(await installed(item) == v);
+            final file = _verifiedExecutable!;
+            require(await valid() && ready() && Platform.isWindows);
+            await Process.start(
+              file.path,
+              const [],
+              workingDirectory: file.parent.path,
+              mode: ProcessStartMode.detached,
+            );
+          });
           return Receipt.launchRequested;
         }
         require(

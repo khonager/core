@@ -160,6 +160,15 @@ class _LibraryScreenState extends State<LibraryScreen>
                                   onPressed: () => widget.onGames!(null),
                                   icon: const Icon(Icons.arrow_back_rounded),
                                 ),
+                              if (device.windowsX64)
+                                IconButton(
+                                  tooltip: 'Installation folders',
+                                  icon: const Icon(Icons.folder_open_rounded),
+                                  onPressed: () => showInstallationFolders(
+                                    context,
+                                    widget.library,
+                                  ),
+                                ),
                               PopupMenuButton<AppSort>(
                                 tooltip: 'Sort apps',
                                 icon: const Icon(Icons.sort_rounded),
@@ -197,6 +206,13 @@ class _LibraryScreenState extends State<LibraryScreen>
                               ),
                             ],
                           ),
+                          if (device.windowsX64 &&
+                              const String.fromEnvironment(
+                                'CORE_WINDOWS_PREVIEW',
+                              ).isNotEmpty)
+                            const Text(
+                              'Windows preview ${String.fromEnvironment("CORE_WINDOWS_PREVIEW")}',
+                            ),
                           if (desktop)
                             CatalogFilters(
                               filter,

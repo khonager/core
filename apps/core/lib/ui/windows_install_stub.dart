@@ -15,3 +15,8 @@ class WindowsInstall extends SizedBox {
 
 bool windowsBuildAvailable(Library? library, Project p) => false;
 Future<Set<String>> offlineWindowsTitles(Library library) async => {};
+
+Future<void> showInstallationFolders(
+  BuildContext context,
+  Library library,
+) async {}

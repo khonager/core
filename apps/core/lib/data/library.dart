@@ -33,6 +33,14 @@ class Library extends ChangeNotifier {
   GameCatalog? gameFeedFor(String id) =>
       id == 'glowferry' ? extraGames : gameCatalog;
   final WindowsCatalog? windowsCatalog;
+  bool windowsAppFeed(Project p) =>
+      device.windowsX64 &&
+      (windowsCatalog?.current.builds.any(
+            (b) =>
+                b.release.policy.project == p.id &&
+                b.release.policy.repo == p.repository,
+          ) ??
+          false);
 
   // Public games start anonymously and share only the HTTP transport.
   late final publicGitHub = GitHub(client: github.client);
@@ -257,15 +265,30 @@ class Library extends ChangeNotifier {
 
   Future<void> _refresh({required bool automatic}) async {
     if (refreshing) return;
-    if (device.windowsX64) {
-      unawaited(gameCatalog?.refresh(force: !automatic));
-      unawaited(extraGames?.refresh(force: !automatic));
-      unawaited(windowsCatalog?.refresh(force: !automatic));
-    }
     refreshing = true;
     refreshNotice = null;
     changed();
     await pollDevice();
+    if (device.windowsX64) {
+      await Future.wait([
+        ?gameCatalog?.refresh(force: !automatic),
+        ?extraGames?.refresh(force: !automatic),
+        ?windowsCatalog?.refresh(force: !automatic),
+      ]);
+      if (windowsCatalog != null) {
+        // Only the desktop feeds are needed here. Keep repository activity
+        // and optional authenticated projects on their own details route.
+        if (windowsCatalog!.stale ||
+            gameCatalog?.stale == true ||
+            extraGames?.stale == true) {
+          refreshNotice =
+              'Showing saved Windows releases. Reconnect and refresh to check again.';
+        }
+        refreshing = false;
+        changed();
+        return;
+      }
+    }
     for (final project in projects) {
       if (github.rateLimited) {
         final state = states[project.id]!;
@@ -706,7 +729,11 @@ class Library extends ChangeNotifier {
       final app = windowsCatalog?.current.builds
           .where((b) => b.release.policy.project == p.id)
           .lastOrNull;
-      if (app != null) return 'Latest ${app.release.version}';
+      if (app != null) {
+        return windowsCatalog!.stale
+            ? 'Saved ${app.release.version}'
+            : 'Latest ${app.release.version}';
+      }
       final live = gameFeedFor(
         p.id,
       )?.current.windows.where((w) => w.game == p.id).lastOrNull;

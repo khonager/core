@@ -1,5 +1,6 @@
 import 'dart:convert';
-import 'dart:ffi';
+import '../platform/windows_folders.dart' show windowsExecutableIdle;
+export '../platform/windows_folders.dart' show windowsExecutableIdle;
 import 'dart:io';
 
 import '../domain/project.dart';
@@ -206,60 +207,5 @@ class WindowsUpdates extends UpdateSource {
   void dispose() {
     _closed = true;
     _games.dispose();
-  }
-}
-
-final _kernel = DynamicLibrary.open('kernel32.dll');
-
-// A mapped Windows image cannot be opened exclusively for writing. OPEN_EXISTING
-// never creates or truncates a file. Close the handle without writing any bytes.
-// Access denied, missing files and sharing violations all veto an update.
-bool windowsExecutableIdle(File executable) {
-  if (!Platform.isWindows) return false;
-  try {
-    if (FileSystemEntity.typeSync(executable.path, followLinks: false) !=
-        FileSystemEntityType.file) {
-      return false;
-    }
-    final kernel = _kernel;
-    final alloc = kernel
-        .lookupFunction<
-          Pointer<Uint16> Function(Uint32, IntPtr),
-          Pointer<Uint16> Function(int, int)
-        >('LocalAlloc');
-    final free = kernel
-        .lookupFunction<
-          Pointer<Uint16> Function(Pointer<Uint16>),
-          Pointer<Uint16> Function(Pointer<Uint16>)
-        >('LocalFree');
-    final open = kernel
-        .lookupFunction<
-          IntPtr Function(
-            Pointer<Uint16>,
-            Uint32,
-            Uint32,
-            IntPtr,
-            Uint32,
-            Uint32,
-            IntPtr,
-          ),
-          int Function(Pointer<Uint16>, int, int, int, int, int, int)
-        >('CreateFileW');
-    final close = kernel
-        .lookupFunction<Int32 Function(IntPtr), int Function(int)>(
-          'CloseHandle',
-        );
-    final path = executable.path.codeUnits;
-    final buffer = alloc(0, (path.length + 1) * 2);
-    if (buffer == nullptr) return false;
-    try {
-      buffer.asTypedList(path.length + 1).setAll(0, [...path, 0]);
-      final handle = open(buffer, 0x40000000, 0, 0, 3, 0x00200000, 0);
-      return handle != -1 && close(handle) != 0;
-    } finally {
-      free(buffer);
-    }
-  } catch (_) {
-    return false;
   }
 }
