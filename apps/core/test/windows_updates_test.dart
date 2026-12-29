@@ -1,88 +1,27 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'package:core_app/ui/windows_install.dart';
-import 'package:core_app/main.dart' show CoreApp;
-import 'package:material_ui/material_ui.dart';
 
 import 'package:core_app/data/game_catalog.dart';
 import 'package:core_app/data/github.dart';
 import 'package:core_app/data/library.dart';
-import 'package:core_app/data/linux_download.dart' show LinuxBuild;
 import 'package:core_app/data/update_queue.dart';
 import 'package:core_app/data/windows_games.dart';
 import 'package:core_app/data/windows_updates.dart';
 import 'package:core_app/domain/project.dart';
 import 'package:core_app/platform/catalog_link.dart' show Item;
-import 'package:core_app/platform/device.dart';
 import 'package:core_app/platform/linux_archive.dart' show extractGame;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class _PC extends Device {
-  @override
-  bool get android => false;
-  @override
-  bool get windows => true;
-  @override
-  bool get linux => false;
-  @override
-  bool get windowsX64 => supported;
-  bool supported = true;
-}
-
-// Keep the real catalog resolver. Only simulate verified local files and the
-// transfer, including installLocal's failure-as-status behavior.
-class _Managed extends WindowsGames {
-  _Managed(super.library);
-  final versions = <Item, String>{Item.odd: '1.5.0'};
-  final calls = <String>[];
-  bool fail = false;
-  bool stop = false;
-  Completer<void>? blocked;
-  final started = Completer<void>();
-  Item? inspecting;
-  @override
-  bool get busy =>
-      blocked != null && !blocked!.isCompleted && started.isCompleted;
-  @override
-  double? get progress => 0.25;
-  @override
-  File? get verifiedExecutable => File('${inspecting!.name}.exe');
-
-  @override
-  Future<String?> installed(Item item) async {
-    inspecting = item;
-    return versions[item];
-  }
-
-  @override
-  Future<void> installLocal(Project p, {LinuxBuild? approved}) async {
-    final item = WindowsGames.localItem(p)!;
-    final guard = updateGuard!;
-    if (!guard(versions[item], verifiedExecutable)) throw StateError('Veto');
-    calls.add(p.id);
-    if (!started.isCompleted) started.complete();
-    status = 'Downloading…';
-    notifyListeners();
-    if (blocked != null) await blocked!.future;
-    if (stop || fail || !guard(versions[item], verifiedExecutable)) return;
-    versions[item] = approved!.version;
-  }
-
-  @override
-  void cancel() {
-    stop = true;
-    if (blocked?.isCompleted == false) blocked!.complete();
-  }
-}
+import 'fixtures/windows_update_fakes.dart';
 
 void main() {
   late Library library;
-  late _PC pc;
-  late _Managed games;
+  late TestWindowsDevice pc;
+  late TestWindowsGames games;
   late UpdateQueue queue;
   late Set<String> busy;
   late List<Uri> requested;
@@ -99,7 +38,7 @@ void main() {
     library = Library(
       preferences: prefs,
       github: GitHub(client: client),
-      device: pc = _PC(),
+      device: pc = TestWindowsDevice(),
       gameCatalog: GameCatalog(
         prefs,
         client,
@@ -113,7 +52,7 @@ void main() {
             .map(Project.fromJson)
             .map((p) => p.windowsReleaseProject)
             .toList();
-    games = _Managed(library);
+    games = TestWindowsGames(library);
     busy = {};
     queue = UpdateQueue(
       WindowsUpdates(
@@ -126,70 +65,12 @@ void main() {
     addTearDown(queue.dispose);
   });
 
-  for (final detailsFirst in [false, true]) {
-    testWidgets(
-      'Shared Windows update survives navigation (details first $detailsFirst)',
-      (t) async {
-        t.view.devicePixelRatio = 1;
-        t.view.physicalSize = const Size(1280, 800);
-        addTearDown(t.view.resetDevicePixelRatio);
-        addTearDown(t.view.resetPhysicalSize);
-        final project = app('odd-shift');
-        library.projects = [project];
-        library.states[project.id] = ProjectState();
-        games.blocked = Completer<void>();
-        library.updates = queue;
-        addTearDown(() {
-          library.updates = null;
-        });
-        if (detailsFirst) {
-          await t.pumpWidget(
-            MaterialApp(
-              home: Scaffold(
-                body: WindowsInstall(
-                  library: library,
-                  project: project,
-                  manager: games,
-                  dev: false,
-                ),
-              ),
-            ),
-          );
-          await t.pumpAndSettle();
-          await t.tap(find.text('Update for Windows'));
-          await t.pumpAndSettle();
-          expect(games.calls, ['odd-shift']);
-        }
-        await t.pumpWidget(CoreApp(library: library));
-        await t.pumpAndSettle();
-        await t.tap(find.text('Updates'));
-        await t.pump();
-        // Let the setup client's stream finish its offline catalog check.
-        await t.runAsync(() => Future<void>.delayed(Duration.zero));
-        await t.pumpAndSettle();
-        if (!detailsFirst) {
-          await t.tap(find.text('Update'));
-          await t.pumpAndSettle();
-        }
-        final running = queue.current;
-        expect(running, isNotNull);
-        expect(find.textContaining('25%'), findsOneWidget);
-        await t.tap(find.text('Library'));
-        await t.pumpAndSettle();
-        await t.tap(find.text(project.name).first);
-        await t.pumpAndSettle();
-        expect(queue.current, same(running));
-        expect(find.textContaining('25%'), findsOneWidget);
-        expect(find.text('Update for Windows'), findsNothing);
-        await t.tap(find.text('Cancel'));
-        await t.pumpAndSettle();
-        expect(games.stop, isTrue);
-        expect(games.calls, ['odd-shift']);
-        expect(games.versions[Item.odd], '1.5.0');
-        expect(queue.rows.single.stage, UpdateStage.cancelled);
-      },
-    );
-  }
+  test('Native Windows update suite has real HTTP available', () {
+    // testWidgets installs a process-wide fake HttpClient that returns 400.
+    // Keep widget registrations in their own suite.
+    expect(HttpOverrides.current, isNull);
+  });
+
   test('only installed upgrades in the selected channel on x64', () async {
     games.versions[Item.shadow] = '0.5.1';
     games.versions[Item.elemental] = '1.0.0';
