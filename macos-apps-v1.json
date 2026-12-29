@@ -1,22 +1,22 @@
 {
   "schema": "core-macos-1",
-  "revision": 2,
+  "revision": 3,
   "releases": [
     {
       "id": "trace",
       "repo": "khonager/Trace",
-      "tag": "macos-v0.1.0-dev.8",
+      "tag": "macos-v0.1.0-dev.12",
       "filename": "Trace-macOS-arm64.zip",
-      "commit": "519efc5901314f92389b4d8558fad923d4cc4121",
-      "size": 21688583,
-      "assetId": 958708266,
-      "sha256": "9eb3d7f6ade1d1156a43ced5271ecdc665cb5b15d90aa6103a5d268867ff19e9",
+      "commit": "dfc40f2387fda95843ed9af8038d0227d883386b",
+      "size": 21709443,
+      "assetId": 962348856,
+      "sha256": "1a0e65398f3040295c854bac4643ed076e0e34e254199fdd8eda98b21c5b184d",
       "channel": "development",
       "arch": "arm64",
       "bundle": "Trace.app",
       "bundleId": "de.khonager.trace.macos.dev",
       "version": "0.1.0",
-      "build": 8,
+      "build": 12,
       "executable": "Trace"
     },
     {
