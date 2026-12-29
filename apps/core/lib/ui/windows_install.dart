@@ -54,7 +54,7 @@ class _WindowsInstallState extends State<WindowsInstall> {
 
   Future<void> act(bool launch, {LinuxBuild? approved}) async {
     if (working) return;
-    final queue = widget.library.updates;
+    final queue = !launch && installed != null ? widget.library.updates : null;
     if (!launch &&
         installed != null &&
         approved != null &&

@@ -163,12 +163,12 @@ class DeckUpdates extends UpdateSource {
     return null;
   }
 
-  String? _binding(LinuxGame g) {
+  String? _binding(LinuxGame g, {bool displayed = false}) {
     final old = g.installed, next = g.offer;
     if (old == null ||
         next == null ||
         g.locked ||
-        g.checking ||
+        (g.checking && !displayed) ||
         g.needsAccess ||
         g.differentChannel ||
         !g.canInstall ||
@@ -194,7 +194,10 @@ class DeckUpdates extends UpdateSource {
   }
 
   UpdateItem? forGame(LinuxGame g, {bool fullApproved = false}) {
-    final binding = _binding(g);
+    // The Library can already display a verified offer while a background
+    // refresh is finishing. Capture exactly what was tapped, then wait and
+    // revalidate the entire binding before starting any transfer.
+    final binding = _binding(g, displayed: true);
     if (binding == null) return null;
     final build = g.offer!;
     final size = fullApproved ? build.size : g.deltaBytes ?? build.size;
@@ -209,6 +212,8 @@ class DeckUpdates extends UpdateSource {
       binding: binding,
       apply: (run) async {
         Future<void> validate() async {
+          if (g.checking) await _settle(g, () => g.checking);
+          run.check();
           await g.refreshLocal();
           run.check();
           if (_closed || _binding(g) != binding) {
@@ -234,7 +239,7 @@ class DeckUpdates extends UpdateSource {
         void report() {
           if (g.action == GameAction.downloading) {
             run.report(
-              g.tryingDelta ? 'Downloading patch…' : 'Downloading…',
+              g.tryingDelta ? 'Downloading small update…' : 'Downloading…',
               progress: g.tryingDelta && g.deltaBytes == null
                   ? null
                   : g.bytes / size,
