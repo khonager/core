@@ -14,11 +14,11 @@ import tempfile
 import zipfile
 
 GAMES = json.loads(Path(__file__).with_name("games.json").read_text())
-BASE = ("https://github.com/khonager/core/releases/download/mac-games-preview-1/"
-        "ShadowStrikeArena-0.5.4-macOS-universal.zip", "ShadowStrikeArena-0.5.4-macOS-universal.zip",
-        63950771, "cb94e2c379edeaa68d7a690ca519efbee58ef59d609d658cf90cc906d26a87f0")
-BASE_PACK = "47c2cd15d60927e7cc726bd025252e50d3506cb7142aced36002ab9eb4f22f0c"
-BASE_ENGINE = "8b073479eaef7e7b3b1f5ea563955e30c6d1e93cf4a7d0890143a93ac16973c6"
+BASE = ("https://github.com/khonager/core/releases/download/mac-games-preview-3/"
+        "ShadowStrikeArena-0.5.5-macOS-universal.zip", "ShadowStrikeArena-0.5.5-macOS-universal.zip",
+        63983199, "943e8456a76d638c38a9dc20d2f94a05234dbe62bacb5ae53b1d964689c19db0")
+BASE_PACK = "7c82653921c45967e8dfcab1b09d26dd92e03551e3382ccc0dbbe27ff656120a"
+BASE_ENGINE = "697e3c5d343cac7406460e919cd1cbb465d67249af5f8228d2a8b75df72a3d81"
 OUT = Path("mac-dist").resolve()
 CACHE = Path("mac-inputs").resolve()
 
@@ -63,7 +63,7 @@ def resources(game, dest):
         pck = dest / (game["name"] + ".pck")
         with source.open(game["pack"]) as src, pck.open("xb") as target:
             shutil.copyfileobj(src, target, 1 << 20)
-        check(pck.stat().st_size == 7517224 and digest(pck) == game["packSha256"], "PCK SHA-256")
+        check(pck.stat().st_size == 7523192 and digest(pck) == game["packSha256"], "PCK SHA-256")
         with pck.open("rb") as src:
             check(struct.unpack("<4sIIII", src.read(20)) == (b"GDPC", 4, 4, 8, 0), "PCK version")
         for notice in game["documents"]:
@@ -73,7 +73,7 @@ def resources(game, dest):
             folder = dest / "Desktop Release Notices" if notice in {"ANDROID.md", "APPLE.md"} else dest
             folder.mkdir(exist_ok=True)
             (folder / notice).write_bytes(read_member(source, key, 2000000))
-    # Keep the engine license, notices and app icon from the verified 0.5.4 Mac release.
+    # Keep the engine license, notices and app icon from the verified 0.5.5 Mac release.
     with zipfile.ZipFile(CACHE / BASE[1]) as source:
         for file in ("Godot-License.txt", "Godot-Notices.txt", "icon.icns"):
             (dest / file).write_bytes(read_member(source, "ShadowStrikeArena.app/Contents/Resources/" + file, 2000000))
@@ -134,11 +134,11 @@ def verify(app, version, build, pack):
 def smoke(app):
     # Let the real app find its own game data, without --main-pack or a source tree.
     result = subprocess.run([app / "Contents/MacOS/ShadowStrikeArena", "--headless", "--fixed-fps", "60",
-                             "--quit-after", "60"], cwd=app.parent, timeout=180,
+                             "--", "--verify"], cwd=app.parent, timeout=180,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     print("Native launch", platform.machine(), result.returncode, flush=True)
     check(result.returncode == 0 and "Godot Engine v4.8.stable" in result.stdout
-          and "ERROR:" not in result.stdout and "Failed to load" not in result.stdout,
+          and "SSA_VERIFY PASS tick=300" in result.stdout and "ERROR:" not in result.stdout and "Failed to load" not in result.stdout,
           "Mac runtime smoke failed")
 
 
@@ -167,7 +167,7 @@ def main():
         live.parent.mkdir()
         save.write_bytes(b"untouched test fixture")
         run("ditto", "-x", "-k", CACHE / BASE[1], live.parent)
-        verify(live, "0.5.4", 1, BASE_PACK)
+        verify(live, "0.5.5", 2, BASE_PACK)
         packed = archive(g, make_app(g, root / "Build", live))
         expected = digest(packed)
         run("ditto", "-x", "-k", packed, staged.parent)
@@ -176,10 +176,10 @@ def main():
         smoke(staged)
         swap(staged, live)
         verify(live, g["version"], g["build"], g["packSha256"])
-        verify(staged, "0.5.4", 1, BASE_PACK)
+        verify(staged, "0.5.5", 2, BASE_PACK)
         smoke(live)
         swap(staged, live)
-        verify(live, "0.5.4", 1, BASE_PACK)
+        verify(live, "0.5.5", 2, BASE_PACK)
         check(save.read_bytes() == b"untouched test fixture", "Save fixture")
         check(digest(packed) == expected, "Archive changed during launch")
         (OUT / "SHA256SUMS").write_text(f"{expected}  {packed.name}\n")

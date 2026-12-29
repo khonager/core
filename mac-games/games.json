@@ -1,15 +1,15 @@
 [
   {
     "name": "ShadowStrikeArena",
-    "version": "0.5.5",
-    "build": 2,
+    "version": "0.5.6",
+    "build": 3,
     "displayName": "ShadowStrike Arena",
-    "tag": "shadow-strike-arena-0.5.5",
-    "asset": "ShadowStrikeArena-0.5.5-Windows-x86_64.zip",
-    "size": 43431086,
-    "sha256": "a2e719374672f597da973ffeb78ac34efe906dccdc606455422f46b964341150",
+    "tag": "shadow-strike-arena-0.5.6",
+    "asset": "ShadowStrikeArena-0.5.6-Windows-x86_64.zip",
+    "size": 43438279,
+    "sha256": "0887db1c08b5276ec0e01aa27f8f951ccd305f8f0880a75022d07d7b30876bf5",
     "pack": "ShadowStrikeArena-Windows/ShadowStrikeArena.pck",
-    "packSha256": "7c82653921c45967e8dfcab1b09d26dd92e03551e3382ccc0dbbe27ff656120a",
+    "packSha256": "c309bb685f8863736907347b78b4c103c95bce69c2d9c50280b8c3c8ff5853c5",
     "documents": [
       "Barlow-OFL.txt",
       "Inter-OFL.txt",
