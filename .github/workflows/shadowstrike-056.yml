@@ -1,0 +1,91 @@
+name: ShadowStrike Arena 0.5.6 desktop
+on:
+  push:
+    branches: [distribution/shadow-strike-arena-0.5.6]
+permissions:
+  contents: read
+concurrency:
+  group: shadow-strike-arena-0.5.6
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/distribution/shadow-strike-arena-0.5.6' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Reproduce and verify both packages
+        run: |
+          set -euo pipefail
+          url=https://github.com/khonager/core/releases/download/shadow-strike-arena-0.5.5/ShadowStrikeArena-0.5.5
+          curl --proto '=https' --proto-redir '=https' -fLsS --retry 3 "$url-Linux-x86_64.tar.gz" -o base.tar.gz
+          curl --proto '=https' --proto-redir '=https' -fLsS --retry 3 "$url-Windows-x86_64.zip" -o base.zip
+          curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 -o "$RUNNER_TEMP/runtime.tar.gz" \
+            https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.12.16%2B20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz
+          echo "482ab7e324d42b0701f9ae88a8a86e9591b84a9a89d69e91d760796474609aad  $RUNNER_TEMP/runtime.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/runtime.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/python/bin/python3" -I distribution/reproduce-056.py
+          cd out
+          sha256sum -c ../distribution/0.5.6.sha256
+          test "$(find . -type f | wc -l)" = 10
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-desktop
+          path: out/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+      - name: Boot Linux for 300 ticks
+        run: |
+          set -euo pipefail
+          tar xzf out/*.tar.gz
+          cd ShadowStrikeArena-Linux
+          timeout 60 ./ShadowStrikeArena.x86_64 --headless --fixed-fps 60 -- --verify | tee ../boot.log
+          grep -F 'SSA_VERIFY PASS tick=300' ../boot.log
+  verify-windows:
+    needs: verify
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-desktop
+          path: out
+      - name: Boot native Windows for 300 ticks
+        shell: pwsh
+        run: |
+          $zip = 'out/ShadowStrikeArena-0.5.6-Windows-x86_64.zip'
+          if ((Get-FileHash $zip).Hash -ne '0887db1c08b5276ec0e01aa27f8f951ccd305f8f0880a75022d07d7b30876bf5') { throw "Unexpected archive" }
+          Expand-Archive -Path $zip -DestinationPath install
+          Set-Location install/ShadowStrikeArena-Windows
+          $game = Start-Process -FilePath .\ShadowStrikeArena.exe -ArgumentList @('--headless','--fixed-fps','60','--log-file',"$PWD\game.log",'--','--verify') -PassThru -Wait
+          if ($game.ExitCode -ne 0) { throw "Windows game exited with $($game.ExitCode)" }
+          if (-not (Select-String -Path game.log -SimpleMatch 'SSA_VERIFY PASS tick=300')) { throw "Windows boot verification missing" }
+          Write-Output 'SSA_VERIFY PASS tick=300'
+  publish:
+    needs: [verify, verify-windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-desktop
+          path: out
+      - name: Publish verified Development packages once
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          (cd out && sha256sum -c ../distribution/0.5.6.sha256 && test "$(find . -type f | wc -l)" = 10)
+          repo="repos/$GITHUB_REPOSITORY"
+          tag=shadow-strike-arena-0.5.6
+          test "$(gh api "$repo/git/ref/heads/distribution/$tag" --jq '.object.sha')" = "$GITHUB_SHA"
+          gh api --silent -X POST "$repo/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
+          gh release create "$tag" out/* --verify-tag --target "$GITHUB_SHA" --prerelease --latest=false --title 'ShadowStrike Arena 0.5.6' --notes 'Development preview for Linux and Windows x86-64. Chain attacks after a clean hit, vary the next strike with the stick, and use a directional dodge to escape a long string. Try Down + X, X and then Down + A + Y with Blade in Training. Both players need version 0.5.6 for LAN protocol 7. Core on Linux supports a small update from 0.5.5.'
