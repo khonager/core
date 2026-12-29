@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:core_app/ui/windows_install.dart';
+import 'package:core_app/main.dart' show CoreApp;
+import 'package:material_ui/material_ui.dart';
 
 import 'package:core_app/data/game_catalog.dart';
 import 'package:core_app/data/github.dart';
@@ -123,6 +126,70 @@ void main() {
     addTearDown(queue.dispose);
   });
 
+  for (final detailsFirst in [false, true]) {
+    testWidgets(
+      'Shared Windows update survives navigation (details first $detailsFirst)',
+      (t) async {
+        t.view.devicePixelRatio = 1;
+        t.view.physicalSize = const Size(1280, 800);
+        addTearDown(t.view.resetDevicePixelRatio);
+        addTearDown(t.view.resetPhysicalSize);
+        final project = app('odd-shift');
+        library.projects = [project];
+        library.states[project.id] = ProjectState();
+        games.blocked = Completer<void>();
+        library.updates = queue;
+        addTearDown(() {
+          library.updates = null;
+        });
+        if (detailsFirst) {
+          await t.pumpWidget(
+            MaterialApp(
+              home: Scaffold(
+                body: WindowsInstall(
+                  library: library,
+                  project: project,
+                  manager: games,
+                  dev: false,
+                ),
+              ),
+            ),
+          );
+          await t.pumpAndSettle();
+          await t.tap(find.text('Update for Windows'));
+          await t.pumpAndSettle();
+          expect(games.calls, ['odd-shift']);
+        }
+        await t.pumpWidget(CoreApp(library: library));
+        await t.pumpAndSettle();
+        await t.tap(find.text('Updates'));
+        await t.pump();
+        // Let the setup client's stream finish its offline catalog check.
+        await t.runAsync(() => Future<void>.delayed(Duration.zero));
+        await t.pumpAndSettle();
+        if (!detailsFirst) {
+          await t.tap(find.text('Update'));
+          await t.pumpAndSettle();
+        }
+        final running = queue.current;
+        expect(running, isNotNull);
+        expect(find.textContaining('25%'), findsOneWidget);
+        await t.tap(find.text('Library'));
+        await t.pumpAndSettle();
+        await t.tap(find.text(project.name).first);
+        await t.pumpAndSettle();
+        expect(queue.current, same(running));
+        expect(find.textContaining('25%'), findsOneWidget);
+        expect(find.text('Update for Windows'), findsNothing);
+        await t.tap(find.text('Cancel'));
+        await t.pumpAndSettle();
+        expect(games.stop, isTrue);
+        expect(games.calls, ['odd-shift']);
+        expect(games.versions[Item.odd], '1.5.0');
+        expect(queue.rows.single.stage, UpdateStage.cancelled);
+      },
+    );
+  }
   test('only installed upgrades in the selected channel on x64', () async {
     games.versions[Item.shadow] = '0.5.1';
     games.versions[Item.elemental] = '1.0.0';

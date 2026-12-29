@@ -20,6 +20,8 @@ class _Catalog extends Fake implements Library {
   @override
   Never? get gameCatalog => null;
   @override
+  Never? get updates => null;
+  @override
   Never? get windowsCatalog => null;
 }
 

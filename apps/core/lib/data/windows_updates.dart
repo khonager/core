@@ -89,22 +89,14 @@ class WindowsUpdates extends UpdateSource {
             (compareAvailableVersion(installed, target.version) ?? 0) <= 0) {
           continue;
         }
-        final key = _binding(project, installed, target);
         final exe = _games.verifiedExecutable;
         result.add(
-          UpdateItem(
-            id: project.id,
-            title: project.name,
-            icon: project.icon,
-            installed: installed,
-            version: target.version,
-            development: target.dev,
-            binding: key,
-            bytes: target.size,
-            disabledReason: exe != null && _idle(exe)
-                ? null
-                : 'Close ${project.name} and refresh to update.',
-            apply: (run) => _apply(run, project, item, installed, target, key),
+          forDetails(
+            project,
+            item,
+            installed,
+            target,
+            idle: exe != null && _idle(exe),
           ),
         );
       } on WindowsCatalogBehind {
@@ -116,6 +108,30 @@ class WindowsUpdates extends UpdateSource {
       }
     }
     return result;
+  }
+
+  UpdateItem forDetails(
+    Project project,
+    Item item,
+    String installed,
+    LinuxBuild target, {
+    bool idle = true,
+  }) {
+    final key = _binding(project, installed, target);
+    return UpdateItem(
+      id: project.id,
+      title: project.name,
+      icon: project.icon,
+      installed: installed,
+      version: target.version,
+      development: target.dev,
+      binding: key,
+      bytes: target.size,
+      disabledReason: idle
+          ? null
+          : 'Close ${project.name} and refresh to update.',
+      apply: (run) => _apply(run, project, item, installed, target, key),
+    );
   }
 
   Future<UpdateResult> _apply(

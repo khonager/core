@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 
 import '../data/library.dart';
+import '../data/android_updates.dart';
+import 'updates_screen.dart';
 import '../data/github.dart';
 import '../data/github_device_flow.dart';
 import 'github_device_dialog.dart';
@@ -65,7 +67,9 @@ class _DetailsScreenState extends State<DetailsScreen> {
   @override
   void initState() {
     super.initState();
-    dev = lib.prefersDevelopment(p);
+    dev =
+        lib.updates?.operation(p.id)?.item.development ??
+        lib.prefersDevelopment(p);
     lib.addListener(loadVisibleBuilds);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) initialRefresh = loadProject();
@@ -90,7 +94,9 @@ class _DetailsScreenState extends State<DetailsScreen> {
       return;
     }
     checkInstallation();
-    await lib.refreshProject(p, automatic: true);
+    if (lib.updates?.operation(p.id) == null) {
+      await lib.refreshProject(p, automatic: true);
+    }
     if (!mounted) return;
     initialMetadataReady = true;
     loadVisibleBuilds();
@@ -726,6 +732,21 @@ class _DetailsScreenState extends State<DetailsScreen> {
           ),
         );
     if (asset == null || !mounted) return;
+    final queue = lib.updates;
+    if (queue?.operation(p.id) != null) return;
+    if (queue?.source case final AndroidUpdates source) {
+      final item = source.forDetails(p, dev, release, asset);
+      if (item != null) {
+        if (item.disabledReason != null || queue!.busy) {
+          message(item.disabledReason ?? 'Finish the current updates first.');
+          return;
+        }
+        final task = queue.submit(item);
+        await rememberRelease(release);
+        await task;
+        return;
+      }
+    }
     await action(() async {
       final url = await lib.apkDownloadUrl(asset);
       await lib.device.download(
@@ -776,8 +797,9 @@ class _DetailsScreenState extends State<DetailsScreen> {
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-    animation: lib,
+    animation: Listenable.merge([lib, lib.updates]),
     builder: (context, _) {
+      final operation = lib.updates?.operation(p.id);
       final now = DateTime.now();
       final s = lib.states[p.id]!;
       final platform = lib.device.host;
@@ -839,6 +861,17 @@ class _DetailsScreenState extends State<DetailsScreen> {
                 .firstOrNull
           : selectedRelease;
       final assets = downloads[release] ?? [];
+      final prior = lib.updates?.rows
+          .where(
+            (r) =>
+                r.item.id == p.id &&
+                r.item.development == dev &&
+                r.item.version == release?.version &&
+                r.item.installed == installed &&
+                !r.owned &&
+                r.message != null,
+          )
+          .firstOrNull;
       final releaseUrl = transferTag != null && release == null
           ? '${p.githubUrl}/releases/tag/${Uri.encodeComponent(transferTag)}'
           : (release ?? selectedRelease)?.url;
@@ -932,7 +965,9 @@ class _DetailsScreenState extends State<DetailsScreen> {
                     ButtonSegment(value: true, label: Text('Development')),
                   ],
                   selected: {dev},
-                  onSelectionChanged: (v) => selectChannel(v.first),
+                  onSelectionChanged: operation != null
+                      ? null
+                      : (v) => selectChannel(v.first),
                 ),
                 const SizedBox(height: 20),
               ],
@@ -948,12 +983,15 @@ class _DetailsScreenState extends State<DetailsScreen> {
                     child: const Text('Retry catalog'),
                   ),
                 ],
-                WindowsInstall(
-                  key: ValueKey('windows-${p.id}'),
-                  library: lib,
-                  project: p,
-                  dev: dev,
-                ),
+                if (operation != null)
+                  SharedUpdate(lib.updates!, operation)
+                else
+                  WindowsInstall(
+                    key: ValueKey('windows-${p.id}'),
+                    library: lib,
+                    project: p,
+                    dev: dev,
+                  ),
                 const SizedBox(height: 16),
               ] else if (windows && !lib.device.windowsX64) ...[
                 const Notice('This Windows preview requires x64.'),
@@ -1007,7 +1045,9 @@ class _DetailsScreenState extends State<DetailsScreen> {
                     ButtonSegment(value: true, label: Text('Development')),
                   ],
                   selected: {dev},
-                  onSelectionChanged: (v) => selectChannel(v.first),
+                  onSelectionChanged: operation != null
+                      ? null
+                      : (v) => selectChannel(v.first),
                 ),
                 if (otherTransfer != null)
                   Padding(
@@ -1113,7 +1153,9 @@ class _DetailsScreenState extends State<DetailsScreen> {
                             ? 'Latest compatible release'
                             : 'Previous release',
                       ),
-                      if (downloads.length > 1 && !transferActive)
+                      if (operation == null &&
+                          downloads.length > 1 &&
+                          !transferActive)
                         TextButton(
                           onPressed: busy ? null : chooseVersion,
                           child: const Text('Other versions'),
@@ -1129,8 +1171,11 @@ class _DetailsScreenState extends State<DetailsScreen> {
                     ),
                   const SizedBox(height: 20),
                 ],
+                if (prior != null && status == null) Text(prior.message!),
                 // The Android job outlives GitHub metadata, including a rolling tag.
-                if (status != null)
+                if (operation != null)
+                  SharedUpdate(lib.updates!, operation)
+                else if (status != null)
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -1219,7 +1264,10 @@ class _DetailsScreenState extends State<DetailsScreen> {
                   ),
                 ],
                 if (release != null) ...[
-                  if (!preview && installed != null && packageId != null)
+                  if (operation == null &&
+                      !preview &&
+                      installed != null &&
+                      packageId != null)
                     TextButton.icon(
                       onPressed: () =>
                           action(() => lib.device.uninstall(packageId)),

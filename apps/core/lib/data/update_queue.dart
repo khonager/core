@@ -61,6 +61,18 @@ class UpdateRow {
   UpdateStage stage = UpdateStage.ready;
   String? message;
   double? progress;
+  bool get owned =>
+      stage == UpdateStage.active ||
+      stage == UpdateStage.review ||
+      stage == UpdateStage.queued;
+  String? get label {
+    final status = item.disabledReason ?? message;
+    if (status == null || progress == null || status.endsWith('%')) {
+      return status;
+    }
+    return '$status ${(progress! * 100).floor()}%';
+  }
+
   bool get eligible =>
       item.disabledReason == null &&
       (stage == UpdateStage.ready ||
@@ -149,6 +161,22 @@ class UpdateQueue extends ChangeNotifier {
   int get count => rows.where((r) => r.eligible).length;
   UpdateRun? current;
   UpdateRow? active;
+  UpdateRow? operation(String id) =>
+      rows.where((r) => r.item.id == id && r.owned).firstOrNull;
+
+  // A detail page supplies the exact offer it displayed. The source must
+  // revalidate its binding again before accessing the native installer.
+  Future<void> submit(UpdateItem item) async {
+    if (busy || _closed || item.disabledReason != null) return;
+    final row = UpdateRow(item);
+    rows = [
+      for (final r in rows)
+        if (r.item.id != item.id) r,
+      row,
+    ];
+    await start(row);
+  }
+
   void _changed() {
     if (!_closed) notifyListeners();
   }

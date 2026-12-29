@@ -84,6 +84,30 @@ class _ManagedCore extends LinuxSelfUpdate {
   Future<bool> pending() async => false;
 }
 
+class _Transfer extends _DeckCore {
+  final stopped = Completer<void>();
+  int starts = 0, stops = 0;
+  @override
+  bool downloading = false;
+
+  @override
+  Future<void> update() async {
+    starts++;
+    downloading = true;
+    bytes = 2500000;
+    notifyListeners();
+    await stopped.future;
+    downloading = false;
+    notifyListeners();
+  }
+
+  @override
+  void cancel() {
+    stops++;
+    if (!stopped.isCompleted) stopped.complete();
+  }
+}
+
 class _DeckCore extends _Update {
   _DeckCore() : super(installer: _ManagedCore());
   @override
@@ -707,6 +731,57 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pumpWidget(const SizedBox.shrink());
   });
+  for (final inList in [true, false]) {
+    testWidgets(
+      'Deck Core download remains shared across gamepad Back and Updates (list first $inList)',
+      (t) async {
+        t.view.physicalSize = const Size(1280, 800);
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.resetPhysicalSize);
+        addTearDown(t.view.resetDevicePixelRatio);
+        final lib = await library();
+        addTearDown(lib.dispose);
+        final updater = _Transfer();
+        version = '1.0.0';
+        await t.pumpWidget(
+          MaterialApp(
+            theme: coreTheme(),
+            home: GameLibrary(
+              projects: const [project],
+              library: lib,
+              store: _Installed(),
+              updater: updater,
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        Future<void> press(String label) async {
+          final button = find.text(label).first;
+          await t.ensureVisible(button);
+          await t.tap(button);
+          await t.pumpAndSettle();
+        }
+
+        if (inList) await press('Updates');
+        await press(inList ? 'Update' : 'Update Core');
+        expect(find.textContaining('25%'), findsOneWidget);
+        if (inList) {
+          await t.sendKeyEvent(LogicalKeyboardKey.gameButtonB);
+          await t.pumpAndSettle();
+          expect(find.text('Steam library'), findsOneWidget);
+        } else {
+          await press('Updates');
+        }
+        expect(updater.starts, 1);
+        expect(updater.stops, 0);
+        expect(find.textContaining('25%'), findsOneWidget);
+        await press('Cancel');
+        expect(updater.stops, 1);
+        expect(updater.starts, 1);
+        await t.pumpWidget(const SizedBox.shrink());
+      },
+    );
+  }
   testWidgets(
     'Deck sidebar opens Updates and gamepad activates the focused update',
     (tester) async {
@@ -753,7 +828,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final lib = await library();
     addTearDown(lib.dispose);
-    final update = _Update();
+    final update = _DeckCore();
     await tester.pumpWidget(
       MaterialApp(
         theme: coreTheme(),
