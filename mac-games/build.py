@@ -15,11 +15,26 @@ import time
 import zipfile
 
 GAMES = json.loads(Path(__file__).with_name("games.json").read_text())
-BASE = ("https://github.com/khonager/core/releases/download/mac-games-preview-11/"
-        "Elemental-0.46.0-macOS-universal.zip", "Elemental-0.46.0-macOS-universal.zip",
-        332948424, "15b4b7ae2c0e34588f78591678142dd5b7ee1e3975af5dbb183f79b424330fb4")
-BASE_PACK = "5d264695b87c5f0139bf22bee275ea8ec3bfb364f69a55931c59d328cedc3245"
-BASE_ENGINE = "55e7fe772ef2a593e8fcecbd1ea7554a51c9b2fd59d879db3729b2724131310e"
+BASE = ("https://github.com/khonager/core/releases/download/mac-games-preview-13/"
+        "Elemental-0.47.0-macOS-universal.zip", "Elemental-0.47.0-macOS-universal.zip",
+        333001469, "70713478459bc8fa891824eff53cb194dba2bd654da9181d0e16c6523009fd03")
+BASE_PACK = "051e7958bcf52cd21c91086b52bf559500ab794628480d88297d6ebc3b9d350c"
+# Ad-hoc code signatures can change the binary bytes between builds.
+# Pin the previous signed binary through its exact authenticated ZIP and compare the
+# independently extracted member before copying the runtime.
+def previous_engine():
+    with zipfile.ZipFile(CACHE / BASE[1]) as archive:
+        member = "Elemental.app/Contents/MacOS/Elemental"
+        entries = [item for item in archive.infolist() if item.filename == member]
+        check(len(entries) == 1 and 0 < entries[0].file_size < 512 << 20, "Engine member")
+        h = hashlib.sha256()
+        with archive.open(entries[0]) as stream:
+            for data in iter(lambda: stream.read(1 << 20), b""):
+                h.update(data)
+        print("Pinned previous signed engine", h.hexdigest())
+        return h.hexdigest()
+
+
 OUT = Path("mac-dist").resolve()
 CACHE = Path("mac-inputs").resolve()
 
@@ -89,7 +104,7 @@ def resources(game, dest):
             key = game["pack"].rsplit("/", 1)[0] + "/" + notice
             check(Path(notice).name == notice, "Unexpected notice path")
             (dest / notice).write_bytes(read_member(source, key, 2000000))
-    # Keep the engine license, notices and app icon from the verified 0.46 Mac release.
+    # Keep the engine license, notices and app icon from the verified 0.47 Mac release.
     with zipfile.ZipFile(CACHE / BASE[1]) as source:
         for file in ("Godot-License.txt", "Godot-Notices.txt", "icon.icns"):
             (dest / file).write_bytes(read_member(source, "Elemental.app/Contents/Resources/" + file, 2000000))
@@ -103,7 +118,7 @@ def make_app(game, scratch, old):
     data.mkdir(parents=True)
     exe.parent.mkdir()
     prior = old / "Contents"
-    check(digest(prior / "MacOS" / "Elemental") == BASE_ENGINE, "Previous engine")
+    check(digest(prior / "MacOS" / "Elemental") == previous_engine(), "Previous engine")
     shutil.copyfile(prior / "MacOS" / "Elemental", exe)
     exe.chmod(0o755)
     resources(game, data)
@@ -184,7 +199,7 @@ def main():
         live.parent.mkdir()
         save.write_bytes(b"untouched test fixture")
         run("ditto", "-x", "-k", CACHE / BASE[1], live.parent)
-        verify(live, "0.46.0", 8, BASE_PACK)
+        verify(live, "0.47.0", 9, BASE_PACK)
         packed = archive(g, make_app(g, root / "Build", live))
         expected = digest(packed)
         run("ditto", "-x", "-k", packed, staged.parent)
@@ -193,10 +208,10 @@ def main():
         smoke(staged)
         swap(staged, live)
         verify(live, g["version"], g["build"], g["packSha256"])
-        verify(staged, "0.46.0", 8, BASE_PACK)
+        verify(staged, "0.47.0", 9, BASE_PACK)
         smoke(live)
         swap(staged, live)
-        verify(live, "0.46.0", 8, BASE_PACK)
+        verify(live, "0.47.0", 9, BASE_PACK)
         check(save.read_bytes() == b"untouched test fixture", "Save fixture")
         check(digest(packed) == expected, "Archive changed during launch")
         (OUT / "SHA256SUMS").write_text(f"{expected}  {packed.name}\n")
