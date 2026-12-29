@@ -54,6 +54,63 @@ Future<void> open(
 }
 
 void main() {
+  for (final (width, scale) in [(360.0, 1.0), (320.0, 2.0), (390.0, 1.5)]) {
+    testWidgets(
+      'Updates keep actions aligned at $width dp and ${scale}x text',
+      (t) async {
+        t.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+        const trace = '0.1.0-dev.93 to 0.1.0-dev.94';
+        const sync = '1.1.22-dev.630 to 1.1.22-dev.646';
+        final selected = <String>[];
+        Future<UpdateResult> select(String id) async {
+          selected.add(id);
+          return UpdateResult.installed;
+        }
+
+        await open(
+          t,
+          Offers([
+            offer(
+              'Trace',
+              (_) => select('Trace'),
+              old: '0.1.0-dev.93',
+              next: '0.1.0-dev.94',
+            ),
+            offer(
+              'TypeSync',
+              (_) => select('TypeSync'),
+              old: '1.1.22-dev.630',
+              next: '1.1.22-dev.646',
+            ),
+          ]),
+          size: Size(width, 800),
+        );
+        final buttons = find.widgetWithText(FilledButton, 'Update');
+        expect(buttons, findsNWidgets(2));
+        for (final (i, version) in [trace, sync].indexed) {
+          final label = find.text(version);
+          final button = t.getRect(buttons.at(i));
+          expect(button.right, closeTo(width - 32, 0.1));
+          expect(button.height, greaterThanOrEqualTo(48));
+          expect(t.getCenter(label).dy, closeTo(button.center.dy, 0.1));
+          expect(t.getRect(label).right, lessThanOrEqualTo(button.left - 8));
+          final text = t.widget<Text>(label);
+          expect(text.maxLines, 1);
+          expect(text.overflow, TextOverflow.ellipsis);
+          expect(t.getSemantics(label).label, contains(version));
+        }
+        await t.ensureVisible(buttons.last);
+        await t.pumpAndSettle();
+        await t.tap(buttons.last);
+        await t.pumpAndSettle();
+        expect(selected, ['TypeSync']);
+        expect(find.text('Trace'), findsOneWidget);
+        expect(find.text('TypeSync'), findsNothing);
+      },
+    );
+  }
+
   testWidgets('No updates and a failed refresh are distinct, retry recovers', (
     t,
   ) async {

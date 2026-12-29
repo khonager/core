@@ -278,6 +278,18 @@ class _UpdatesScreenState extends State<UpdatesScreen>
     final active = identical(queue.active, r);
     final busy = active && r.stage != UpdateStage.review;
     final version = '${item.installed} to ${item.version}';
+    final versionLabel = Tooltip(
+      message: version,
+      excludeFromSemantics: true,
+      child: Text(
+        version,
+        semanticsLabel: version,
+        style: text.bodySmall,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
     final channel = item.development ? 'Development' : 'Stable';
     final size = item.bytes;
     final cancel =
@@ -363,7 +375,7 @@ class _UpdatesScreenState extends State<UpdatesScreen>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(item.title, style: text.titleMedium),
-                        if (!narrow) Text(version, style: text.bodySmall),
+                        if (!narrow) versionLabel,
                         Text(
                           size == null
                               ? channel
@@ -378,14 +390,16 @@ class _UpdatesScreenState extends State<UpdatesScreen>
               ),
               if (narrow) ...[
                 const SizedBox(height: 10),
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 8,
-                  runSpacing: 6,
+                Row(
                   children: [
-                    Text(version, style: text.bodySmall),
-                    action,
+                    Expanded(child: versionLabel),
+                    const SizedBox(width: 8),
+                    // Keep the version on one line. Only paired review and
+                    // cancel controls may wrap together at large text sizes.
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: box.maxWidth * .8),
+                      child: action,
+                    ),
                   ],
                 ),
               ],
