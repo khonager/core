@@ -1,0 +1,71 @@
+name: Element of Survival 0.47 Development
+on:
+  push:
+    branches: [release/elemental-0.47.0]
+permissions:
+  contents: read
+concurrency:
+  group: elemental-0.47.0-dev.1
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/release/elemental-0.47.0' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: distribution/eos-0.47
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Reproduce the qualified archives from the previous release and verified patch
+        run: |
+          set -euo pipefail
+          url=https://github.com/khonager/core/releases/download/elemental-0.46.0-dev.1
+          for file in Elemental-Crossing-v0.46-Linux.tar.gz Elemental-Crossing-v0.46-Windows.zip; do
+            curl --proto '=https' --proto-redir '=https' --fail -sSL --retry 3 "$url/$file" -o "$file"
+          done
+          curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 -o "$RUNNER_TEMP/runtime.tar.gz" \
+            https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.12.16%2B20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz
+          echo "482ab7e324d42b0701f9ae88a8a86e9591b84a9a89d69e91d760796474609aad  $RUNNER_TEMP/runtime.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/runtime.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/python/bin/python3" -I reproduce.py
+      - name: Publish only the five exact playtest assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=elemental-0.47.0-dev.1
+          sha256sum -c SHA256SUMS
+          mapfile -t files < <(cut -c67- SHA256SUMS)
+          test "${#files[@]}" = 5
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')" = "$GITHUB_SHA"
+          gh api --silent -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
+          gh release create "$tag" "${files[@]}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --verify-tag --prerelease --latest=false \
+            --title 'Element of Survival 0.47 Development' \
+            --notes 'Hold Jump and move toward a solid trunk or Earth wall to climb without powers. Pause to hang, pull back to descend, release to drop, or climb onto a broad branch. Settings now has Graphics, Audio, Game and Controls tabs. During split play your partner can keep playing as you browse. Choose Apply graphics to change both views. The new loading screen shows progress through the work. Update both players for LAN co-op. Core shows version 0.47.0. The tested project retains internal version 0.42.0. Linux includes a small update from 0.46.'
+  windows-launch:
+    needs: release
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - name: Verify published Windows payload and start it in an isolated profile
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = 'https://github.com/khonager/core/releases/download/elemental-0.47.0-dev.1/Elemental-Crossing-v0.47-Windows.zip'
+          curl.exe -fsSL --retry 4 --retry-all-errors --proto '=https' --proto-redir '=https' $url -o game.zip
+          if ($LASTEXITCODE -ne 0 -or (Get-Item game.zip).Length -ne 312982892 -or (Get-FileHash game.zip).Hash -ne '9cff3435853fac5feaf34e59ce7c31315390a3671aaa5d86caf11f75f1b6fac1') { throw 'Bad ZIP' }
+          Expand-Archive -LiteralPath game.zip -DestinationPath payload
+          $folder = (Resolve-Path payload/Elemental-Crossing-v0.47-Windows).Path
+          if ((Get-FileHash "$folder/elemental.pck").Hash -ne '051e7958bcf52cd21c91086b52bf559500ab794628480d88297d6ebc3b9d350c') { throw 'Bad pack' }
+          $env:APPDATA = (New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/test-profile").FullName
+          $env:LOCALAPPDATA = $env:APPDATA
+          $run = Start-Process -FilePath "$folder/elemental.exe" -WorkingDirectory $folder -ArgumentList '--headless','--fixed-fps','60','--quit-after','300','--log-file',"$env:APPDATA/game.log" -PassThru -Wait
+          if ($run.ExitCode -ne 0 -or !(Test-Path "$env:APPDATA/game.log")) { throw 'Startup failed' }
+          $log = Get-Content "$env:APPDATA/game.log" -Raw
+          if ($log -notmatch 'Godot Engine' -or $log -match 'SCRIPT ERROR|Parse Error|Failed to load') { throw 'Launch verification failed' }
+          Write-Output 'Verified public 0.47 Windows binary, pack and 300 headless frames.'
