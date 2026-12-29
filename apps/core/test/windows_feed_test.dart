@@ -49,7 +49,7 @@ void main() {
     expect(unai.source, '1ab0ade06208d6de76c09f4b1c911dec404f4475');
     for (final change in <void Function(dynamic)>[
       (d) => d['releases'].removeLast(),
-      (d) => d['releases'][0]['release']['repo'] = 'khonager/roid',
+      (d) => d['releases'][0]['release']['repo'] = 'khonager/unlisted',
       (d) => d['releases'][0]['release']['channel'] = 'stable',
       (d) => d['releases'][0]['release']['url'] = 'https://example.invalid',
       (d) => d['releases'][0]['files']['new.exe'] = 'wrong',

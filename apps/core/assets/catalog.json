@@ -152,16 +152,6 @@
     "icon": "assets/icons/karma-tracker.png"
   },
   {
-    "id": "roid",
-    "name": "ROID",
-    "category": "Photos",
-    "description": "A shared photo space for couples.",
-    "repository": "khonager/roid",
-    "website": "https://solaroid-lunaroid.web.app",
-    "packageId": "com.solaroid.roid",
-    "icon": "assets/icons/roid.png"
-  },
-  {
     "id": "website",
     "name": "Khonager",
     "category": "Personal",

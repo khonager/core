@@ -19,9 +19,8 @@ owner's GitHub repositories:
 The following projects currently ship starter icons or have no final icon.
 Core uses distinct provisional marks for them, with editable SVG sources in
 [`icon-sources`](icon-sources): Dreamcord (dream orb), Trace (chat bubbles),
-Gram (sword), AdWise (ad card), Karma Tracker (heart/clover), and ROID (paired
-circles and heart). Replace the provisional artwork in the catalog when each
-project adopts a final mark.
+Gram (sword), AdWise (ad card), and Karma Tracker (heart/clover). Replace the
+provisional artwork in the catalog when each project adopts a final mark.
 
 Core's temporary ring launcher/web icon is authored as vector geometry in this
 repository. No Obtainium artwork has been copied.

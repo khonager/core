@@ -22,7 +22,7 @@ preference from a generic recommendation or an inherited template.
 
 Strong product/design/engineering evidence came from Maji, Majika, Trace, Trans,
 TypeSync, dreamcord, friend-compass, karma-tracker, khonager, originguessr,
-portofolio, roid, and the public `infamous` mod repository.
+portofolio, and the public `infamous` mod repository.
 
 Supporting evidence came from Riverfold, ShadowStrikeArena, VisualNovel, bo3-vr,
 gram, f-droid, Mondlicons, nixos, nixos-secrets, pantheon, teros,
