@@ -94,7 +94,7 @@ available. Git uses its own credentials for private
 projects. Only install from repositories you trust, as build scripts run with
 your user permissions.
 
-- Core, Trans, Trace, Majika, dreamcord, AdWise, ROID and UNAI use a pinned
+- Core, Trans, Trace, Majika, dreamcord, AdWise and UNAI use a pinned
   Linux Flutter environment. Trans can use a user-provided
   `$XDG_DATA_HOME/khonager-core/trans/.env` for its app configuration.
 - Core detects existing TypeSync and TipStroke Nix packages on PATH and

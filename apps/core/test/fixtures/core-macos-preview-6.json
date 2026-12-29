@@ -1,0 +1,17 @@
+{
+  "id": "core",
+  "repo": "khonager/core",
+  "tag": "macos-v0.1.0-preview.6",
+  "filename": "Core-0.1.0-preview.6-macOS-universal.zip",
+  "commit": "e3661398f967a2de56dd202d7ede03f227f737db",
+  "size": 21225065,
+  "assetId": 965619365,
+  "sha256": "a65f100144e3048587056e44309262eeec123dc7e48661c3013a19b330436cc9",
+  "channel": "development",
+  "arch": "universal2",
+  "bundle": "Core.app",
+  "bundleId": "dev.khonager.core",
+  "version": "0.1.0",
+  "build": 6,
+  "executable": "Core"
+}

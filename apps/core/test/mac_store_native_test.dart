@@ -85,7 +85,11 @@ void main() {
       final previousFeed = MacFeed.parse(
         await File('assets/macos-v1.json').readAsString(),
       );
-      final prior = previousFeed.entries['core']!;
+      final prior = MacRelease.decode(
+        jsonDecode(
+          await File('test/fixtures/core-macos-preview-6.json').readAsString(),
+        ),
+      );
       final trans = previousFeed.entries['trans']!;
       final additional = MacFeed.parse(
         await File('assets/macos-apps-v2.json').readAsString(),

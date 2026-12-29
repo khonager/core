@@ -28,7 +28,7 @@ void main() {
       'https://github.com/khonager/TipStroke/releases/download/windows-v0.1.3-dev.220572505/TipStroke-Windows-x64.zip',
     );
     for (final pair in {
-      'project': 'roid',
+      'project': 'unlisted',
       'repo': 'other/repo',
       'channel': 'stable',
       'arch': 'arm64',

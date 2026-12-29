@@ -30,13 +30,14 @@ jobs:
           set -euo pipefail
           test "$(uname -m)" = arm64
           flutter config --no-analytics --no-enable-macos-arm64-only
+          python3 ../../scripts/sync_catalog.py --check
           flutter pub get --enforce-lockfile
           flutter test --no-pub --reporter expanded test/updates_screen_test.dart test/mac_updates_test.dart test/mac_folder_test.dart test/mac_ui_test.dart test/mac_catalog_test.dart test/mac_store_test.dart test/trusted_devices_test.dart test/trusted_protocol_test.dart test/trusted_targets_test.dart test/trusted_vault_test.dart test/lan_discovery_test.dart
       - name: Build Universal 2 and validate nested code
         run: |
           set -euo pipefail
           version=$(sed -n 's/^version: \([0-9.]*\)+[0-9]*$/\1/p' pubspec.yaml)
-          build=5
+          build=7
           if [[ "$GITHUB_REF_NAME" != qa/* ]]; then
             build=${GITHUB_REF_NAME##*.}
             [[ "$build" =~ ^[1-9][0-9]*$ && "$GITHUB_REF_NAME" == "distribution/macos-v$version-preview.$build" ]]
@@ -97,6 +98,7 @@ jobs:
           import hashlib, json, os, pathlib, subprocess
           entries = {v['id']: v for v in json.load(open('assets/macos-v1.json'))['releases']}
           apps = {v['id']: v for v in json.load(open('assets/macos-apps-v2.json'))['releases']}
+          entries['core'] = json.load(open('test/fixtures/core-macos-preview-6.json'))
           entries['tip-old'] = json.load(open('test/fixtures/tipstroke-macos-538.json'))
           for project, repo, output in [('core', 'khonager/core', 'CORE_MAC_OLD_ZIP'),
                                          ('trans', 'khonager/Trans', 'CORE_MAC_TRANS_ZIP'),
@@ -123,6 +125,9 @@ jobs:
           mkdir launch-check
           /usr/bin/unzip -q "$CORE_MAC_NATIVE_ZIP" -d launch-check
           codesign --verify --strict --deep --all-architectures launch-check/Core.app
+          assets=launch-check/Core.app/Contents/Frameworks/App.framework/Versions/A/Resources/flutter_assets/assets
+          cmp "$GITHUB_WORKSPACE/apps/core/assets/catalog.json" "$assets/catalog.json"
+          diff -rq "$GITHUB_WORKSPACE/apps/core/assets/icons" "$assets/icons"
           CORE_SMOKE=1 launch-check/Core.app/Contents/MacOS/Core > app.log 2>&1 &
           app=$!
           trap 'kill "$app" 2>/dev/null || true' EXIT

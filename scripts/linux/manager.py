@@ -16,7 +16,7 @@ APPS = {
     "core": "core", "trans": "Trans", "typesync": "TypeSync",
     "trace": "Trace", "majika": "Majika", "dreamcord": "dreamcord",
     "gram": "gram", "riverfold": "Riverfold", "tipstroke": "pantheon",
-    "adwise": "adwise", "roid": "roid", "unai": "UNAI",
+    "adwise": "adwise", "unai": "UNAI",
 }
 
 

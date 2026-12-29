@@ -32,7 +32,6 @@ class LinuxInstall extends StatefulWidget {
         'riverfold',
         'tipstroke',
         'adwise',
-        'roid',
         'unai',
       }.contains(p.id);
   final Project project;
