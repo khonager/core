@@ -6,6 +6,9 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/android_updates.dart';
+import '../data/deck_updates.dart';
+import '../data/windows_updates.dart';
 import '../data/core_updater.dart';
 import '../data/library.dart';
 import '../data/github_device_flow.dart';
@@ -23,6 +26,7 @@ import 'library_screen.dart';
 import 'paired_devices.dart';
 import 'catalog_session.dart';
 import 'trusted_devices.dart';
+import 'updates_screen.dart';
 
 Widget coreHome(Library library) {
   if (!library.device.linux &&
@@ -64,7 +68,10 @@ class _LibraryWithDevicesState extends State<_LibraryWithDevices> {
         final eos = library.projects
             .where((p) => p.developmentFeed)
             .firstOrNull;
-        if (eos == null && library.device.android) {
+        final supportsUpdates =
+            library.device.android || library.device.windowsX64;
+        final supportsDevices = eos != null || !library.device.android;
+        if (!supportsUpdates && !supportsDevices) {
           return LibraryScreen(library: library);
         }
         return PopScope(
@@ -87,17 +94,38 @@ class _LibraryWithDevicesState extends State<_LibraryWithDevices> {
                         )
                 : LibraryScreen(library: library),
             bottomNavigationBar: NavigationBar(
-              selectedIndex: devices ? 1 : 0,
-              onDestinationSelected: (i) => setState(() => devices = i == 1),
-              destinations: const [
-                NavigationDestination(
+              selectedIndex: devices ? (supportsUpdates ? 2 : 1) : 0,
+              onDestinationSelected: (i) {
+                if (supportsUpdates && i == 1) {
+                  if (devices) setState(() => devices = false);
+                  final source = library.device.android
+                      ? AndroidUpdates(library)
+                      : WindowsUpdates(library);
+                  Navigator.push<void>(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => UpdatesScreen(source: source),
+                    ),
+                  );
+                  return;
+                }
+                setState(() => devices = i != 0);
+              },
+              destinations: [
+                const NavigationDestination(
                   icon: Icon(Icons.apps_rounded),
                   label: 'Library',
                 ),
-                NavigationDestination(
-                  icon: Icon(Icons.devices),
-                  label: 'Devices',
-                ),
+                if (supportsUpdates)
+                  const NavigationDestination(
+                    icon: Icon(Icons.system_update_alt_rounded),
+                    label: 'Updates',
+                  ),
+                if (supportsDevices)
+                  const NavigationDestination(
+                    icon: Icon(Icons.devices),
+                    label: 'Devices',
+                  ),
               ],
             ),
           ),
@@ -581,6 +609,15 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     } finally {
       if (mounted) focusAction();
     }
+  }
+
+  Future<void> updates() async {
+    final source = DeckUpdates(games, core);
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (_) => UpdatesScreen(source: source)),
+    );
+    if (mounted) focusAction();
   }
 
   Future<void> devices() async {
@@ -1361,6 +1398,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
       ),
       const SizedBox(height: 20),
       CatalogFilters(filter, redraw, known: true),
+      button('Updates', Icons.system_update_alt_rounded, updates),
       if (games.any((g) => g.project.developmentFeed))
         button('Devices', Icons.devices, devices),
       const SizedBox(height: 26),

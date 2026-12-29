@@ -5,6 +5,9 @@ import 'package:core_app/platform/catalog_link.dart';
 import 'package:core_app/data/lan_target.dart';
 
 import 'package:core_app/data/core_updater.dart';
+import 'package:core_app/data/deck_updates.dart';
+import 'package:core_app/data/update_queue.dart';
+import 'package:core_app/platform/linux_self_update.dart';
 import 'package:core_app/data/linux_download.dart';
 import 'package:core_app/data/github.dart';
 import 'package:core_app/ui/theme.dart';
@@ -72,8 +75,23 @@ class _Installed extends LinuxStore {
   }
 }
 
+class _ManagedCore extends LinuxSelfUpdate {
+  @override
+  Future<String?> currentVersion() async => '0.1.0-dev.8';
+  @override
+  Future<String?> currentSha() async => 'a' * 40;
+  @override
+  Future<bool> pending() async => false;
+}
+
+class _DeckCore extends _Update {
+  _DeckCore() : super(installer: _ManagedCore());
+  @override
+  Future<void> check() async {}
+}
+
 class _Update extends CoreUpdater {
-  _Update() : super(cache: Directory.systemTemp);
+  _Update({super.installer}) : super(cache: Directory.systemTemp);
   @override
   Future<void> start() async {
     current = 'a' * 40;
@@ -453,12 +471,29 @@ void main() {
       await makeRelease();
       await game.refresh();
       expect(game.canInstall, isTrue);
+      final updater = _DeckCore();
+      await updater.start();
+      addTearDown(updater.dispose);
+      final queue = UpdateQueue(
+        DeckUpdates([game], updater),
+        (_, _, _) async => false,
+      );
+      addTearDown(queue.dispose);
+      await queue.scan(refresh: false);
+      expect(queue.rows.map((r) => r.item.id), ['fixture', 'core']);
       corrupt = true;
-      await game.install();
+      await queue.start();
+      expect(queue.rows.first.stage, UpdateStage.failed);
+      expect(updater.pending, isFalse);
       expect(game.problem, isNotNull);
       expect(game.installed?['version'], '1.0.0');
       corrupt = false;
-      await game.install();
+      await queue.start();
+      expect(queue.rows.first.stage, UpdateStage.done);
+      expect(queue.rows.last.stage, UpdateStage.restart);
+      expect(updater.pending, isTrue);
+      await queue.scan(refresh: false);
+      expect(queue.rows, isEmpty);
       expect(game.installed?['version'], version, reason: game.problem);
       game.dispose();
       offline = true;
@@ -672,6 +707,43 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pumpWidget(const SizedBox.shrink());
   });
+  testWidgets(
+    'Deck sidebar opens Updates and gamepad activates the focused update',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final lib = await library();
+      addTearDown(lib.dispose);
+      version = '1.0.0';
+      final updater = _DeckCore();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: coreTheme(),
+          home: GameLibrary(
+            projects: const [project],
+            library: lib,
+            store: _Installed(),
+            updater: updater,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Updates'));
+      await tester.pumpAndSettle();
+      expect(find.text('Update all'), findsOneWidget);
+      expect(find.text('0.1.0-dev.8 to 0.1.0-dev.9'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.gameButtonA);
+      await tester.pumpAndSettle();
+      expect(find.text('Ready on restart'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.gameButtonB);
+      await tester.pumpAndSettle();
+      expect(find.text('Steam library'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
   testWidgets('Core theme and catalog update stay keyboard accessible', (
     tester,
   ) async {

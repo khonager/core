@@ -75,6 +75,9 @@ class LinuxSelfUpdate {
     }
   }
 
+  Future<String?> currentVersion() async =>
+      (_running('current') ?? _running('trial'))?.version;
+
   Future<String?> currentSha() async =>
       (_running('current') ?? _running('trial'))?.sha;
 

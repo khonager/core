@@ -370,10 +370,7 @@ class LinuxGame extends ChangeNotifier {
           delta: delta,
           runnerDigest: build.runnerDigest,
           requireEmpty: build.runnerDigest != null && before == null,
-          expectedBaseDigest:
-              build.runnerDigest != null || build.deltaDigest != null
-              ? (before?['digest'] as String?)
-              : null,
+          expectedBaseDigest: before?['digest'] as String?,
           expectedDevelopment: expected,
           repairDevelopment:
               full && expected != null && build.runnerDigest != null,

@@ -75,7 +75,8 @@ class Library extends ChangeNotifier {
   final _commitPages = <String, int>{};
   String? refreshNotice;
   String? error, deviceError;
-  bool refreshing = false, _disposed = false, _polling = false;
+  bool refreshing = false, _disposed = false;
+  Completer<void>? _polling;
   Timer? _timer;
   // A commit can finish after Android reports cancellation or loses a callback.
   final _settling = <String, (String, int)>{};
@@ -507,13 +508,14 @@ class Library extends ChangeNotifier {
     bool automatic = false,
     bool force = false,
     bool prepareUpdates = true,
+    bool releasesOnly = false,
   }) async {
     final s = states[p.id]!;
     if (s.loading || _needsWindowsAccess(p)) return;
     final source = releaseSource(p);
     if (source.rateLimited) {
       s.releaseError = source.rateLimitMessage;
-      s.buildError = source.rateLimitMessage;
+      if (!releasesOnly) s.buildError = source.rateLimitMessage;
       changed();
       return;
     }
@@ -521,11 +523,14 @@ class Library extends ChangeNotifier {
       if (source == github) await ensureAuth();
     } catch (e) {
       s.releaseError = _message(e);
-      s.buildError = _message(e);
+      if (!releasesOnly) s.buildError = _message(e);
       changed();
       return;
     }
-    final attemptKey = 'refresh.attempt.v1.${p.id}';
+    // Opening Updates must never postpone fetching build history in Library.
+    final attemptKey = releasesOnly
+        ? 'refresh.releases.v1.${p.id}'
+        : 'refresh.attempt.v1.${p.id}';
     final previous = preferences.getInt(attemptKey);
     final interval = automatic
         ? const Duration(minutes: 30)
@@ -536,7 +541,7 @@ class Library extends ChangeNotifier {
               DateTime.fromMillisecondsSinceEpoch(previous),
             ) <
             interval) {
-      if (prepareUpdates) await _prepareUpdates(p);
+      if (prepareUpdates && !releasesOnly) await _prepareUpdates(p);
       return;
     }
     await preferences.setInt(attemptKey, DateTime.now().millisecondsSinceEpoch);
@@ -561,14 +566,16 @@ class Library extends ChangeNotifier {
     } catch (e) {
       s.releaseError = _message(e);
     }
-    if (source.rateLimited) {
-      s.buildError = source.rateLimitMessage;
-    } else {
-      try {
-        s.recentRuns = await source.runs(p, revalidate: force);
-        s.buildError = null;
-      } catch (e) {
-        s.buildError = _message(e);
+    if (!releasesOnly) {
+      if (source.rateLimited) {
+        s.buildError = source.rateLimitMessage;
+      } else {
+        try {
+          s.recentRuns = await source.runs(p, revalidate: force);
+          s.buildError = null;
+        } catch (e) {
+          s.buildError = _message(e);
+        }
       }
     }
     if (github.rateLimitedUntil case final until?) {
@@ -577,7 +584,7 @@ class Library extends ChangeNotifier {
         until.millisecondsSinceEpoch,
       );
     }
-    if (s.releaseError == null && s.buildError == null) {
+    if (!releasesOnly && s.releaseError == null && s.buildError == null) {
       s.checked = DateTime.now();
     }
     try {
@@ -610,7 +617,7 @@ class Library extends ChangeNotifier {
             );
           }
         }
-        if (s.buildError == null) {
+        if (!releasesOnly && s.buildError == null) {
           for (final run in s.runs) {
             if (oldRuns[run.id] == run.status) continue;
             if ((run.status == BuildStatus.failure && enabled(p, 'failed')) ||
@@ -630,7 +637,9 @@ class Library extends ChangeNotifier {
     s.loading = false;
     await _saveBudget();
     changed();
-    if (prepareUpdates && s.releaseError == null) await _prepareUpdates(p);
+    if (prepareUpdates && !releasesOnly && s.releaseError == null) {
+      await _prepareUpdates(p);
+    }
   }
 
   String updateKey(Project p, bool dev) => '${p.id}.${dev ? 'dev' : 'stable'}';
@@ -1083,7 +1092,11 @@ class Library extends ChangeNotifier {
 
   // The base APK digest binds package, version code, signing block and bytes.
   // Neither a rolling tag nor a versionName alone identifies an installed APK.
-  Future<Map<String, dynamic>> _transferStatus(String key, String? pkg) async {
+  Future<Map<String, dynamic>> _transferStatus(
+    String key,
+    String? pkg, {
+    required bool statusOnly,
+  }) async {
     final data = await device.status(key, pkg);
     final job = data['transferId'],
         identity = data['identity'],
@@ -1109,7 +1122,8 @@ class Library extends ChangeNotifier {
     if (!await device.retireInstalled(key, pkg, job, identity, target)) {
       // A replacement or a newer job won the race. Never install a stale result.
       final latest = await device.status(key, pkg);
-      if (latest['transferId'] != job || latest['identity'] != identity) {
+      if (!statusOnly &&
+          (latest['transferId'] != job || latest['identity'] != identity)) {
         _pollAgain = true;
       }
       return latest;
@@ -1121,13 +1135,23 @@ class Library extends ChangeNotifier {
 
   final _unread = <String>{};
   bool _pollAgain = false;
-  Future<void> pollDevice({bool activeOnly = false}) async {
+  Future<void> pollDevice({
+    bool activeOnly = false,
+    bool statusOnly = false,
+  }) async {
     if (!device.android || _disposed) return;
-    if (_polling) {
+    // A package can change while Library and Updates both resume. The
+    // foreground list needs a complete snapshot, even after a partial poll.
+    if (statusOnly) {
+      while (_polling != null) {
+        await _polling!.future;
+        if (_disposed) return;
+      }
+    } else if (_polling != null) {
       if (!activeOnly) _pollAgain = true;
       return;
     }
-    _polling = true;
+    _polling = Completer<void>();
     var incomplete = false;
     try {
       for (final p in projects) {
@@ -1146,7 +1170,7 @@ class Library extends ChangeNotifier {
           }
           final Map<String, dynamic> data;
           try {
-            data = await _transferStatus(key, pkg);
+            data = await _transferStatus(key, pkg, statusOnly: statusOnly);
             _unread.remove(key);
           } catch (_) {
             incomplete = true;
@@ -1195,7 +1219,9 @@ class Library extends ChangeNotifier {
           }
         }
       }
-      if (incomplete ||
+      // Opening Updates can inspect an existing job without dispatching it.
+      if (statusOnly ||
+          incomplete ||
           downloads.values.any((d) => d['phase'] == 'installing')) {
         changed();
         return;
@@ -1240,7 +1266,8 @@ class Library extends ChangeNotifier {
       _digests.removeWhere(
         (identity, _) => !_identities.containsValue(identity),
       );
-      _polling = false;
+      _polling!.complete();
+      _polling = null;
       if (_pollAgain) {
         _pollAgain = false;
         unawaited(pollDevice());

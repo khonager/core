@@ -1,0 +1,422 @@
+import 'dart:ui' show PointerDeviceKind;
+import 'package:material_ui/material_ui.dart';
+
+import '../data/update_queue.dart';
+import 'theme.dart';
+
+class UpdatesScreen extends StatefulWidget {
+  const UpdatesScreen({super.key, required this.source});
+  final UpdateSource source;
+  @override
+  State<UpdatesScreen> createState() => _UpdatesScreenState();
+}
+
+class _UpdatesScreenState extends State<UpdatesScreen>
+    with WidgetsBindingObserver {
+  late final queue = UpdateQueue(widget.source, confirm);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    queue.scan();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !queue.busy) {
+      queue.scan(refresh: false);
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    queue.dispose();
+    super.dispose();
+  }
+
+  Future<bool> confirm(String title, String message, String action) async {
+    if (!mounted) return false;
+    return await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(title),
+            content: Text(message),
+            actions: [
+              TextButton(
+                autofocus: true,
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(action),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+  }
+
+  bool get canStop =>
+      queue.current?.canCancel == true ||
+      queue.rows.any((r) => r.stage == UpdateStage.queued);
+
+  Future<void> back() async {
+    if (canStop &&
+        await confirm(
+          'Stop updates?',
+          'Downloads can be retried. An installation already in progress will finish.',
+          'Stop updates',
+        )) {
+      if (mounted) queue.cancelAll();
+    } else if (mounted && queue.running && !canStop) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Finish the current installation before leaving.'),
+        ),
+      );
+    }
+  }
+
+  ButtonStyle get buttonStyle => ButtonStyle(
+    minimumSize: const WidgetStatePropertyAll(Size(88, 48)),
+    side: WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.focused)
+          ? const BorderSide(color: CoreColors.blue, width: 3)
+          : null,
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: queue,
+    builder: (context, _) => PopScope(
+      canPop: !queue.running,
+      onPopInvokedWithResult: (popped, result) {
+        if (!popped && queue.running) back();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Updates'),
+          actions: [
+            IconButton(
+              tooltip: 'Check for updates',
+              onPressed: queue.busy ? null : () => queue.scan(),
+              icon: const Icon(Icons.refresh_rounded),
+            ),
+            const SizedBox(width: 8),
+          ],
+        ),
+        body: SafeArea(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 820),
+              child: content(context),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget content(BuildContext context) {
+    final rows = queue.rows
+        .where((r) => queue.running || r.stage != UpdateStage.done)
+        .toList();
+    final warning = queue.warning;
+    final advisory = widget.source.advisory;
+    if (rows.isEmpty) {
+      final loading = queue.scanning;
+      return Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(30),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (loading)
+                const CircularProgressIndicator()
+              else
+                Icon(
+                  warning == null
+                      ? Icons.check_circle_outline_rounded
+                      : Icons.cloud_off_rounded,
+                  color: warning == null ? CoreColors.green : CoreColors.muted,
+                  size: 56,
+                ),
+              const SizedBox(height: 18),
+              Text(
+                loading
+                    ? 'Checking for updates…'
+                    : warning == null
+                    ? 'You’re up to date'
+                    : 'Check incomplete',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+              if (!loading) ...[
+                const SizedBox(height: 8),
+                Text(
+                  warning ?? 'No updates for your installed apps and games.',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
+                FilledButton(
+                  autofocus: true,
+                  style: buttonStyle,
+                  onPressed: () => queue.scan(),
+                  child: Text(warning != null ? 'Try again' : 'Check again'),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
+    final done = rows.where((r) => r.stage == UpdateStage.done).length;
+    final waiting = rows.where((r) => r.stage == UpdateStage.queued).length;
+    final running = queue.running;
+    final title = queue.scanning
+        ? 'Checking…'
+        : running
+        ? '$done updated'
+        : queue.count == 0
+        ? 'Update status'
+        : queue.count == 1
+        ? '1 update available'
+        : '${queue.count} updates available';
+    final behavior = ScrollConfiguration.of(context);
+    return ScrollConfiguration(
+      behavior: behavior.copyWith(
+        dragDevices: {
+          ...behavior.dragDevices,
+          PointerDeviceKind.touch,
+          PointerDeviceKind.mouse,
+        },
+      ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 18, 16, 36),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 12,
+              children: [
+                Text(title, style: Theme.of(context).textTheme.titleLarge),
+                if (running && waiting > 0)
+                  TextButton(
+                    onPressed: queue.cancelAll,
+                    style: buttonStyle,
+                    child: const Text('Cancel all'),
+                  )
+                else if (!running && queue.count > 0)
+                  FilledButton(
+                    style: buttonStyle,
+                    onPressed: queue.busy ? null : () => queue.start(),
+                    child: const Text('Update all'),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            if (queue.scanning) const LinearProgressIndicator(),
+            if (advisory != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Text(advisory),
+              ),
+            if (warning != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Text(warning),
+              ),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: .65),
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Column(
+                children: [
+                  for (final r in rows) ...[
+                    if (r != rows.first)
+                      const Divider(height: 1, indent: 16, endIndent: 16),
+                    row(
+                      context,
+                      r,
+                      rows.firstWhere(
+                            (v) => v.eligible,
+                            orElse: () => rows.first,
+                          ) ==
+                          r,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (rows.any(
+                  (r) => r.item.self && r.stage != UpdateStage.restart,
+                ) &&
+                rows.length > 1)
+              const Padding(
+                padding: EdgeInsets.only(top: 16),
+                child: Text('Core updates last.', textAlign: TextAlign.center),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget row(BuildContext context, UpdateRow r, bool first) {
+    final item = r.item;
+    final text = Theme.of(context).textTheme;
+    final status = item.disabledReason ?? r.message;
+    final active = identical(queue.active, r);
+    final busy = active && r.stage != UpdateStage.review;
+    final version = '${item.installed} to ${item.version}';
+    final channel = item.development ? 'Development' : 'Stable';
+    final size = item.bytes;
+    final cancel =
+        r.stage == UpdateStage.queued ||
+        (active && queue.current?.canCancel == true);
+    final command = active ? queue.current?.reviewAction : null;
+    final action = Wrap(
+      spacing: 6,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        if (r.eligible)
+          FilledButton.tonal(
+            autofocus: first,
+            style: buttonStyle.copyWith(
+              backgroundColor: WidgetStatePropertyAll(
+                queue.busy ? CoreColors.surface : const Color(0xffdeebdd),
+              ),
+              foregroundColor: WidgetStatePropertyAll(
+                queue.busy ? CoreColors.muted : const Color(0xff245438),
+              ),
+            ),
+            onPressed: queue.busy ? null : () => queue.start(r),
+            child: Text(r.stage == UpdateStage.ready ? 'Update' : 'Retry'),
+          ),
+        if (command != null)
+          FilledButton(
+            autofocus: true,
+            onPressed: queue.current!.approve,
+            style: buttonStyle,
+            child: Text(command),
+          ),
+        if (cancel)
+          TextButton(
+            style: buttonStyle,
+            onPressed: () => queue.cancel(r),
+            child: const Text('Cancel'),
+          ),
+        if (r.stage == UpdateStage.done)
+          const Icon(Icons.check_circle_rounded, color: CoreColors.green),
+      ],
+    );
+    final icon = item.icon;
+    final fallback = Center(
+      child: Text(
+        item.title.characters.firstOrNull ?? '•',
+        style: text.titleLarge,
+      ),
+    );
+    return Padding(
+      key: ValueKey('update-${item.id}'),
+      padding: const EdgeInsets.all(16),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final narrow =
+              box.maxWidth < 480 ||
+              command != null ||
+              MediaQuery.textScalerOf(context).scale(14) > 20;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(13),
+                    child: ColoredBox(
+                      color: CoreColors.surface,
+                      child: SizedBox.square(
+                        dimension: 50,
+                        child: icon == null
+                            ? fallback
+                            : Image.asset(
+                                icon,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, e, s) => fallback,
+                              ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(item.title, style: text.titleMedium),
+                        if (!narrow) Text(version, style: text.bodySmall),
+                        Text(
+                          size == null
+                              ? channel
+                              : '$channel · ${updateSize(size)}',
+                          style: text.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (!narrow) ...[const SizedBox(width: 12), action],
+                ],
+              ),
+              if (narrow) ...[
+                const SizedBox(height: 10),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    Text(version, style: text.bodySmall),
+                    action,
+                  ],
+                ),
+              ],
+              if (busy)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: LinearProgressIndicator(
+                    value: r.progress,
+                    color: CoreColors.green,
+                    backgroundColor: CoreColors.surface,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              if (status != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    busy && r.progress != null
+                        ? '$status ${(r.progress! * 100).floor()}%'
+                        : status,
+                    style: text.bodySmall?.copyWith(
+                      color: r.stage == UpdateStage.failed
+                          ? CoreColors.red
+                          : CoreColors.muted,
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}

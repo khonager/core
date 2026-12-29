@@ -343,8 +343,18 @@ class WindowsGames extends ChangeNotifier {
   bool _disposed = false;
   bool get busy => _transfer != null;
   String status = '';
-  void _show(String value) {
+  double? _progress;
+  double? get progress => _progress;
+  File? _verifiedExecutable;
+  File? get verifiedExecutable => _verifiedExecutable;
+
+  // A queue may veto a transfer after disk inspection and before commit.
+  // This never grants permission or replaces the catalog/file checks.
+  bool Function(String? installed, File? executable)? updateGuard;
+
+  void _show(String value, {double? progress}) {
     status = value;
+    _progress = progress;
     if (!_disposed) notifyListeners();
   }
 
@@ -567,6 +577,7 @@ class WindowsGames extends ChangeNotifier {
       !busy &&
           !_disposed &&
           current() &&
+          (updateGuard?.call(old, _verifiedExecutable) ?? true) &&
           (old == null ||
               (compareAvailableVersion(old, build.version) ?? 0) > 0),
     );
@@ -739,6 +750,7 @@ class WindowsGames extends ChangeNotifier {
   }
 
   Future<String?> installed(Item item) async {
+    _verifiedExecutable = null;
     final known = _versions(item);
     require(known.isNotEmpty);
     // If a newer Core or catalog placed a release here, an older snapshot
@@ -758,7 +770,7 @@ class WindowsGames extends ChangeNotifier {
     for (final version in known.keys) {
       final dir = _release(item, version);
       if (_type(dir.path) == FileSystemEntityType.notFound) continue;
-      await _verify(dir, item, version);
+      _verifiedExecutable = await _verify(dir, item, version);
       return version;
     }
     return null;
@@ -793,12 +805,13 @@ class WindowsGames extends ChangeNotifier {
       app: bundle?.release,
     );
     try {
-      _show('Downloading ${project.name}…');
+      _show('Downloading ${project.name}…', progress: 0);
       final archive = await transfer.fetch(
         project,
         build,
         (bytes) => _show(
           'Downloading ${project.name} · ${bytes * 100 ~/ build.size}%',
+          progress: bytes / build.size,
         ),
       );
       require(!transfer.cancelled);
@@ -845,6 +858,7 @@ class WindowsGames extends ChangeNotifier {
               !_disposed &&
               library.prefersDevelopment(project) == build.dev &&
               _current(project, build) &&
+              (updateGuard?.call(previous, _verifiedExecutable) ?? true) &&
               _type(finalDir.path) == FileSystemEntityType.notFound,
         );
         stage.renameSync(finalDir.path);
