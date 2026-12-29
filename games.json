@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "channel": "development",
-  "revision": 31,
+  "revision": 32,
   "games": [
     {
       "id": "elemental",
@@ -37,63 +37,15 @@
     },
     {
       "id": "shadow-strike-arena",
-      "version": "0.5.6",
-      "tag": "shadow-strike-arena-0.5.6",
-      "sha": "86b68cf061f03c92a9f350fff13d31e069848f5b",
+      "version": "0.5.7",
+      "tag": "shadow-strike-arena-0.5.7",
+      "sha": "cffdbbe97805c77f6e641c9c398a0e6c08fe4d3c",
       "assets": [
         {
-          "name": "ShadowStrikeArena-0.5.6-Linux-x86_64.tar.gz",
-          "id": 962743770,
-          "size": 36456197,
-          "digest": "sha256:f6e704cc55145a4ff1321069224c604a76ffa4faa88276e600f53824865441ef"
-        },
-        {
-          "name": "shadow-strike-arena-0.coredelta",
-          "id": 962743772,
-          "size": 254,
-          "digest": "sha256:8a1d8fe64dfbaabf0029af1d2312de4bfbe796e56077a1130c417ceeb9a00b84"
-        },
-        {
-          "name": "shadow-strike-arena-1.coredelta",
-          "id": 962743773,
-          "size": 261,
-          "digest": "sha256:1269a35a4cc88e8bf7c75495a32b05690f4c4cc1b0c6c7da9931ba16db19b37f"
-        },
-        {
-          "name": "shadow-strike-arena-10.coredelta",
-          "id": 962743771,
-          "size": 5416,
-          "digest": "sha256:03b2bf3753d160347d7eaaf75dce867b64392ceca3a1046e1b12b989f5180e46"
-        },
-        {
-          "name": "shadow-strike-arena-11.coredelta",
-          "id": 962743821,
-          "size": 186267,
-          "digest": "sha256:08a513fa64c59c508914fc34638ae168d97efc23792037136d491d91ca4b70bd"
-        },
-        {
-          "name": "shadow-strike-arena-4.coredelta",
-          "id": 962743822,
-          "size": 4079,
-          "digest": "sha256:cf47ed49f81b186ffdafd62f338d63406e808151e4a6fc07f69acf61a78ef122"
-        },
-        {
-          "name": "shadow-strike-arena-8.coredelta",
-          "id": 962743830,
-          "size": 1769,
-          "digest": "sha256:b9224669862d8e0b2d1432a83d1312105e13b08c0f5d192f63daed341e92da7e"
-        },
-        {
-          "name": "shadow-strike-arena-9.coredelta",
-          "id": 962743859,
-          "size": 3604,
-          "digest": "sha256:d6c728a3682daae0d065cbf3adf3cadb8bb08c4a31b4351e496edad700a19e8f"
-        },
-        {
-          "name": "shadow-strike-arena.delta.json",
-          "id": 962743861,
-          "size": 6296,
-          "digest": "sha256:ef7ac16cbf619edf5beb7234e3adb2097c4fae6ee0462a43936e020fe32fceaa"
+          "name": "ShadowStrikeArena-0.5.7-Linux-x86_64.tar.gz",
+          "id": 968161072,
+          "size": 36462581,
+          "digest": "sha256:c5344edd5a907d06a8ea7b564ad074b411be76c1ab48f41333eb967e8749327f"
         }
       ]
     }
