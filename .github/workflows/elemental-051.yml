@@ -1,0 +1,124 @@
+name: Elements of Survival 0.51 Development
+on:
+  push:
+    branches: [release/elemental-0.51.0]
+permissions:
+  contents: read
+concurrency:
+  group: elemental-0.51.0-dev.1
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/release/elemental-0.51.0' && !github.event.deleted
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - name: Keep published text assets byte-exact on the hosted Windows runner
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Verify pack and previous runtime, then launch a clean Windows profile
+        working-directory: distribution/eos-0.51
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $old='Elemental-Crossing-v0.50-Windows.zip'
+          curl.exe -fsSL --retry 4 --retry-all-errors --proto '=https' --proto-redir '=https' "https://github.com/khonager/core/releases/download/elemental-0.50.0-dev.1/$old" -o $old
+          if ($LASTEXITCODE) { throw 'Download failed' }
+          python -I reproduce.py --windows-only
+          if ($LASTEXITCODE) { throw 'Windows inventory or replay failed' }
+          Expand-Archive -LiteralPath Elemental-Crossing-v0.51-Windows.zip -DestinationPath payload
+          $folder=(Resolve-Path payload/Elemental-Crossing-v0.51-Windows).Path
+          $want=(Get-Content -Raw inputs.json | ConvertFrom-Json).target_pck.digest
+          if ("sha256:$((Get-FileHash "$folder/elemental.pck").Hash)" -ne $want) { throw 'Wrong pack' }
+          $env:APPDATA=(New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/test-profile").FullName
+          $env:LOCALAPPDATA=$env:APPDATA
+          $game=Start-Process -FilePath "$folder/elemental.exe" -WorkingDirectory $folder -ArgumentList '--headless','--fixed-fps','60','--quit-after','300','--log-file',"$env:APPDATA/game.log" -PassThru -Wait
+          if ($game.ExitCode -ne 0 -or !(Test-Path "$env:APPDATA/game.log")) { throw 'Startup failed' }
+          $log=Get-Content "$env:APPDATA/game.log" -Raw
+          if ($log -notmatch 'PROBE READY Elements of Survival shared world two players' -or $log -match 'SCRIPT ERROR|Parse Error|Failed to load') { throw 'Launch verification failed' }
+          Write-Output "Windows native 300 headless frames: $want"
+
+  verify:
+    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/release/elemental-0.51.0' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    outputs:
+      receipt: ${{ steps.check.outputs.receipt }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: 67d7b0046b6f6875b9b20a245f2af06384babeda
+          path: client
+          persist-credentials: false
+          sparse-checkout: |
+            apps/core/lib
+            apps/core/assets
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91
+        with:
+          sdk: stable
+      - name: Verify native install and Core upgrade with full fallback blocked
+        id: check
+        working-directory: distribution/eos-0.51
+        run: |
+          set -euo pipefail
+          bash replay.sh
+          client="$GITHUB_WORKSPACE/client/apps/core"
+          mkdir -p "$RUNNER_TEMP/check"
+          cp -R "$client/lib" verify.dart "$RUNNER_TEMP/check/"
+          printf 'name: installer_check\nenvironment:\n  sdk: ^3.11.5\ndependencies:\n  http: 1.6.0\n  crypto: 3.0.7\n' > "$RUNNER_TEMP/check/pubspec.yaml"
+          (cd "$RUNNER_TEMP/check" && dart pub get)
+          dart --packages="$RUNNER_TEMP/check/.dart_tool/package_config.json" "$RUNNER_TEMP/check/verify.dart" \
+            "$PWD/Elemental-Crossing-v0.50-Linux.tar.gz" "$PWD" "$client/assets/catalog.json" --check-archives --smoke
+          sha256sum -c SHA256SUMS
+          echo "receipt=$(sha256sum SHA256SUMS | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: [verify, windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: distribution/eos-0.51
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Require a byte-identical replay of both verified archives
+        env:
+          RECEIPT: ${{ needs.verify.outputs.receipt }}
+        run: |
+          set -euo pipefail
+          bash replay.sh
+          test -n "$RECEIPT"
+          echo "$RECEIPT  SHA256SUMS" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          cat SHA256SUMS
+      - name: Publish only five exact Development assets, once
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=elemental-0.51.0-dev.1
+          files=(Elemental-Crossing-v0.50-to-v0.51.coredelta Elemental-Crossing-v0.51-LAB.md Elemental-Crossing-v0.51-Linux.tar.gz Elemental-Crossing-v0.51-Windows.zip Elemental-Crossing-v0.51.delta.json)
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')" = "$GITHUB_SHA"
+          gh api --silent -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
+          gh release create "$tag" "${files[@]}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --verify-tag --prerelease --latest=false \
+            --title 'Elements of Survival 0.51 Development' --notes-file RELEASE.md
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq '{tag_name,target_commitish,prerelease,draft,html_url,assets:[.assets[]|{id,name,size,digest,state,url,browser_download_url}]}' > receipt.json
+          python3 - <<'PY'
+          import json,os
+          r=json.load(open('receipt.json'))
+          expected={line[66:].strip():'sha256:'+line[:64] for line in open('SHA256SUMS')}
+          actual={a['name']:a['digest'] for a in r['assets'] if a['state']=='uploaded' and os.path.getsize(a['name'])==a['size']}
+          assert r['prerelease'] and not r['draft'] and r['target_commitish']==os.environ['GITHUB_SHA']
+          assert actual==expected and len(actual)==len(r['assets'])==5
+          print('PUBLIC_RECEIPT '+json.dumps(r,separators=(',',':')))
+          PY
