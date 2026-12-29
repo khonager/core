@@ -1,5 +1,9 @@
-Element of Survival 0.43 for Intel and Apple silicon on macOS 13 or later.
+Element of Survival 0.44 for Intel and Apple silicon on macOS 13 or later.
 
-The host can turn on Chaos Spirit (playtest) in Settings. The Fire Spirit now dodges and laughs when provoked. It can target a nearby player-built structure or active campsite without permanently damaging it. After the first dousing it leaps away. Let it land, then aim a fresh Water Surge at the fleeing ember to extinguish it. Update both devices before playing together.
+The host can enable **Water Spirit (preview)** in Settings. She takes short steps and turns in a safe area with her hammer behind her back. She stays still when her path is blocked. This preview has no pursuit or combat.
 
-The Mac package is version 0.43.0, build 5. The game’s internal version still reads 0.42.0. It has an ad-hoc signature and no Apple notarization. Gatekeeper may block it. Native verification covers Intel startup and checks both binary architectures. Gameplay performance on Mac hardware remains unmeasured.
+**Clear player-built structures** in Settings lets the host review the count of placed Earth shapes and the portable camp, then confirm or cancel. Move everyone off built platforms first. Clearing creates a recovery backup and preserves inventories and terrain.
+
+This update also smooths the Fire Spirit on the guest device. Update both players to 0.44 for matching behavior.
+
+The Mac package is version 0.44.0, build 6. The game’s internal project version remains 0.42.0. The app is ad-hoc signed and has no Apple notarization. Gatekeeper may block it. Native checks cover Intel startup and verify both CPU architectures. Gameplay performance on Mac hardware remains unmeasured.

@@ -1,13 +1,13 @@
 [
   {
     "name": "Elemental",
-    "version": "0.43.0",
-    "build": 5,
+    "version": "0.44.0",
+    "build": 6,
     "displayName": "Element of Survival",
-    "tag": "elemental-0.43.0-dev.1",
-    "asset": "Elemental-Crossing-v0.43-Windows.zip",
-    "pack": "Elemental-Crossing-v0.43-Windows/elemental.pck",
-    "packSha256": "faf71bec8489e11ce8318773d6415e1e65a903ea035c9538f26d579b3e3a76c5",
+    "tag": "elemental-0.44.0-dev.1",
+    "asset": "Elemental-Crossing-v0.44-Windows.zip",
+    "pack": "Elemental-Crossing-v0.44-Windows/elemental.pck",
+    "packSha256": "fe458115c2abe1e73c434546ba52302e7be0b4ddbab0c6959a7bc7e1ffa9e1fe",
     "documents": [
       "LICENSE",
       "Asset Credits.txt",
@@ -15,8 +15,8 @@
       "TRAVELER-CREDITS.txt",
       "ELEMENTAL-LAB.md"
     ],
-    "packSize": 349729856,
-    "size": 312824659,
-    "sha256": "aec8c15274f93c521fd40233840714b975dde6bf5247cb807f8420968824f3f7"
+    "packSize": 349764776,
+    "size": 312859691,
+    "sha256": "069ff5b91121da592776b87e2eb5fa222b06fcefb8e747515fcaf4dfc836c014"
   }
 ]
