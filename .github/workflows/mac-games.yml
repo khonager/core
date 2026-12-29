@@ -1,11 +1,11 @@
-name: Element of Survival 0.46 Mac Development
+name: Element of Survival 0.47 Mac Development
 on:
   push:
-    branches: [distribution/mac-games-preview-11]
+    branches: [distribution/mac-games-preview-13]
 permissions:
   contents: read
 concurrency:
-  group: mac-games-preview-11
+  group: mac-games-preview-13
   cancel-in-progress: true
 
 jobs:
@@ -29,7 +29,7 @@ jobs:
           echo "digest=$(shasum -a 256 SHA256SUMS | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
-          name: mac-eos-046
+          name: mac-eos-047
           path: mac-dist/
           if-no-files-found: error
           compression-level: 0
@@ -38,7 +38,7 @@ jobs:
     needs: native
     runs-on: ubuntu-latest
     timeout-minutes: 12
-    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/distribution/mac-games-preview-11'
+    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/distribution/mac-games-preview-13'
     permissions:
       contents: write
     steps:
@@ -47,7 +47,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: mac-eos-046
+          name: mac-eos-047
           path: mac-dist
       - name: Verify exact tested archive
         working-directory: mac-dist
@@ -57,15 +57,15 @@ jobs:
           set -euo pipefail
           test -n "$EXPECTED"
           echo "$EXPECTED  SHA256SUMS" | sha256sum -c -
-          grep -Ex '[a-f0-9]{64}  Elemental-0\.46\.0-macOS-universal\.zip' SHA256SUMS
+          grep -Ex '[a-f0-9]{64}  Elemental-0\.47\.0-macOS-universal\.zip' SHA256SUMS
           sha256sum -c SHA256SUMS
       - name: Publish verified preview once
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: mac-games-preview-11
+          TAG: mac-games-preview-13
         run: |
           set -euo pipefail
-          test "$(gh api repos/khonager/core/git/ref/heads/distribution/mac-games-preview-11 --jq .object.sha)" = "$GITHUB_SHA"
+          test "$(gh api repos/khonager/core/git/ref/heads/distribution/mac-games-preview-13 --jq .object.sha)" = "$GITHUB_SHA"
           gh api -X POST repos/khonager/core/git/refs -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" --silent
-          gh release create "$TAG" mac-dist/Elemental-0.46.0-macOS-universal.zip mac-dist/SHA256SUMS --verify-tag --prerelease --latest=false \
-            --title "Element of Survival 0.46 · Mac Development build 8" --notes-file mac-games/RELEASE.md
+          gh release create "$TAG" mac-dist/Elemental-0.47.0-macOS-universal.zip mac-dist/SHA256SUMS --verify-tag --prerelease --latest=false \
+            --title "Element of Survival 0.47 · Mac Development build 9" --notes-file mac-games/RELEASE.md
