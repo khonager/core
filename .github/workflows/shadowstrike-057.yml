@@ -1,0 +1,144 @@
+name: ShadowStrike Arena 0.5.7 desktop
+on:
+  push:
+    branches: [distribution/shadow-strike-arena-0.5.7]
+permissions:
+  contents: read
+concurrency:
+  group: shadow-strike-arena-0.5.7
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/distribution/shadow-strike-arena-0.5.7' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Reproduce and verify the three full packages
+        run: |
+          set -euo pipefail
+          url=https://github.com/khonager/core/releases/download/shadow-strike-arena-0.5.6/ShadowStrikeArena-0.5.6
+          curl --proto '=https' --proto-redir '=https' -fsSL --retry 2 https://github.com/khonager/core/releases/download/mac-games-preview-12/ShadowStrikeArena-0.5.6-macOS-universal.zip -o mac.zip
+          curl --proto '=https' --proto-redir '=https' -fLsS --retry 3 "$url-Linux-x86_64.tar.gz" -o base.tar.gz
+          curl --proto '=https' --proto-redir '=https' -fLsS --retry 3 "$url-Windows-x86_64.zip" -o base.zip
+          curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 -o "$RUNNER_TEMP/runtime.tar.gz" \
+            https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.12.16%2B20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz
+          echo "482ab7e324d42b0701f9ae88a8a86e9591b84a9a89d69e91d760796474609aad  $RUNNER_TEMP/runtime.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/runtime.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/python/bin/python3" -I distribution/reproduce-057.py
+          cd out
+          sha256sum -c ../distribution/0.5.7.sha256
+          test "$(find . -type f | wc -l)" = 3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-desktop
+          path: out/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+      - name: Boot Linux for 300 ticks
+        run: |
+          set -euo pipefail
+          tar xzf out/*.tar.gz
+          cd ShadowStrikeArena-Linux
+          timeout 60 ./ShadowStrikeArena.x86_64 --headless --fixed-fps 60 -- --verify | tee ../boot.log
+          grep -F 'SSA_VERIFY PASS tick=300' ../boot.log
+  verify-windows:
+    needs: verify
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-desktop
+          path: out
+      - name: Boot native Windows for 300 ticks
+        shell: pwsh
+        run: |
+          $zip = 'out/ShadowStrikeArena-0.5.7-Windows-x86_64.zip'
+          if ((Get-FileHash $zip).Hash -ne 'd41b043de26a2275475aee922a877f55a6e05f69d3a095d536b668d7322a5e58') { throw "Unexpected archive" }
+          Expand-Archive -Path $zip -DestinationPath install
+          Set-Location install/ShadowStrikeArena-Windows
+          $game = Start-Process -FilePath .\ShadowStrikeArena.exe -ArgumentList @('--headless','--fixed-fps','60','--log-file',"$PWD\game.log",'--','--verify') -PassThru -Wait
+          if ($game.ExitCode -ne 0) { throw "Windows game exited with $($game.ExitCode)" }
+          if (-not (Select-String -Path game.log -SimpleMatch 'SSA_VERIFY PASS tick=300')) { throw "Windows boot verification missing" }
+          Write-Output 'SSA_VERIFY PASS tick=300'
+  publish:
+    needs: [verify, verify-windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-desktop
+          path: out
+      - name: Publish the verified full Linux and Windows downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          (cd out && sha256sum -c ../distribution/0.5.7.sha256 && test "$(find . -type f | wc -l)" = 3)
+          repo="repos/$GITHUB_REPOSITORY"
+          tag=shadow-strike-arena-0.5.7
+          test "$(gh api "$repo/git/ref/heads/distribution/$tag" --jq '.object.sha')" = "$GITHUB_SHA"
+          gh api --silent -X POST "$repo/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
+          gh release create "$tag" out/*Linux-x86_64.tar.gz out/*Windows-x86_64.zip --verify-tag --target "$GITHUB_SHA" --prerelease --latest=false --title 'ShadowStrike Arena 0.5.7' --notes 'Development for Linux and Windows x86-64. Reduces camera jumps when a fighter is knocked out or re-enters. LAN protocol 7 remains compatible with 0.5.6. Network jitter can still cause visible stepping. Full downloads only. Windows is a direct ZIP preview.'
+
+  verify-mac:
+    needs: verify
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-desktop
+          path: out
+      - name: Check both signatures, bundle identity and native boot
+        run: |
+          set -euo pipefail
+          zip=out/ShadowStrikeArena-0.5.7-macOS-universal.zip
+          echo "72d9d5df1759137eaa9ff513f3c65f450ea2cf2d4e5083cb5456af8588e0bc68  $zip" | shasum -a 256 -c -
+          ditto -x -k "$zip" stage
+          cd stage
+          app=ShadowStrikeArena.app
+          exe="$app/Contents/MacOS/ShadowStrikeArena"
+          lipo "$exe" -verify_arch arm64 x86_64
+          codesign --verify --deep --strict --all-architectures "$app"
+          plist="$app/Contents/Info.plist"
+          test "$(plutil -extract CFBundleIdentifier raw "$plist")" = org.khonager.shadowstrikearena
+          test "$(plutil -extract CFBundleShortVersionString raw "$plist")" = 0.5.7
+          test "$(plutil -extract CFBundleVersion raw "$plist")" = 4
+          "$exe" --headless --fixed-fps 60 -- --verify 2>&1 | tee boot.log
+          grep -F 'SSA_VERIFY PASS tick=300' boot.log
+          if grep -E 'ERROR:|Failed to load' boot.log; then exit 1; fi
+  publish-mac:
+    needs: [verify-mac, publish]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-desktop
+          path: out
+      - name: Publish only the tested ad hoc Mac build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          zip=out/ShadowStrikeArena-0.5.7-macOS-universal.zip
+          echo "72d9d5df1759137eaa9ff513f3c65f450ea2cf2d4e5083cb5456af8588e0bc68  $zip" | sha256sum -c -
+          repo="repos/$GITHUB_REPOSITORY"
+          tag=mac-games-preview-15
+          test "$(gh api "$repo/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')" = "$GITHUB_SHA"
+          gh api --silent -X POST "$repo/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
+          gh release create "$tag" "$zip" --repo "$GITHUB_REPOSITORY" --verify-tag --target "$GITHUB_SHA" --prerelease --latest=false --title 'ShadowStrike Arena 0.5.7 for Mac' --notes 'Development for macOS 13 or later. Universal2, signed ad hoc and not notarized. Reduces camera jumps on knockouts and re-entry. Network jitter may still cause stepping. LAN protocol 7.'
+

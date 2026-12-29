@@ -1,0 +1,21 @@
+{
+  "id": "shadow-strike-arena",
+  "version": "0.5.7",
+  "tag": "shadow-strike-arena-0.5.7",
+  "channel": "development",
+  "protocol": 7,
+  "assets": {
+    "ShadowStrikeArena-0.5.7-Linux-x86_64.tar.gz": {
+      "size": 36462581,
+      "digest": "sha256:c5344edd5a907d06a8ea7b564ad074b411be76c1ab48f41333eb967e8749327f"
+    },
+    "ShadowStrikeArena-0.5.7-Windows-x86_64.zip": {
+      "size": 43613067,
+      "digest": "sha256:d41b043de26a2275475aee922a877f55a6e05f69d3a095d536b668d7322a5e58"
+    },
+    "ShadowStrikeArena-0.5.7-macOS-universal.zip": {
+      "size": 63981134,
+      "digest": "sha256:72d9d5df1759137eaa9ff513f3c65f450ea2cf2d4e5083cb5456af8588e0bc68"
+    }
+  }
+}
