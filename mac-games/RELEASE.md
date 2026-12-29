@@ -1,9 +1,7 @@
-Element of Survival 0.44 for Intel and Apple silicon on macOS 13 or later.
+Element of Survival 0.45 for Intel and Apple silicon on macOS 13 or later.
 
-The host can enable **Water Spirit (preview)** in Settings. She takes short steps and turns in a safe area with her hammer behind her back. She stays still when her path is blocked. This preview has no pursuit or combat.
+With Water, rain slowly fills your vessel when you stand in the open. You also dry faster. Shelter blocks the rain refill.
 
-**Clear player-built structures** in Settings lets the host review the count of placed Earth shapes and the portable camp, then confirm or cancel. Move everyone off built platforms first. Clearing creates a recovery backup and preserves inventories and terrain.
+With both Air and Fire, hold Air Flow and press Fire in midair to launch a jet along your aim. Release Fire while holding Air Flow to return to a hover after the pulse. The controls and save format are unchanged.
 
-This update also smooths the Fire Spirit on the guest device. Update both players to 0.44 for matching behavior.
-
-The Mac package is version 0.44.0, build 6. The game’s internal project version remains 0.42.0. The app is ad-hoc signed and has no Apple notarization. Gatekeeper may block it. Native checks cover Intel startup and verify both CPU architectures. Gameplay performance on Mac hardware remains unmeasured.
+The Mac package is version 0.45.0, build 7. The game’s internal project version remains 0.42.0. The app is ad-hoc signed and has no Apple notarization. Gatekeeper may block it. Native checks cover Intel startup and verify both CPU architectures. Gameplay performance on Mac hardware remains unmeasured.
