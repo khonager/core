@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "channel": "development",
-  "revision": 21,
+  "revision": 22,
   "games": [
     {
       "id": "elemental",
@@ -37,75 +37,63 @@
     },
     {
       "id": "shadow-strike-arena",
-      "version": "0.5.5",
-      "tag": "shadow-strike-arena-0.5.5",
-      "sha": "f7e4aecba7471a581ff216a3d1e6e39d62619184",
+      "version": "0.5.6",
+      "tag": "shadow-strike-arena-0.5.6",
+      "sha": "86b68cf061f03c92a9f350fff13d31e069848f5b",
       "assets": [
         {
-          "name": "ShadowStrikeArena-0.5.5-Linux-x86_64.tar.gz",
-          "id": 958439022,
-          "size": 36451030,
-          "digest": "sha256:2946ae11e71a7a734914c2cf77e3aae0ca388150db864f1d410e44e735d19c78"
+          "name": "ShadowStrikeArena-0.5.6-Linux-x86_64.tar.gz",
+          "id": 962743770,
+          "size": 36456197,
+          "digest": "sha256:f6e704cc55145a4ff1321069224c604a76ffa4faa88276e600f53824865441ef"
         },
         {
           "name": "shadow-strike-arena-0.coredelta",
-          "id": 958439021,
-          "size": 256,
-          "digest": "sha256:777d6dee06ff2ca8ffbfaa9795cd9e2a60705ef2925eed86f5ff145d4f05b292"
+          "id": 962743772,
+          "size": 254,
+          "digest": "sha256:8a1d8fe64dfbaabf0029af1d2312de4bfbe796e56077a1130c417ceeb9a00b84"
         },
         {
           "name": "shadow-strike-arena-1.coredelta",
-          "id": 958439037,
-          "size": 263,
-          "digest": "sha256:0bea4c04a442993a942d0b3a23eb17e565978ae28b36a41c958cd9af2ca14a02"
+          "id": 962743773,
+          "size": 261,
+          "digest": "sha256:1269a35a4cc88e8bf7c75495a32b05690f4c4cc1b0c6c7da9931ba16db19b37f"
         },
         {
           "name": "shadow-strike-arena-10.coredelta",
-          "id": 958439032,
-          "size": 4658,
-          "digest": "sha256:5c587d7cd502373bb3bd642e672d6c02147dcfeb9e1d5c91ef3cf37ea041ea04"
+          "id": 962743771,
+          "size": 5416,
+          "digest": "sha256:03b2bf3753d160347d7eaaf75dce867b64392ceca3a1046e1b12b989f5180e46"
         },
         {
           "name": "shadow-strike-arena-11.coredelta",
-          "id": 958439125,
-          "size": 211377,
-          "digest": "sha256:1adfe0cedc1b8407119887892814936eaf44dde85a2d5b34f7afa4b76d5c4c4a"
-        },
-        {
-          "name": "shadow-strike-arena-13.coredelta",
-          "id": 958439124,
-          "size": 324,
-          "digest": "sha256:7985cbc0f96661aa77f9526e37c1f60a1387e9cd8b62a86f5c13aa6527e32ebd"
-        },
-        {
-          "name": "shadow-strike-arena-2.coredelta",
-          "id": 958439168,
-          "size": 605,
-          "digest": "sha256:f30c02c08b213a9e1c609aa7147ccce456bd469b40f540e02a382ce9a7ab19e4"
+          "id": 962743821,
+          "size": 186267,
+          "digest": "sha256:08a513fa64c59c508914fc34638ae168d97efc23792037136d491d91ca4b70bd"
         },
         {
           "name": "shadow-strike-arena-4.coredelta",
-          "id": 958439214,
-          "size": 2780,
-          "digest": "sha256:a58eb8eb742c2dfe735dc4c6be25b440a1f3dd93935fd9fddef15a8d381e41f5"
+          "id": 962743822,
+          "size": 4079,
+          "digest": "sha256:cf47ed49f81b186ffdafd62f338d63406e808151e4a6fc07f69acf61a78ef122"
         },
         {
           "name": "shadow-strike-arena-8.coredelta",
-          "id": 958439218,
-          "size": 1877,
-          "digest": "sha256:d79955f495de6fa0cab12e3ea3fc77da7c54b13a8e3e2a5ba6b7ca10fdc8bd85"
+          "id": 962743830,
+          "size": 1769,
+          "digest": "sha256:b9224669862d8e0b2d1432a83d1312105e13b08c0f5d192f63daed341e92da7e"
         },
         {
           "name": "shadow-strike-arena-9.coredelta",
-          "id": 958439216,
-          "size": 4382,
-          "digest": "sha256:fc9442ecce2f7749c3e73489655592dd81cdfd64877866022b75c61b59d25329"
+          "id": 962743859,
+          "size": 3604,
+          "digest": "sha256:d6c728a3682daae0d065cbf3adf3cadb8bb08c4a31b4351e496edad700a19e8f"
         },
         {
           "name": "shadow-strike-arena.delta.json",
-          "id": 958439290,
-          "size": 6579,
-          "digest": "sha256:a371e0bb20c0cd341c9de8c4a40c32df16dc627f94d6c20dba9fa377fb3619a9"
+          "id": 962743861,
+          "size": 6296,
+          "digest": "sha256:ef7ac16cbf619edf5beb7234e3adb2097c4fae6ee0462a43936e020fe32fceaa"
         }
       ]
     }
@@ -290,6 +278,16 @@
       "digest": "sha256:071d38117ad584804dd80b0fada91ce990146c8db1015f549f98ce8898c9cc49",
       "size": 312929850,
       "pack": "sha256:5d264695b87c5f0139bf22bee275ea8ec3bfb364f69a55931c59d328cedc3245"
+    },
+    {
+      "game": "shadow-strike-arena",
+      "version": "0.5.6",
+      "tag": "shadow-strike-arena-0.5.6",
+      "name": "ShadowStrikeArena-0.5.6-Windows-x86_64.zip",
+      "id": 962743774,
+      "digest": "sha256:0887db1c08b5276ec0e01aa27f8f951ccd305f8f0880a75022d07d7b30876bf5",
+      "size": 43438279,
+      "pack": "sha256:c309bb685f8863736907347b78b4c103c95bce69c2d9c50280b8c3c8ff5853c5"
     }
   ]
 }
