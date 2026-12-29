@@ -42,6 +42,9 @@ Release release(
   final tag = dev ? 'dev' : 'v$version';
   return Release({
     'tag_name': tag,
+    'html_url': '${project.githubUrl}/releases/tag/$tag',
+    'published_at': '2026-12-10T12:00:00Z',
+    'body': '',
     'name': '${project.name} $version',
     'prerelease': dev,
     'assets': [
@@ -131,6 +134,13 @@ class _Phone extends Device {
 }
 
 void main() {
+  const second = Project(
+    id: 'second',
+    name: 'Second',
+    description: '',
+    repository: 'owner/second',
+    packageId: 'second.app',
+  );
   final binding = TestWidgetsFlutterBinding.ensureInitialized();
   late _Phone phone;
   late Library library;
@@ -153,7 +163,11 @@ void main() {
           requests.add(req.url);
           return http.Response(
             jsonEncode(
-              req.url.path.endsWith('/releases')
+              req.url.path.endsWith('/second/releases')
+                  ? [release(second, id: 46).json]
+                  : req.url.path.endsWith('/commits')
+                  ? []
+                  : req.url.path.endsWith('/releases')
                   ? [release(app).json]
                   : {'workflow_runs': []},
             ),
@@ -433,4 +447,129 @@ void main() {
     expect(phone.calls('install'), isEmpty);
     expect(requests, hasLength(1));
   });
+
+  // Exercise navigation above the production Android controller. Only the
+  // remote metadata and native channel are doubles in this fixture.
+  Future<void> press(WidgetTester t, Finder button) async {
+    expect(button, findsOneWidget);
+    await t.ensureVisible(button);
+    await t.tap(button);
+    await t.pumpAndSettle();
+  }
+
+  Future<void> systemBack(WidgetTester t) async {
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(find.text('Stop updates?'), findsNothing);
+    expect(phone.calls('cancel'), isEmpty);
+  }
+
+  void checkTransfer(String key, int percent) {
+    expect(library.downloads[key]?['transferId'], 'job-$key');
+    expect(phone.transfers[key]?['transferId'], 'job-$key');
+    expect(find.textContaining('$percent%'), findsWidgets);
+    expect(phone.calls('download'), hasLength(1));
+    expect(phone.calls('resumeDownload'), isEmpty);
+    expect(phone.calls('install'), isEmpty);
+    expect(phone.calls('cancel'), isEmpty);
+  }
+
+  Future<void> cancelTransfer(WidgetTester t, String key) async {
+    await press(t, find.textContaining(RegExp(r'^Cancel( download)?$')));
+    await t.pump(const Duration(seconds: 2));
+    await t.pumpAndSettle();
+    expect(phone.calls('cancel').single.arguments, {'id': key});
+    expect(phone.transfers, isEmpty);
+    expect(phone.calls('download'), hasLength(1));
+    expect(phone.calls('install'), isEmpty);
+    expect(phone.versions['sample.app'], '1.0.0');
+    expect(t.takeException(), isNull);
+  }
+
+  for (final width in [360.0, 1120.0]) {
+    for (final fromUpdates in [true, false]) {
+      testWidgets('One Android job from ${fromUpdates ? 'Updates' : 'Details'} '
+          'survives Back and can be cancelled from the other view at $width', (
+        t,
+      ) async {
+        await t.binding.setSurfaceSize(Size(width, 800));
+        addTearDown(() => t.binding.setSurfaceSize(null));
+        phone.afterDownload = 'downloading';
+        const key = 'sample.stable';
+        await library.pollDevice(statusOnly: true);
+        await t.pumpWidget(CoreApp(library: library));
+        await t.pumpAndSettle();
+        await press(t, find.text(fromUpdates ? 'Updates' : 'Sample'));
+        await press(t, find.textContaining(RegExp(r'^(Upgrade|Update)$')));
+        checkTransfer(key, 25);
+
+        // Wide Details is embedded. Its navigation bar stays visible.
+        if (fromUpdates && width >= 900) {
+          await press(t, find.text('Library'));
+          expect(phone.calls('cancel'), isEmpty);
+        } else if (fromUpdates || width < 900) {
+          await systemBack(t);
+        }
+        await press(t, find.text(fromUpdates ? 'Sample' : 'Updates'));
+        checkTransfer(key, 25);
+        phone.transfers[key]!['progress'] = .5;
+        await library.pollDevice();
+        await t.pump(const Duration(seconds: 2));
+        await t.pumpAndSettle();
+        checkTransfer(key, 50);
+        final job = library.updates!.current;
+        expect(job, isNotNull);
+        if (!fromUpdates) {
+          await press(t, find.text('Library'));
+          await press(t, find.text('Updates'));
+          expect(library.updates!.current, same(job));
+          checkTransfer(key, 50);
+        }
+        await cancelTransfer(t, key);
+        expect(find.text('Cancelled'), findsOneWidget);
+      });
+    }
+  }
+
+  testWidgets(
+    'Update all continues after Back and reopens on the next native job',
+    (t) async {
+      await t.binding.setSurfaceSize(const Size(360, 800));
+      addTearDown(() => t.binding.setSurfaceSize(null));
+      library.projects = [app, second];
+      library.states[second.id] = ProjectState()
+        ..releases = [release(second, id: 46)];
+      phone.versions['second.app'] = '1.0.0';
+      phone.afterDownload = 'downloading';
+      await t.pumpWidget(CoreApp(library: library));
+      await t.pumpAndSettle();
+      await press(t, find.text('Updates'));
+      await press(t, find.text('Update all'));
+      checkTransfer('sample.stable', 25);
+      expect(find.text('Queued'), findsOneWidget);
+      await systemBack(t);
+      phone.transfers['sample.stable']!['phase'] = 'ready';
+      await t.pump(const Duration(seconds: 2));
+      await t.pumpAndSettle();
+      await press(t, find.text('Updates'));
+      expect(phone.calls('install').single.arguments, {
+        'id': 'sample.stable',
+        'job': 'job-sample.stable',
+      });
+      expect(phone.versions['sample.app'], '2.0.0');
+      expect(phone.transfers.keys, ['second.stable']);
+      expect(find.textContaining('25%'), findsWidgets);
+      await press(t, find.text('Cancel'));
+      await t.pump(const Duration(seconds: 2));
+      await t.pumpAndSettle();
+      expect(phone.calls('download').map((c) => c.arguments['id']), [
+        'sample.stable',
+        'second.stable',
+      ]);
+      expect(phone.calls('cancel').single.arguments, {'id': 'second.stable'});
+      expect(phone.calls('install'), hasLength(1));
+      expect(phone.versions['second.app'], '1.0.0');
+      expect(t.takeException(), isNull);
+    },
+  );
 }

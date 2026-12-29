@@ -56,24 +56,47 @@ class AndroidUpdates extends UpdateSource {
       }
       final apk = _pick(p);
       if (apk == null) continue;
-      final busy = _conflict(apk, library.downloads[apk.key]);
-      items.add(
-        UpdateItem(
-          id: p.id,
-          title: p.name,
-          icon: p.icon,
-          development: apk.dev,
-          installed: apk.installed,
-          version: apk.version,
-          self: p.id == 'core',
-          bytes: apk.asset['size'],
-          binding: apk.binding,
-          disabledReason: busy,
-          apply: (run) => _apply(apk, run),
-        ),
-      );
+      items.add(_item(apk));
     }
     return items;
+  }
+
+  // Never turn a manual version selection into a different update.
+  UpdateItem? forDetails(
+    Project p,
+    bool dev,
+    Release release,
+    Map<String, dynamic> asset,
+  ) {
+    final apk = _pick(p);
+    if (apk == null ||
+        apk.dev != dev ||
+        apk.tag != release.tag ||
+        apk.version != release.version ||
+        apk.asset['url'] != asset['url'] ||
+        apk.asset['size'] != asset['size'] ||
+        apk.asset['digest'] != asset['digest']) {
+      return null;
+    }
+    return _item(apk);
+  }
+
+  UpdateItem _item(_Apk apk) {
+    final p = apk.project;
+    final busy = _conflict(apk, library.downloads[apk.key]);
+    return UpdateItem(
+      id: p.id,
+      title: p.name,
+      icon: p.icon,
+      development: apk.dev,
+      installed: apk.installed,
+      version: apk.version,
+      self: p.id == 'core',
+      bytes: apk.asset['size'],
+      binding: apk.binding,
+      disabledReason: busy,
+      apply: (run) => _apply(apk, run),
+    );
   }
 
   _Apk? _pick(Project p) {

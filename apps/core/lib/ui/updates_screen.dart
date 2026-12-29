@@ -5,21 +5,31 @@ import '../data/update_queue.dart';
 import 'theme.dart';
 
 class UpdatesScreen extends StatefulWidget {
-  const UpdatesScreen({super.key, required this.source});
+  const UpdatesScreen({super.key, required this.source})
+    : shared = null,
+      menu = null;
+  UpdatesScreen.shared(UpdateQueue queue, {super.key, this.menu})
+    : shared = queue,
+      source = queue.source;
   final UpdateSource source;
+  final UpdateQueue? shared;
+  final Widget? menu;
   @override
   State<UpdatesScreen> createState() => _UpdatesScreenState();
 }
 
 class _UpdatesScreenState extends State<UpdatesScreen>
     with WidgetsBindingObserver {
-  late final queue = UpdateQueue(widget.source, confirm);
+  late final queue = widget.shared ?? UpdateQueue(widget.source, confirm);
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    queue.scan();
+    // A details page can still be listening while this route is built.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !queue.busy) queue.scan();
+    });
   }
 
   @override
@@ -32,7 +42,7 @@ class _UpdatesScreenState extends State<UpdatesScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    queue.dispose();
+    if (widget.shared == null) queue.dispose();
     super.dispose();
   }
 
@@ -59,27 +69,6 @@ class _UpdatesScreenState extends State<UpdatesScreen>
         false;
   }
 
-  bool get canStop =>
-      queue.current?.canCancel == true ||
-      queue.rows.any((r) => r.stage == UpdateStage.queued);
-
-  Future<void> back() async {
-    if (canStop &&
-        await confirm(
-          'Stop updates?',
-          'Downloads can be retried. An installation already in progress will finish.',
-          'Stop updates',
-        )) {
-      if (mounted) queue.cancelAll();
-    } else if (mounted && queue.running && !canStop) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Finish the current installation before leaving.'),
-        ),
-      );
-    }
-  }
-
   ButtonStyle get buttonStyle => ButtonStyle(
     minimumSize: const WidgetStatePropertyAll(Size(88, 48)),
     side: WidgetStateProperty.resolveWith(
@@ -92,30 +81,25 @@ class _UpdatesScreenState extends State<UpdatesScreen>
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: queue,
-    builder: (context, _) => PopScope(
-      canPop: !queue.running,
-      onPopInvokedWithResult: (popped, result) {
-        if (!popped && queue.running) back();
-      },
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Updates'),
-          actions: [
-            IconButton(
-              tooltip: 'Check for updates',
-              onPressed: queue.busy ? null : () => queue.scan(),
-              icon: const Icon(Icons.refresh_rounded),
-            ),
-            const SizedBox(width: 8),
-          ],
-        ),
-        body: SafeArea(
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 820),
-              child: content(context),
-            ),
+    builder: (context, _) => Scaffold(
+      bottomNavigationBar: widget.menu,
+      appBar: AppBar(
+        title: const Text('Updates'),
+        actions: [
+          IconButton(
+            tooltip: 'Check for updates',
+            onPressed: queue.busy ? null : () => queue.scan(),
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 820),
+            child: content(context),
           ),
         ),
       ),
@@ -274,7 +258,7 @@ class _UpdatesScreenState extends State<UpdatesScreen>
   Widget row(BuildContext context, UpdateRow r, bool first) {
     final item = r.item;
     final text = Theme.of(context).textTheme;
-    final status = item.disabledReason ?? r.message;
+    final status = r.label;
     final active = identical(queue.active, r);
     final busy = active && r.stage != UpdateStage.review;
     final version = '${item.installed} to ${item.version}';
@@ -417,9 +401,7 @@ class _UpdatesScreenState extends State<UpdatesScreen>
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(
-                    busy && r.progress != null
-                        ? '$status ${(r.progress! * 100).floor()}%'
-                        : status,
+                    status,
                     style: text.bodySmall?.copyWith(
                       color: r.stage == UpdateStage.failed
                           ? CoreColors.red
@@ -431,6 +413,40 @@ class _UpdatesScreenState extends State<UpdatesScreen>
           );
         },
       ),
+    );
+  }
+}
+
+/// The normal detail route observes the same row, including queued work
+/// and deferred OS consent. It never submits another native operation.
+class SharedUpdate extends StatelessWidget {
+  const SharedUpdate(this.queue, this.row, {super.key, this.cancelFocus});
+  final FocusNode? cancelFocus;
+  final UpdateQueue queue;
+  final UpdateRow row;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = identical(row, queue.active);
+    final run = active ? queue.current : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (active && run?.reviewAction == null)
+          LinearProgressIndicator(value: row.progress),
+        Text(
+          '${row.item.development ? 'Development' : 'Stable'} · ${row.item.version}',
+        ),
+        Text(row.label ?? 'Checking…'),
+        if (run?.reviewAction case final label?)
+          FilledButton(onPressed: run!.approve, child: Text(label)),
+        if (row.stage == UpdateStage.queued || run?.canCancel == true)
+          TextButton(
+            focusNode: cancelFocus,
+            onPressed: () => queue.cancel(row),
+            child: const Text('Cancel'),
+          ),
+      ],
     );
   }
 }

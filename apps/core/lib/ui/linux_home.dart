@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/android_updates.dart';
+import '../data/update_queue.dart';
 import '../data/deck_updates.dart';
 import '../data/windows_updates.dart';
 import '../data/core_updater.dart';
@@ -59,6 +60,20 @@ class _LibraryWithDevices extends StatefulWidget {
 
 class _LibraryWithDevicesState extends State<_LibraryWithDevices> {
   bool devices = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final lib = widget.library;
+    if (lib.device.android || lib.device.windowsX64) {
+      // Android delegates consent to the OS. Windows has no custom review.
+      lib.updates ??= UpdateQueue(
+        lib.device.android ? AndroidUpdates(lib) : WindowsUpdates(lib),
+        (_, _, _) async => false,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final library = widget.library;
@@ -74,6 +89,45 @@ class _LibraryWithDevicesState extends State<_LibraryWithDevices> {
         if (!supportsUpdates && !supportsDevices) {
           return LibraryScreen(library: library);
         }
+        NavigationBar menu([BuildContext? route]) => NavigationBar(
+          selectedIndex: route != null
+              ? 1
+              : devices
+              ? (supportsUpdates ? 2 : 1)
+              : 0,
+          onDestinationSelected: (i) {
+            if (supportsUpdates && i == 1) {
+              if (route != null) return;
+              if (devices) setState(() => devices = false);
+              Navigator.push<void>(
+                context,
+                MaterialPageRoute(
+                  builder: (page) =>
+                      UpdatesScreen.shared(library.updates!, menu: menu(page)),
+                ),
+              );
+              return;
+            }
+            if (route != null) Navigator.pop(route);
+            setState(() => devices = i != 0);
+          },
+          destinations: [
+            const NavigationDestination(
+              icon: Icon(Icons.apps_rounded),
+              label: 'Library',
+            ),
+            if (supportsUpdates)
+              const NavigationDestination(
+                icon: Icon(Icons.system_update_alt_rounded),
+                label: 'Updates',
+              ),
+            if (supportsDevices)
+              const NavigationDestination(
+                icon: Icon(Icons.devices),
+                label: 'Devices',
+              ),
+          ],
+        );
         return PopScope(
           canPop: !devices,
           onPopInvokedWithResult: (popped, result) {
@@ -93,41 +147,7 @@ class _LibraryWithDevicesState extends State<_LibraryWithDevices> {
                           temporarySession: (_) => CatalogSession(library),
                         )
                 : LibraryScreen(library: library),
-            bottomNavigationBar: NavigationBar(
-              selectedIndex: devices ? (supportsUpdates ? 2 : 1) : 0,
-              onDestinationSelected: (i) {
-                if (supportsUpdates && i == 1) {
-                  if (devices) setState(() => devices = false);
-                  final source = library.device.android
-                      ? AndroidUpdates(library)
-                      : WindowsUpdates(library);
-                  Navigator.push<void>(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => UpdatesScreen(source: source),
-                    ),
-                  );
-                  return;
-                }
-                setState(() => devices = i != 0);
-              },
-              destinations: [
-                const NavigationDestination(
-                  icon: Icon(Icons.apps_rounded),
-                  label: 'Library',
-                ),
-                if (supportsUpdates)
-                  const NavigationDestination(
-                    icon: Icon(Icons.system_update_alt_rounded),
-                    label: 'Updates',
-                  ),
-                if (supportsDevices)
-                  const NavigationDestination(
-                    icon: Icon(Icons.devices),
-                    label: 'Devices',
-                  ),
-              ],
-            ),
+            bottomNavigationBar: menu(),
           ),
         );
       },
@@ -160,6 +180,8 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
   late final List<LinuxGame> games;
   late final LinuxGamepad gamepad;
   late final CoreUpdater core;
+  late final updatesSource = DeckUpdates(games, core);
+  late final queue = UpdateQueue(updatesSource, confirm);
   int index = 0;
   bool active = true;
   final primary = FocusNode(debugLabel: 'Game action');
@@ -200,6 +222,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
         widget.updater ??
         CoreUpdater(cache: games.first.cache, quota: widget.library.coreQuota);
     core.addListener(redraw);
+    queue.addListener(redraw);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       // Wait for the outgoing view's focus listeners to detach.
@@ -261,6 +284,8 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     widget.library.gameCatalog?.removeListener(addTitles);
     WidgetsBinding.instance.removeObserver(this);
     gamepad.dispose();
+    queue.removeListener(redraw);
+    queue.dispose();
     core.removeListener(redraw);
     core.dispose();
     FocusManager.instance.removeEarlyKeyEventHandler(keyboard);
@@ -364,6 +389,8 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
         setState(() {
           filter.group = CatalogGroup.all;
         });
+        focusAction();
+      } else if (queue.operation(game.project.id) != null) {
         focusAction();
       } else if (game.action == GameAction.downloading ||
           game.action == GameAction.installing) {
@@ -612,10 +639,9 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
   }
 
   Future<void> updates() async {
-    final source = DeckUpdates(games, core);
     await Navigator.push<void>(
       context,
-      MaterialPageRoute(builder: (_) => UpdatesScreen(source: source)),
+      MaterialPageRoute(builder: (_) => UpdatesScreen.shared(queue)),
     );
     if (mounted) focusAction();
   }
@@ -694,6 +720,37 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
       ) ??
       false;
 
+  Future<void> updateCore() async {
+    final displayed = core.offer;
+    if (queue.busy || displayed == null) return;
+    UpdateItem? item;
+    try {
+      item = await updatesSource.forCore();
+    } catch (_) {
+      if (mounted) message('Could not verify the installed Core version.');
+      return;
+    }
+    if (!mounted || queue.busy) return;
+    if (item == null || !identical(core.offer, displayed)) {
+      message('Refresh to check the current Core update.');
+      return;
+    }
+    await queue.submit(item);
+  }
+
+  Future<void> updateGame(LinuxGame item, {bool fullApproved = false}) async {
+    final job = updatesSource.forGame(item, fullApproved: fullApproved);
+    if (queue.busy || job == null) {
+      message(
+        queue.busy
+            ? 'Finish the current updates first.'
+            : 'Refresh to check this update.',
+      );
+      return;
+    }
+    await queue.submit(job);
+  }
+
   Future<void> install() async {
     final item = game;
     if (item.differentChannel &&
@@ -706,7 +763,11 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     }
     if (!mounted) return;
     final adding = item.installed == null;
-    await item.install();
+    if (adding || item.differentChannel) {
+      await item.install();
+    } else {
+      await updateGame(item);
+    }
     if (adding && item.installed != null) unawaited(syncSteam());
     focusAction();
   }
@@ -736,7 +797,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
             (item.deltaBytes == null &&
                 !item.checking &&
                 item.fullReason != null))) {
-      await item.installFull();
+      await updateGame(item, fullApproved: true);
     }
     focusAction();
   }
@@ -952,6 +1013,8 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
 
   Widget actionRow() {
     final g = game;
+    final job = queue.operation(g.project.id);
+    if (job != null) return SharedUpdate(queue, job, cancelFocus: primary);
     final build = g.offer;
     final installed = g.installed;
     final busy = g.action;
@@ -1498,6 +1561,8 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
   }
 
   Widget updateControls() {
+    final job = queue.operation('core');
+    if (job != null) return SharedUpdate(queue, job);
     if (core.current == null && core.error == null) {
       return const SizedBox.shrink();
     }
@@ -1538,7 +1603,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
         ? button(
             'Update Core',
             Icons.system_update_alt_rounded,
-            gameBusy ? null : core.update,
+            gameBusy || queue.busy ? null : updateCore,
           )
         : button(
             'Check for updates',

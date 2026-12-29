@@ -4,6 +4,7 @@ import '../domain/project.dart';
 import '../data/library.dart';
 import '../data/linux_download.dart' show LinuxBuild;
 import '../data/windows_games.dart';
+import '../data/windows_updates.dart';
 
 bool managedWindows(Project p) => WindowsGames.localItem(p) != null;
 
@@ -53,6 +54,27 @@ class _WindowsInstallState extends State<WindowsInstall> {
 
   Future<void> act(bool launch, {LinuxBuild? approved}) async {
     if (working) return;
+    final queue = widget.library.updates;
+    if (!launch &&
+        installed != null &&
+        approved != null &&
+        queue?.source is WindowsUpdates) {
+      if (queue!.busy) {
+        setState(() => error = 'Finish the current updates first.');
+        return;
+      }
+      final source = queue.source as WindowsUpdates;
+      await queue.submit(
+        source.forDetails(
+          widget.project,
+          WindowsGames.localItem(widget.project)!,
+          installed!,
+          approved,
+        ),
+      );
+      if (mounted) await inspect();
+      return;
+    }
     setState(() {
       working = true;
       error = null;

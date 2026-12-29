@@ -9,6 +9,7 @@ import '../domain/project.dart';
 import '../domain/game_delivery.dart';
 import '../platform/device.dart';
 import 'game_catalog.dart';
+import 'update_queue.dart';
 import 'github.dart';
 import 'github_auth.dart';
 import 'github_device_flow.dart';
@@ -33,6 +34,8 @@ class Library extends ChangeNotifier {
   GameCatalog? gameFeedFor(String id) =>
       id == 'glowferry' ? extraGames : gameCatalog;
   final WindowsCatalog? windowsCatalog;
+  // App lifetime. Popping a route must never stop a user-approved update.
+  UpdateQueue? updates;
 
   // Public games start anonymously and share only the HTTP transport.
   late final publicGitHub = GitHub(client: github.client);
@@ -802,7 +805,9 @@ class Library extends ChangeNotifier {
   Future<void> _prepareUpdates(Project p) async {
     if (!device.android || _disposed) return;
     for (final dev in [false, true]) {
-      if (!autoUpdateEnabled(p, dev)) continue;
+      if (!autoUpdateEnabled(p, dev) || updates?.operation(p.id) != null) {
+        continue;
+      }
       final key = updateKey(p, dev);
       final pkg = dev ? p.devPackageId ?? p.packageId : p.packageId;
       final current = pkg == null ? null : installed[pkg];
@@ -835,6 +840,7 @@ class Library extends ChangeNotifier {
       try {
         final url = await apkDownloadUrl(asset);
         if (_disposed ||
+            updates?.operation(p.id) != null ||
             !autoUpdateEnabled(p, dev) ||
             downloads[key]?['phase'] != 'none') {
           continue;
@@ -1289,6 +1295,7 @@ class Library extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _timer?.cancel();
+    updates?.dispose();
     gameCatalog?.dispose();
     extraGames?.dispose();
     windowsCatalog?.dispose();

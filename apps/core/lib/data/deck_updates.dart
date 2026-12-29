@@ -73,7 +73,7 @@ class DeckUpdates extends UpdateSource {
           await g.refresh(force: feed == null || checked.add(feed));
         }
         if (g.notice != null || g.cachedCatalog) _partial();
-        final item = _game(g);
+        final item = forGame(g);
         if (item != null) found.add(item);
       } catch (_) {
         _partial();
@@ -87,76 +87,80 @@ class DeckUpdates extends UpdateSource {
         await core.check();
       }
       if (core.error != null) _partial();
-      final installed = await core.installer.currentVersion();
-      final build = core.offer;
-      final sha = core.current;
-      if (build != null &&
-          installed != null &&
-          sha != null &&
-          !core.pending &&
-          !core.busy &&
-          !core.checking &&
-          compareAvailableVersion(installed, build.version) == 1) {
-        found.add(
-          UpdateItem(
-            id: 'core',
-            title: 'Core',
-            icon: 'assets/icons/core.png',
-            self: true,
-            development: build.dev,
-            installed: installed,
-            version: build.version,
-            bytes: build.size,
-            binding: '$sha|${build.sha}|${build.digest}',
-            apply: (run) async {
-              final running = await core.installer.currentSha();
-              final pending = await core.installer.pending();
-              run.check();
-              if (_closed ||
-                  running != sha ||
-                  pending ||
-                  core.current != sha ||
-                  core.busy ||
-                  core.checking ||
-                  core.pending ||
-                  core.offer?.digest != build.digest ||
-                  core.offer?.sha != build.sha ||
-                  core.offer?.version != build.version ||
-                  games.any((g) => g.locked)) {
-                throw const UpdateFailure(
-                  'Close active games and refresh before updating Core.',
-                );
-              }
-              void report() {
-                if (core.staging) {
-                  run.report('Verifying Core…');
-                } else if (core.downloading) {
-                  run.report(
-                    'Downloading…',
-                    progress: core.bytes / build.size,
-                    cancel: core.cancel,
-                  );
-                }
-              }
-
-              core.addListener(report);
-              try {
-                await core.update();
-                if (core.pending) return UpdateResult.restart;
-                throw const UpdateFailure(
-                  'Core could not be updated. Retry when online.',
-                );
-              } finally {
-                core.removeListener(report);
-              }
-            },
-          ),
-        );
-      }
+      final self = await forCore();
+      if (self != null) found.add(self);
     } catch (_) {
       _partial();
     }
     return found;
+  }
+
+  Future<UpdateItem?> forCore() async {
+    final installed = await core.installer.currentVersion();
+    final build = core.offer;
+    final sha = core.current;
+    if (build != null &&
+        installed != null &&
+        sha != null &&
+        !core.pending &&
+        !core.busy &&
+        !core.checking &&
+        compareAvailableVersion(installed, build.version) == 1) {
+      return UpdateItem(
+        id: 'core',
+        title: 'Core',
+        icon: 'assets/icons/core.png',
+        self: true,
+        development: build.dev,
+        installed: installed,
+        version: build.version,
+        bytes: build.size,
+        binding: '$sha|${build.sha}|${build.digest}',
+        apply: (run) async {
+          final running = await core.installer.currentSha();
+          final pending = await core.installer.pending();
+          run.check();
+          if (_closed ||
+              running != sha ||
+              pending ||
+              core.current != sha ||
+              core.busy ||
+              core.checking ||
+              core.pending ||
+              core.offer?.digest != build.digest ||
+              core.offer?.sha != build.sha ||
+              core.offer?.version != build.version ||
+              games.any((g) => g.locked)) {
+            throw const UpdateFailure(
+              'Close active games and refresh before updating Core.',
+            );
+          }
+          void report() {
+            if (core.staging) {
+              run.report('Verifying Core…');
+            } else if (core.downloading) {
+              run.report(
+                'Downloading…',
+                progress: core.bytes / build.size,
+                cancel: core.cancel,
+              );
+            }
+          }
+
+          core.addListener(report);
+          try {
+            await core.update();
+            if (core.pending) return UpdateResult.restart;
+            throw const UpdateFailure(
+              'Core could not be updated. Retry when online.',
+            );
+          } finally {
+            core.removeListener(report);
+          }
+        },
+      );
+    }
+    return null;
   }
 
   String? _binding(LinuxGame g) {
@@ -189,11 +193,11 @@ class DeckUpdates extends UpdateSource {
     ].join('|');
   }
 
-  UpdateItem? _game(LinuxGame g) {
+  UpdateItem? forGame(LinuxGame g, {bool fullApproved = false}) {
     final binding = _binding(g);
     if (binding == null) return null;
     final build = g.offer!;
-    final size = g.deltaBytes ?? build.size;
+    final size = fullApproved ? build.size : g.deltaBytes ?? build.size;
     return UpdateItem(
       id: g.project.id,
       title: g.project.name,
@@ -215,8 +219,9 @@ class DeckUpdates extends UpdateSource {
         }
 
         await validate();
-        final full = g.fullReason != null && g.deltaBytes == null;
-        if (full) {
+        final full =
+            fullApproved || (g.fullReason != null && g.deltaBytes == null);
+        if (full && !fullApproved) {
           if (!await run.confirm(
             'Download the full game?',
             'No small update is available for ${g.project.name}. Download the full ${updateSize(build.size)} game?',
