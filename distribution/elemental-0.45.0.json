@@ -1,0 +1,26 @@
+{
+  "name": "Element of Survival",
+  "version": "0.45.0",
+  "channel": "Development",
+  "platform": "Linux x86_64",
+  "asset": "Elemental-Crossing-v0.45-Linux.tar.gz",
+  "size": 342530289,
+  "digest": "sha256:6ca0c6f433ef5c9fa8ba0e05646bfd347a1d5de7c4a4478c18ee400227959ded",
+  "windows": {
+    "platform": "Windows x86_64",
+    "asset": "Elemental-Crossing-v0.45-Windows.zip",
+    "size": 312876938,
+    "digest": "sha256:12b95d669cd188653d7bd4751cd1dc5836d3c3c6c687df737a3b18f4277b3783"
+  },
+  "deltaDigest": "sha256:c13d1deba0ab35668d0424d920269df9fe220e70bc4c51882a96c9dcd24bab68",
+  "delta": {
+    "manifest": "Elemental-Crossing-v0.45.delta.json",
+    "size": 4152,
+    "digest": "sha256:c13d1deba0ab35668d0424d920269df9fe220e70bc4c51882a96c9dcd24bab68",
+    "asset": "Elemental-Crossing-v0.44-to-v0.45.coredelta",
+    "bytes": 281285,
+    "patchDigest": "sha256:dcd6bfd2a1705749cc6965944d32c2420e0155eb9103920b8041a39c2f5eaf38"
+  },
+  "packDigest": "sha256:f92e43c8c6ab44e32cb7b56ad3698f606ccfab0b656329ad7b2cb69d4c9a4772",
+  "releaseTag": "elemental-0.45.0-dev.1"
+}
