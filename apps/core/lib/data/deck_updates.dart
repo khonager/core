@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../domain/project.dart';
@@ -203,7 +204,7 @@ class DeckUpdates extends UpdateSource {
     final size = fullApproved ? build.size : g.deltaBytes ?? build.size;
     return UpdateItem(
       id: g.project.id,
-      title: g.project.name,
+      title: g.displayName,
       icon: g.project.icon,
       installed: g.installed!['version'],
       development: g.dev,
@@ -229,7 +230,7 @@ class DeckUpdates extends UpdateSource {
         if (full && !fullApproved) {
           if (!await run.confirm(
             'Download the full game?',
-            'No small update is available for ${g.project.name}. Download the full ${updateSize(build.size)} game?',
+            'No small update is available for ${g.displayName}. Download the full ${updateSize(build.size)} game?',
             'Download full',
           )) {
             return UpdateResult.skipped;

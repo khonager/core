@@ -463,7 +463,53 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
         account,
         games.map((g) => g.project).toList(),
       );
-      if (!quiet || status.startsWith('Added ')) message(status);
+      if (!mounted) return;
+      if (status.startsWith(SteamLibrary.review) && !quiet) {
+        final help = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Check Elements of Survival'),
+            content: const Text(
+              'A shortcut may be manual or have its own history or artwork. Core has left it in place. You can keep both, or hide one in Steam without deleting it.',
+            ),
+            actions: [
+              TextButton(
+                autofocus: true,
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Keep both'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Show how to hide one'),
+              ),
+            ],
+          ),
+        );
+        if (help == true && mounted) {
+          await showDialog<void>(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: const Text('Review in Steam'),
+              content: const Text(
+                'Open Properties for each shortcut. Core’s Target ends in /elemental/current/launch. Keep the entry with your preferred controls and play history. On the other one choose Manage → Hide this game. Hidden Games lets you undo this.',
+              ),
+              actions: [
+                TextButton(
+                  autofocus: true,
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Close'),
+                ),
+              ],
+            ),
+          );
+        }
+      } else if (!quiet ||
+          status.startsWith('Added ') ||
+          status.startsWith('Updated ') ||
+          status.contains('Synced Steam artwork') ||
+          status.startsWith(SteamLibrary.review)) {
+        message(status);
+      }
     } catch (_) {
       message(SteamLibrary.failed);
     } finally {
@@ -491,11 +537,11 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text(
-                    'Auto-add installed Core games to one Steam account. Updates keep the same shortcuts. Existing shortcuts stay in place.',
+                    'Sync installed games and missing artwork to one account. Keep custom images and Steam IDs. Core backs up the list before repairing verified duplicates.',
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    'While Steam is running, additions wait. In Desktop Mode, exit Steam fully and open Core outside Steam. Start Steam again after sync.',
+                    'Sync waits while Steam is running. In Desktop Mode, exit Steam fully and open Core outside Steam. Start Steam again after sync.',
                   ),
                   const SizedBox(height: 14),
                   if (accounts.isEmpty)
@@ -782,7 +828,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     }
     final approved = await confirm(
       'Download full game?',
-      'Download ${item.project.name} ${LinuxGame.label(build.version)} (${downloadSize(build.size)})? Your saves stay on this device.',
+      'Download ${item.displayName} ${LinuxGame.label(build.version)} (${downloadSize(build.size)})? Your saves stay on this device.',
       'Download full',
     );
     if (!mounted) return;
@@ -805,7 +851,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
   Future<void> remove() async {
     final item = game;
     if (await confirm(
-          'Remove ${item.project.name}?',
+          'Remove ${item.displayName}?',
           'Only managed game files will be removed. Your saves and profiles stay on this device.',
           'Remove',
         ) &&
@@ -969,7 +1015,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(item.project.name, style: textTheme.titleLarge),
+                      Text(item.displayName, style: textTheme.titleLarge),
                       const SizedBox(height: 4),
                       Text(
                         item.project.description,
@@ -1289,7 +1335,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(g.project.name, style: textTheme.headlineMedium),
+                  Text(g.displayName, style: textTheme.headlineMedium),
                   const SizedBox(height: 6),
                   Text(
                     g.project.description,

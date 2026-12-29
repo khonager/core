@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 
 import '../domain/project.dart';
 import '../platform/linux_store.dart';
+import '../platform/steam_shortcuts.dart' show SteamShortcuts;
 import '../platform/linux_archive.dart';
 import 'linux_updates.dart';
 import 'eos_plan.dart';
@@ -35,6 +37,9 @@ class LinuxGame extends ChangeNotifier {
        dev = library.prefersDevelopment(project) {
     library.gameFeedFor(project.id)?.addListener(_catalogChanged);
   }
+
+  String get displayName =>
+      project.id == 'elemental' ? SteamShortcuts.eos : project.name;
 
   void _catalogChanged() {
     if (!_disposed &&
@@ -357,7 +362,7 @@ class LinuxGame extends ChangeNotifier {
         _changed();
         await store.install(
           id: project.id,
-          name: project.name,
+          name: displayName,
           executable: project.linuxPath(
             project.linuxX64!['executable'],
             build.version,

@@ -1,6 +1,9 @@
 import 'dart:convert';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
 import 'dart:io';
+
 import 'package:core_app/data/github.dart';
 import 'package:core_app/data/library.dart';
 import 'package:core_app/domain/project.dart';
@@ -14,6 +17,7 @@ import 'package:http/testing.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import 'virtual_controller.dart';
 
 class _Deck extends Device {
@@ -255,7 +259,7 @@ void main() {
           await tap(12);
           expect(FocusManager.instance.primaryFocus?.debugLabel, 'Game 3');
           await tap(0);
-          expect(find.text('Element of Survival'), findsNWidgets(2));
+          expect(find.text('Elements of Survival'), findsNWidgets(2));
           expect(find.textContaining('Available 0.15.0'), findsOneWidget);
           expect(find.text('Install'), findsOneWidget);
           expect(find.text('Private games'), findsNothing);

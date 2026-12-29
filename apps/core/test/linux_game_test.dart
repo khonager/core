@@ -43,13 +43,14 @@ const project = Project(
 );
 
 class _Steam extends SteamLibrary {
+  String result = SteamLibrary.deferred;
   final requests = <String>[];
   @override
   List<String> accounts() => ['123', '456'];
   @override
   Future<String> sync(String account, List<Project> projects) async {
     requests.add(account);
-    return SteamLibrary.deferred;
+    return result;
   }
 }
 
@@ -639,6 +640,17 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       await open();
       expect(steam.requests, ['456', '456']);
+      await tester.tap(find.text('Steam library'));
+      await tester.pumpAndSettle();
+      steam.result = SteamLibrary.review;
+      await tester.tap(find.text('Sync account 456'));
+      await tester.pumpAndSettle();
+      expect(find.text('Keep both'), findsOneWidget);
+      await tester.tap(find.text('Show how to hide one'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('/elemental/current/launch'), findsOneWidget);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Steam library'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Turn off auto-add'));

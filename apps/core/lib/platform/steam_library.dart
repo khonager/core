@@ -3,9 +3,12 @@ import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show listEquals;
+
 import '../domain/project.dart';
 import 'linux_store.dart';
 import 'steam_shortcuts.dart';
+import 'steam_art.dart';
+import 'steam_grid.dart';
 
 class SteamLibrary {
   SteamLibrary({String? home, LinuxStore? store, bool Function()? busy})
@@ -79,15 +82,9 @@ class SteamLibrary {
     return ids..sort();
   }
 
-  Future<String> sync(String account, List<Project> projects) =>
-      Isolate.run(() => _sync(account, projects));
-
-  Future<String> _sync(String account, List<Project> projects) async {
-    if (!accounts().contains(account)) {
-      return 'Select a local Steam account to sync games.';
-    }
-    if (busy()) return deferred;
-    final entries = <SteamGame>[];
+  static const review = 'Review Elements of Survival in Steam';
+  Future<Map<String, Project>> _verified(List<Project> projects) async {
+    final entries = <String, Project>{};
     for (final project in projects) {
       final spec = project.linuxX64;
       if (spec == null) continue;
@@ -95,11 +92,28 @@ class SteamLibrary {
       if (record == null) continue;
       final exe = project.linuxPath(spec['executable'], record['version']);
       final path = await store.verifiedShortcut(project.id, exe);
-      if (path != null) entries.add((name: project.name, launcher: path));
+      if (path != null) entries[path] = project;
     }
-    if (entries.isEmpty) {
+    return entries;
+  }
+
+  Future<String> sync(String account, List<Project> projects) async {
+    if (!accounts().contains(account)) {
+      return 'Select a local Steam account to sync games.';
+    }
+    if (busy()) return deferred;
+    final installed = await Isolate.run(() => _verified(projects));
+    if (installed.isEmpty) {
       return 'Auto-add enabled. Install a game in Core first.';
     }
+    final entries = <SteamGame>[
+      for (final item in installed.entries)
+        (name: item.value.name, launcher: item.key),
+    ];
+    final eos = installed.entries
+        .where((e) => e.value.id == 'elemental')
+        .firstOrNull
+        ?.key;
     final config = '$_users/$account/config';
     if (!accounts().contains(account) || busy()) return deferred;
     final file = File('$config/shortcuts.vdf');
@@ -117,44 +131,124 @@ class SteamLibrary {
     }
 
     final original = read();
-    final updated = SteamShortcuts.append(original, entries);
-    if (updated.added == 0) {
-      return 'All installed Core games already have Steam shortcuts.';
+    final grid = SteamGrid(config);
+    final art = <int, Project>{};
+    final protected = <int, bool>{};
+    final updated = SteamShortcuts.append(
+      original,
+      entries,
+      eosLauncher: eos,
+      hasArt: (id) => protected[id] = grid.hasArt(id),
+      icon: (path, id) {
+        final project = installed[path]!;
+        if (!SteamArt.supports(project.id)) return null;
+        art[id] = project;
+        if (grid.taken(id, '_icon')) return null;
+        return grid.path(id, '_icon');
+      },
+    );
+    final changed = !listEquals(original, updated.data);
+    final pending = <int, List<String>>{};
+    for (final id in art.keys) {
+      final slots = SteamArt.sizes.keys
+          .where((s) => !grid.taken(id, s))
+          .toList();
+      if (slots.isNotEmpty) pending[id] = slots;
+    }
+    String result(String status) =>
+        updated.review ? '$review. $status' : status;
+    if (!changed && pending.isEmpty) {
+      return updated.review
+          ? review
+          : 'All installed Core games already have Steam shortcuts.';
     }
     final stage = Directory(config).createTempSync('.core-');
     final next = File('${stage.path}/new');
     final backup = File('${stage.path}/shortcuts.vdf.original');
+    final pictures = <(int, String, File)>[];
     try {
-      next.writeAsBytesSync(updated.data, flush: true);
-      if (existed) backup.writeAsBytesSync(original, flush: true);
-      final mode = await Process.run('/usr/bin/chmod', [
-        '600',
-        '--',
-        next.path,
-      ]);
-      if (mode.exitCode != 0) throw StateError(failed);
+      // Decode bundled art on Flutter's main isolate, and only for missing slots.
+      for (final item in pending.entries) {
+        final id = item.key, project = art[id]!;
+        await SteamArt.render(
+          project.id,
+          project.id == 'elemental' ? SteamShortcuts.eos : project.name,
+          item.value,
+          (slot, png) {
+            if (!accounts().contains(account) || busy()) {
+              throw const _SteamStarted();
+            }
+            final target = File('${stage.path}/$id$slot.png');
+            pictures.add((id, slot, target));
+            target.writeAsBytesSync(png, flush: true);
+          },
+        );
+      }
+      if (!accounts().contains(account) || busy()) return deferred;
+      if (changed) {
+        next.writeAsBytesSync(updated.data, flush: true);
+        if (existed) backup.writeAsBytesSync(original, flush: true);
+        final mode = await Process.run('/usr/bin/chmod', [
+          '600',
+          '--',
+          next.path,
+          if (existed) backup.path,
+        ]);
+        if (mode.exitCode != 0) throw StateError(failed);
+      }
       if (!accounts().contains(account) || !listEquals(read(), original)) {
         throw StateError(failed);
       }
-      if (busy()) return deferred;
-      // Refuse a newly created file. A same-directory rename commits an
-      // existing list atomically after the last client and content check.
-      if (existed) {
-        if (!listEquals(read(), original)) throw StateError(failed);
-        next.renameSync(file.path);
-      } else {
-        final link = Process.runSync('/usr/bin/ln', [
-          '--',
-          next.path,
-          file.path,
-        ]);
-        if (link.exitCode != 0) throw StateError(failed);
+      grid.refresh();
+      if (protected.entries.any((e) => e.value != grid.hasArt(e.key))) {
+        throw StateError(failed);
       }
-      final noun = updated.added == 1 ? 'game' : 'games';
-      return 'Added ${updated.added} $noun. Start Steam to see them in Non-Steam.';
+      if (busy()) return deferred;
+      if (changed) {
+        if (existed) {
+          if (!listEquals(read(), original)) throw StateError(failed);
+          next.renameSync(file.path);
+        } else {
+          final link = Process.runSync('/usr/bin/ln', [
+            '-T',
+            '--',
+            next.path,
+            file.path,
+          ]);
+          if (link.exitCode != 0) throw StateError(failed);
+        }
+      }
+      // A stop here is recoverable. The next sync fills just the missing art.
+      for (final (id, slot, picture) in pictures) {
+        if (!accounts().contains(account) || busy()) return deferred;
+        grid.publish(id, slot, picture);
+      }
+      final status = [
+        if (updated.added > 0)
+          'Added ${updated.added} ${updated.added == 1 ? "game" : "games"}.',
+        if (updated.renamed > 0) 'Updated the Elements of Survival title.',
+        if (updated.archived > 0)
+          'Archived the unused duplicate with a backup.',
+        if (pictures.isNotEmpty) 'Synced Steam artwork.',
+        'Start Steam to see the changes.',
+      ].join(' ');
+      return result(status);
+    } on _SteamStarted {
+      return deferred;
     } finally {
-      if (next.existsSync()) next.deleteSync();
-      if (!backup.existsSync()) stage.deleteSync();
+      if (accounts().contains(account) &&
+          _type(stage.path) == FileSystemEntityType.directory) {
+        for (final f in [next, ...pictures.map((p) => p.$3)]) {
+          if (_type(f.path) == FileSystemEntityType.file) f.deleteSync();
+        }
+        if (!backup.existsSync() && stage.listSync().isEmpty) {
+          stage.deleteSync();
+        }
+      }
     }
   }
+}
+
+class _SteamStarted implements Exception {
+  const _SteamStarted();
 }
