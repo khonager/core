@@ -85,7 +85,7 @@ void main() {
           '${profile.path}/CoreManagedGames/TipStroke-0.1.2-preview.1',
         );
         if (pair.$1 == Item.tipstroke) {
-          expect(build.version, '0.1.3-dev.220715342');
+          expect(build.version, '0.1.4-dev.220729217');
           final old = await client.get(
             Uri.parse(
               'https://github.com/khonager/TipStroke/releases/download/windows-v0.1.2-preview.1/TipStroke-Windows-x64.zip',
@@ -332,7 +332,7 @@ void main() {
         while (games.busy) {
           await Future<void>.delayed(const Duration(milliseconds: 100));
         }
-        final v = item == Item.odd ? '1.6.0' : '0.5.4';
+        final v = item == Item.odd ? '1.6.0' : '0.5.7';
         expect(await games.installed(item), v, reason: games.status);
         expect(sender.pending?.offer.item, item);
         final statusPort = Completer<int>();
@@ -363,6 +363,14 @@ void main() {
             File('${profile.path}/existing.save').readAsStringSync(),
             'keep',
           );
+        }
+        if (item == Item.shadow) {
+          expect(File('$dir/APPLE.md').existsSync(), isFalse);
+          expect(File('$dir/ANDROID.md').existsSync(), isFalse);
+          final injected = File('$dir/ANDROID.md');
+          await injected.writeAsString('unexpected');
+          await expectLater(target.inspect(item), throwsStateError);
+          await injected.delete();
         }
         if (Platform.isWindows) {
           final run = await Process.run(

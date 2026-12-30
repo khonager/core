@@ -428,7 +428,7 @@ class WindowsGames extends ChangeNotifier {
     for (final entry
         in ((item == Item.glowferry ? library.extraGames : library.gameCatalog)
                     ?.current
-                    .windows ??
+                    .windowsInstallers ??
                 [])
             .reversed)
       if (entry.game == sharedProjects[item])
@@ -447,7 +447,7 @@ class WindowsGames extends ChangeNotifier {
     _ => sharedProjects[item],
   };
   Iterable<WindowsPackage> _apps(Item item) =>
-      (library.windowsCatalog?.current.builds ?? const <WindowsPackage>[])
+      (library.windowsCatalog?.current.installers ?? const <WindowsPackage>[])
           .where((a) => a.release.policy.project == _id(item));
   WindowsPackage? _package(Item item, String version) =>
       _apps(item).where((a) => a.release.version == version).firstOrNull;
@@ -462,12 +462,14 @@ class WindowsGames extends ChangeNotifier {
             )
           : null;
     }
-    final app = item == null ? null : _apps(item).lastOrNull?.release;
+    final app = item == null
+        ? null
+        : library.windowsCatalog?.current.offer(p.id, dev);
     if (app != null) {
-      if (!dev || p.repository != app.policy.repo) return null;
+      if (p.repository != app.policy.repo) return null;
       return LinuxBuild(
         version: app.version,
-        dev: true,
+        dev: app.development,
         digest: app.digest,
         sha: app.source,
         size: app.size,
@@ -481,7 +483,7 @@ class WindowsGames extends ChangeNotifier {
     final fresh =
         (item == Item.glowferry ? library.extraGames : library.gameCatalog)
             ?.current
-            .windows
+            .windowsInstallers
             .where((w) => w.game == p.id)
             .lastOrNull;
     if (fresh == null) return embedded;
@@ -595,6 +597,12 @@ class WindowsGames extends ChangeNotifier {
     );
   }
 
+  // A promoted release with an identical verified archive needs no new copy.
+  bool isUpgrade(Item item, String installed, LinuxBuild candidate) =>
+      (compareAvailableVersion(installed, candidate.version) ?? 0) > 0 &&
+      (item != Item.tipstroke ||
+          _package(item, installed)?.release.digest != candidate.digest);
+
   Future<void> installLocal(Project p, {LinuxBuild? approved}) async {
     require(
       library.device.windows &&
@@ -621,8 +629,7 @@ class WindowsGames extends ChangeNotifier {
           !_disposed &&
           current() &&
           (updateGuard?.call(old, _verifiedExecutable) ?? true) &&
-          (old == null ||
-              (compareAvailableVersion(old, build.version) ?? 0) > 0),
+          (old == null || isUpgrade(item, old, build)),
     );
     await _install(p, item, build, old, local: true);
   }
@@ -793,9 +800,9 @@ class WindowsGames extends ChangeNotifier {
             'AUDIO.md',
             'MOVES.md',
             'README.md',
-            'APPLE.md',
+            if (item != Item.shadow || version != '0.5.7') 'APPLE.md',
             'LAN.md',
-            'ANDROID.md',
+            if (item != Item.shadow || version != '0.5.7') 'ANDROID.md',
           ],
         ],
       ],

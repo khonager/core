@@ -102,7 +102,7 @@ void main() {
             library
                 .gameFeedFor(id)!
                 .current
-                .windows
+                .windowsInstallers
                 .lastWhere((r) => r.game == id)
                 .version;
         expect(

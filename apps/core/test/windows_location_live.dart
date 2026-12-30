@@ -17,8 +17,9 @@ import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const _base = '0.1.3-dev.220582538';
-const _target = '0.1.3-dev.220715342';
+const _base = '0.1.3';
+const _baseImage = '0.1.3-dev.220715342';
+const _target = '0.1.4-dev.220729217';
 
 class _Windows extends Device {
   @override
@@ -48,10 +49,10 @@ class _PublicDownloads extends http.BaseClient {
               'release-assets.githubusercontent.com',
               'objects.githubusercontent.com',
             }.contains(url.host) &&
-            ![_base, _target].any(
+            !['v$_base', 'windows-v$_target'].any(
               (v) =>
                   url.toString() ==
-                  'https://github.com/khonager/TipStroke/releases/download/windows-v$v/TipStroke-Windows-x64.zip',
+                  'https://github.com/khonager/TipStroke/releases/download/$v/TipStroke-Windows-x64.zip',
             ))) {
       throw StateError('Unexpected network request');
     }
@@ -107,7 +108,7 @@ throw 'Managed window unavailable'
     ],
     environment: {
       'CORE_QA_IMAGE': image.path,
-      'CORE_QA_VERSION': version,
+      'CORE_QA_VERSION': version == _base ? _baseImage : version,
       'CORE_QA_CLOSE': close ? '1' : '0',
       'CORE_QA_CHILD': child?.toString() ?? '',
     },
@@ -174,7 +175,7 @@ void main() {
         github.restoreBudget(0, DateTime.now().add(const Duration(hours: 1)));
         expect(github.connected, isFalse);
       }
-      await lib.rememberChannel(p, true);
+      await lib.rememberChannel(p, false);
       final opened = <Directory>[];
       final games = WindowsGames(
         lib,
@@ -195,14 +196,15 @@ void main() {
         (_, _, _) async => false,
       );
       addTearDown(updates.dispose);
-      final first = games.localOffer(p, true)!;
+      final first = games.localOffer(p, false)!;
+      expect(first.dev, isFalse);
       expect(first.version, _base);
-      expect(first.assetId, 955403308);
-      expect(first.size, 30696833);
-      expect(first.sha, '5591d72b6005362b1ccdfd9c95f6531171c853ae');
+      expect(first.assetId, 966435386);
+      expect(first.size, 46595710);
+      expect(first.sha, '023277d0c3ba4ad140e2f6633ee213d6a3d110e5');
       expect(
         first.digest,
-        'sha256:9d9e0df3fc5fa4ffc278eefeedd4371e1ccf1dbbba016dbce8f01688d05c35be',
+        'sha256:87c2a13b07258914cbf191b6fc703f671b73628a60d5fcbe145902db74898774',
       );
       expect(await games.installed(Item.tipstroke), isNull);
       await games.installLocal(p, approved: first);
@@ -251,14 +253,17 @@ void main() {
       addTearDown(() => save.delete());
       await save.writeAsString('untouched');
       catalog.current = WindowsFeed.parse(seed, previous: catalog.current);
+      await updates.scan(refresh: false);
+      expect(updates.rows, isEmpty);
+      await lib.rememberChannel(p, true);
       final next = games.localOffer(p, true)!;
       expect(next.version, _target);
-      expect(next.assetId, 965475307);
-      expect(next.size, 46595710);
-      expect(next.sha, 'a987941cd951b3270317a7ed683def40c7d82ae1');
+      expect(next.assetId, 966622035);
+      expect(next.size, 46742847);
+      expect(next.sha, 'd83ed623598cb43c3e9592e4889f0962a28768d6');
       expect(
         next.digest,
-        'sha256:87c2a13b07258914cbf191b6fc703f671b73628a60d5fcbe145902db74898774',
+        'sha256:8b8cee51c8428bafc8ea34354f5de904e302874496144b7928d49d10c8fdb843',
       );
 
       Future<void> launch(
@@ -357,6 +362,11 @@ void main() {
         );
       }
       await launch(_target, current);
+      await lib.rememberChannel(p, false);
+      await expectLater(
+        games.installLocal(p, approved: first),
+        throwsStateError,
+      );
       expect(await save.readAsString(), 'untouched');
       await updates.scan(refresh: false);
       expect(updates.rows, isEmpty);

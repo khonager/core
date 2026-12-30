@@ -85,8 +85,7 @@ class WindowsUpdates extends UpdateSource {
         final installed = await _games.installed(item);
         if (installed == null || !_supported) continue;
         final target = _offer(project);
-        if (target == null ||
-            (compareAvailableVersion(installed, target.version) ?? 0) <= 0) {
+        if (target == null || !_games.isUpgrade(item, installed, target)) {
           continue;
         }
         final exe = _games.verifiedExecutable;

@@ -81,13 +81,34 @@ void main() {
       final games = WindowsGames(lib);
       addTearDown(games.dispose);
       final offer = games.localOffer(tip, true)!;
-      expect(offer.assetId, 965475307);
-      expect(offer.version, '0.1.3-dev.220715342');
+      expect(offer.assetId, 966622035);
+      expect(offer.version, '0.1.4-dev.220729217');
       expect(
         offer.publicDownload.toString(),
-        'https://github.com/khonager/TipStroke/releases/download/windows-v0.1.3-dev.220715342/TipStroke-Windows-x64.zip',
+        'https://github.com/khonager/TipStroke/releases/download/windows-v0.1.4-dev.220729217/TipStroke-Windows-x64.zip',
       );
-      expect(games.localOffer(tip, false), isNull);
+      final stable = games.localOffer(tip, false)!;
+      expect(stable.assetId, 966435386);
+      expect(stable.dev, isFalse);
+      expect(stable.version, '0.1.3');
+      expect(
+        stable.publicDownload.toString(),
+        'https://github.com/khonager/TipStroke/releases/download/v0.1.3/TipStroke-Windows-x64.zip',
+      );
+      final item = WindowsGames.localItem(tip)!;
+      expect(games.isUpgrade(item, '0.1.3-dev.220715342', stable), isFalse);
+      expect(games.isUpgrade(item, '0.1.4-dev.220729217', stable), isFalse);
+      expect(games.isUpgrade(item, '0.1.3', offer), isTrue);
+      await t.tap(find.text('Stable').last);
+      await t.pumpAndSettle();
+      expect(find.textContaining('Windows x64 · 0.1.3 ·'), findsOneWidget);
+      expect(find.text('Install for Windows'), findsOneWidget);
+      await t.tap(find.text('Development').last);
+      await t.pumpAndSettle();
+      expect(
+        find.textContaining('Windows x64 · 0.1.4-dev.220729217'),
+        findsOneWidget,
+      );
       expect(calls, [WindowsCatalog.endpoint]);
       final checked = catalog.lastCheck;
       offline = true;

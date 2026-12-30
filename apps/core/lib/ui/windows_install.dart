@@ -144,7 +144,11 @@ class _WindowsInstallState extends State<WindowsInstall> {
       final upgrade =
           offer != null &&
           (installed == null ||
-              (compareAvailableVersion(installed!, offer.version) ?? 0) > 0);
+              games.isUpgrade(
+                WindowsGames.localItem(widget.project)!,
+                installed!,
+                offer,
+              ));
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

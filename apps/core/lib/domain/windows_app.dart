@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:crypto/crypto.dart';
 import '../platform/linux_archive.dart';
+import 'project.dart' show compareAvailableVersion;
 
 // Local policy, never decoded from a feed. No arbitrary launcher or URL.
 enum WindowsPolicy {
@@ -52,12 +53,14 @@ class WindowsApp {
     this.id,
     this.serial,
   );
+  bool get development =>
+      policy != WindowsPolicy.tipstroke || version != '0.1.3';
   String get tag => switch (policy) {
     WindowsPolicy.typesync => 'v$version-windows.52188744458.1',
     WindowsPolicy.trans =>
       'dev-windows-${version.split('-dev.').last.replaceFirst('-windows.', '-desktop-').replaceFirst('.', '-')}',
     WindowsPolicy.majika => 'v$version',
-    WindowsPolicy.tipstroke => 'windows-v$version',
+    WindowsPolicy.tipstroke => development ? 'windows-v$version' : 'v$version',
     WindowsPolicy.unai => 'v${version.replaceFirst('-dev.', '-windows.dev.')}',
   };
   String get asset => policy.asset.replaceFirst('VERSION', version);
@@ -281,6 +284,56 @@ class WindowsFeed {
   final int revision;
   final List<WindowsPackage> builds;
   final List<String> _receipts;
+
+  // The publisher promoted the exact 220715342 Windows archive to v0.1.3.
+  // Keep the shared feed development-only for older readers. Bind the Stable
+  // alias to both approved digests and its own immutable release asset.
+  late final List<WindowsPackage> installers = _installers();
+  List<WindowsPackage> _installers() {
+    final source = builds.where((b) {
+      final r = b.release;
+      return r.policy == WindowsPolicy.tipstroke &&
+          r.version == '0.1.3-dev.220715342' &&
+          r.id == 965475307 &&
+          r.source == 'a987941cd951b3270317a7ed683def40c7d82ae1' &&
+          r.size == 46595710 &&
+          r.digest ==
+              'sha256:87c2a13b07258914cbf191b6fc703f671b73628a60d5fcbe145902db74898774' &&
+          r.indexDigest ==
+              'sha256:a8c4c396cbb1baab77842ccf4c5d1cde2252726d81fa80b3cd94617467aa277d';
+    }).singleOrNull;
+    if (source == null) return builds;
+    final r = source.release;
+    const asset = 966435386;
+    _check(!builds.any((b) => b.release.id == asset));
+    final stable = WindowsApp._(
+      r.policy,
+      '0.1.3',
+      '023277d0c3ba4ad140e2f6633ee213d6a3d110e5',
+      r.digest,
+      r.indexDigest,
+      r.size,
+      asset,
+      r.serial,
+    );
+    final out = builds.toList();
+    final i = out.indexWhere(
+      (b) =>
+          b.release.policy == r.policy &&
+          compareAvailableVersion(stable.version, b.release.version) == 1,
+    );
+    out.insert(i < 0 ? out.length : i, WindowsPackage(stable, source.index));
+    return List.unmodifiable(out);
+  }
+
+  WindowsApp? offer(String project, bool development) => installers
+      .where(
+        (b) =>
+            b.release.policy.project == project &&
+            b.release.development == development,
+      )
+      .lastOrNull
+      ?.release;
   WindowsFeed._(this.revision, this.builds, this._receipts);
   static WindowsFeed parse(String raw, {WindowsFeed? previous}) {
     _check(utf8.encode(raw).length <= 256 * 1024);
@@ -315,7 +368,7 @@ class WindowsFeed {
           .firstOrNull;
       _check(policy != null);
       final build = WindowsApp.decode(data, policy!, prior: last[policy]);
-      _check(ids.add(build.id));
+      _check(build.id != 966435386 && ids.add(build.id));
       last[policy] = build;
       final fileBytes = utf8.encode(jsonEncode(row['files']));
       out.add(WindowsPackage(build, fileBytes));

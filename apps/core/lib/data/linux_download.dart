@@ -436,7 +436,7 @@ class LinuxDownload {
           build.size != verified.size ||
           build.sha != verified.source ||
           build.digest != verified.digest ||
-          !build.dev ||
+          build.dev != verified.development ||
           build.version != verified.version) {
         throw const FormatException('Unexpected Windows application');
       }

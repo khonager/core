@@ -242,6 +242,39 @@ class WindowsRecord {
 class GameFeed {
   GameFeed._(this.revision, this.entries, this.windows);
   final List<WindowsRecord> windows;
+
+  // Windows preview 18 requires two mobile guides absent from this exact ZIP.
+  // Keep this qualification local to clients that support the new inventory.
+  // It must not change the append-only rows used to validate older feeds.
+  static final _shadow57 = WindowsRecord._(const {
+    'game': 'shadow-strike-arena',
+    'version': '0.5.7',
+    'tag': 'shadow-strike-arena-0.5.7',
+    'name': 'ShadowStrikeArena-0.5.7-Windows-x86_64.zip',
+    'id': 968161069,
+    'size': 43613067,
+    'digest':
+        'sha256:d41b043de26a2275475aee922a877f55a6e05f69d3a095d536b668d7322a5e58',
+    'pack':
+        'sha256:7557b4c3f54611d1d30a7e4b2e0ab0ca4d4ccc64461b8617c8d65278a0fa6934',
+  });
+  late final List<WindowsRecord> windowsInstallers = _installers();
+  List<WindowsRecord> _installers() {
+    final pin = _shadow57;
+    if (!entries.containsKey(pin.game) ||
+        windows.any((w) => w.game == pin.game && w.version == pin.version)) {
+      return windows;
+    }
+    final next = windows.indexWhere(
+      (w) =>
+          w.game == pin.game &&
+          compareAvailableVersion(pin.version, w.version) == 1,
+    );
+    return List.unmodifiable(
+      windows.toList()..insert(next < 0 ? windows.length : next, pin),
+    );
+  }
+
   final int revision;
   final Map<String, GameRecord> entries;
 
@@ -297,6 +330,12 @@ class GameFeed {
           !last.containsKey(record.game) ||
               compareAvailableVersion(last[record.game]!, record.version) == 1,
         );
+        final pin = _shadow57;
+        if (record.game == pin.game && record.version == pin.version) {
+          _check(pin.row.entries.every((e) => record.row[e.key] == e.value));
+        } else {
+          _check(record.id != pin.id);
+        }
         last[record.game] = record.version;
         windows.add(record);
       }

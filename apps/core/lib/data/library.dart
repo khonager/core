@@ -728,18 +728,18 @@ class Library extends ChangeNotifier {
     final packageId = dev ? p.devPackageId ?? p.packageId : p.packageId;
     final state = states[p.id]!;
     final target = device.host;
-    if (device.windowsX64 && dev) {
-      final app = windowsCatalog?.current.builds
-          .where((b) => b.release.policy.project == p.id)
-          .lastOrNull;
-      if (app != null) {
+    if (device.windowsX64) {
+      final app = windowsCatalog?.current.offer(p.id, dev);
+      if (app != null && app.policy.repo == p.repository) {
         return windowsCatalog!.stale
-            ? 'Saved ${app.release.version}'
-            : 'Latest ${app.release.version}';
+            ? 'Saved ${app.version}'
+            : 'Latest ${app.version}';
       }
+    }
+    if (device.windowsX64 && dev) {
       final live = gameFeedFor(
         p.id,
-      )?.current.windows.where((w) => w.game == p.id).lastOrNull;
+      )?.current.windowsInstallers.where((w) => w.game == p.id).lastOrNull;
       if (live != null) return 'Latest ${live.version}';
     }
     if (target == TargetPlatform.windows &&
