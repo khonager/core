@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'project.dart';
+import 'shadow_runtime.dart';
 
 const _repository = 'khonager/core';
 const _web = 'https://github.com/$_repository';
@@ -265,6 +266,7 @@ class GameFeed {
     GameFeed? previous,
     bool extra = false,
     bool gram = false,
+    bool shadow = false,
   }) {
     _check(utf8.encode(text).length <= gameFeedLimit);
     final data = jsonDecode(text) as Map;
@@ -295,15 +297,36 @@ class GameFeed {
       _check(!entries.containsKey(record.id));
       entries[record.id] = record;
     }
-    _check(
-      gram
-          ? !extra && entries.length == 1 && entries.containsKey('gram')
-          : extra
-          ? entries.length == 1 && entries.containsKey('glowferry')
-          : !entries.containsKey('glowferry') &&
-                entries.containsKey('elemental') &&
-                entries.containsKey('shadow-strike-arena'),
-    );
+    if (shadow) {
+      // A native runtime needs its own reviewed inventory in this client.
+      // Neither a feed edit nor a different platform can introduce a plugin.
+      final game = entries['shadow-strike-arena'];
+      _check(
+        !extra &&
+            !gram &&
+            !data.containsKey('windows') &&
+            data['revision'] > 0 &&
+            entries.length == 1 &&
+            game != null &&
+            game.version == '0.6.0' &&
+            game.release.json['target_commitish'] ==
+                '1e6202b3a5f2193d713d038198a15fd4a8ed914e' &&
+            (game.release.json['assets'] as List).length == 1 &&
+            game.archive['id'] == 969485293 &&
+            game.archive['size'] == 40637610 &&
+            game.archive['digest'] == ShadowRuntime.archiveDigest,
+      );
+    } else {
+      _check(
+        gram
+            ? !extra && entries.length == 1 && entries.containsKey('gram')
+            : extra
+            ? entries.length == 1 && entries.containsKey('glowferry')
+            : !entries.containsKey('glowferry') &&
+                  entries.containsKey('elemental') &&
+                  entries.containsKey('shadow-strike-arena'),
+      );
+    }
     final windows = <WindowsRecord>[];
     final last = <String, String>{};
     if (data.containsKey('windows')) {

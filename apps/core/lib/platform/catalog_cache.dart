@@ -10,4 +10,5 @@ CatalogCache? openCatalogCache({
   bool windowsApps = false,
   bool extra = false,
   bool gram = false,
+  bool shadow = false,
 }) => null;

@@ -43,6 +43,21 @@ Future<void> main() async {
       /* Other catalogs remain usable. */
     }
   }
+  // This channel requires a Linux installer that understands native plugins.
+  // The shared feed remains compatible with clients that only retain the PCK.
+  GameCatalog? shadow;
+  if (device.linux) {
+    try {
+      shadow = GameCatalog.shadow(
+        preferences,
+        github.client,
+        await rootBundle.loadString('assets/shadow-v1.json'),
+        cache: openCatalogCache(shadow: true),
+      );
+    } catch (_) {
+      // Older verified releases remain available on the shared feed.
+    }
+  }
   GameCatalog? gram;
   if (device.linux) {
     try {
@@ -77,6 +92,7 @@ Future<void> main() async {
     gameCatalog: catalog,
     extraGames: extra,
     gramGames: gram,
+    shadowGames: shadow,
   );
   runApp(CoreApp(library: library));
   await library.init();

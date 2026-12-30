@@ -1,0 +1,89 @@
+/// Only this reviewed Linux build needs a native runtime beside the Godot
+/// executable. The catalog cannot supply additional library names or hashes.
+abstract final class ShadowRuntime {
+  static const _project = 'shadow-strike-arena';
+  static const _version = '0.6.0';
+  static const archiveDigest =
+      'sha256:9d3100d7a60a0830458041ecc35b172ff1edc620ddea5c43117b8ad99e758588';
+  static const executable = 'ShadowStrikeArena-Linux/ShadowStrikeArena.x86_64';
+  static const runnerDigest =
+      'sha256:b82e14a8372e07ac58abf333459175bbe2c156e2c66258390dcc7adb4900a535';
+
+  static const inventory = <String, String>{
+    'ShadowStrikeArena-Linux/AUDIO.md':
+        'sha256:2a6abf3f271ba55c140481c3c7e8b1d753882840fab2a2fb53a3124efb0a2b18',
+    'ShadowStrikeArena-Linux/Barlow-OFL.txt':
+        'sha256:186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f',
+    'ShadowStrikeArena-Linux/Cheetah-Godot-License.txt':
+        'sha256:8970eb92ee054a6fb3b3de122895d20e69491c16d81d744386f6785cca48442d',
+    'ShadowStrikeArena-Linux/Godot-License.txt':
+        'sha256:b0435e3b3e4e55238f05f4b306f30524a1b2e20147810d436eaa554fa6855c80',
+    'ShadowStrikeArena-Linux/Godot-Notices.txt':
+        'sha256:6acd88cfabbcdca0e435cb90b2f90145e06bdd84231b63a420a9ee3585f1a07a',
+    'ShadowStrikeArena-Linux/Inter-OFL.txt':
+        'sha256:5b9321a4298cfeb6b34354164a1c3afc3db114569984c502b9b35d988fd58c57',
+    'ShadowStrikeArena-Linux/PLAY.md':
+        'sha256:020536a6419c014967587c8111bf8abc63ab5354a6de778778aa0fc9145d12b9',
+    'ShadowStrikeArena-Linux/PurrNotices.txt':
+        'sha256:85d03fcd8bcfac51244cdd292e46574fef2836b8c1109662619bea2fccd4bae1',
+    'ShadowStrikeArena-Linux/ShadowStrikeArena.pck':
+        'sha256:b53fee2ac8c986679ac2debeb9415b9d343d2bb26fffde4df2784c0329851c42',
+    executable: runnerDigest,
+    'ShadowStrikeArena-Linux/purr/game.so':
+        'sha256:d4a379bd53928c69317b42f0c1d308611462d192bdecc42c9d7f1c1829e109ef',
+    'ShadowStrikeArena-Linux/purr/godot.json':
+        'sha256:3b9d31275d132e6f9fe4a51614dea75a42f55c4a198e1917fe267a3a1ffb65dc',
+    'ShadowStrikeArena-Linux/purr/libpurr_embed.so':
+        'sha256:4e686e41c2e734ce28274f1f6ec2799f5e12db021fc8082955d80fc237c89e89',
+    'ShadowStrikeArena-Linux/purr/made-by':
+        'sha256:a21ef92c23b9eb5f2a628ba8d351c4fc9b25722451bbf0aed6806cfdf68865dc',
+    'ShadowStrikeArena-Linux/purr/schema.json':
+        'sha256:826a7d215c9a673dd91c365cc9616e8f975e36e018bcbf3e0a9860ed5f687020',
+    'ShadowStrikeArena-Linux/purr_godot.linux.x86_64.so':
+        'sha256:7047e27563ef06f2eb6ae465f7507ee68726ba7163ea02a960bc97f463c18a86',
+  };
+
+  static bool _matches(String id, String version, String digest) {
+    final release = id == _project && version == _version;
+    if (release != (digest == archiveDigest)) {
+      throw const FormatException('Unexpected Shadow Strike release identity.');
+    }
+    return release;
+  }
+
+  /// LinuxStore adds the runner separately. Other releases keep their
+  /// original file requirements, including the earlier standalone game packs.
+  static List<String> requiredFiles(
+    String id,
+    String version,
+    String digest,
+    List<String> base,
+  ) {
+    if (!_matches(id, version, digest)) return base;
+    if (base.any(
+      (path) => path == executable || !inventory.containsKey(path),
+    )) {
+      throw const FormatException('Unexpected Shadow Strike file requirement.');
+    }
+    return List<String>.unmodifiable(
+      inventory.keys.where((path) => path != executable),
+    );
+  }
+
+  /// Pass the hashes produced by extraction or reconstruction, before
+  /// changing permissions, writing a receipt or switching the active release.
+  static void verify(
+    String id,
+    String version,
+    String digest,
+    Map<String, String> files, {
+    String entryPoint = executable,
+  }) {
+    if (!_matches(id, version, digest)) return;
+    if (entryPoint != executable ||
+        files.length != inventory.length ||
+        inventory.entries.any((e) => files[e.key] != e.value)) {
+      throw const FormatException('Invalid Shadow Strike runtime inventory.');
+    }
+  }
+}

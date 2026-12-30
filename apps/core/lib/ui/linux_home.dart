@@ -1154,6 +1154,18 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
             fontWeight: FontWeight.w600,
           ),
         ),
+        if (g.dev &&
+            g.project.id == 'shadow-strike-arena' &&
+            build?.version == '0.6.0' &&
+            busy == null) ...[
+          const SizedBox(height: 6),
+          Text(
+            'Standard is the default. Settings → LAN → Cheetah (Experimental) '
+            'requires two Linux 0.6.0 players, Blade 5/5/5, Sunfall Shrine '
+            'and direct IP on UDP 32744.',
+            style: textTheme.bodyMedium,
+          ),
+        ],
         if (failed && small != null) ...[
           const SizedBox(height: 6),
           Text(

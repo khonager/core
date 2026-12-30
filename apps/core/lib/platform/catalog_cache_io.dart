@@ -6,6 +6,7 @@ CatalogCache openCatalogCache({
   bool windowsApps = false,
   bool extra = false,
   bool gram = false,
+  bool shadow = false,
 }) {
   final env = Platform.environment;
   if (Platform.isWindows) {
@@ -18,11 +19,17 @@ CatalogCache openCatalogCache({
       windowsApps: windowsApps,
       extra: extra,
       gram: gram,
+      shadow: shadow,
     );
   }
   final xdg = env['XDG_DATA_HOME'], home = env['HOME'];
   if (xdg != null && xdg.startsWith('/')) {
-    return LinuxCatalogCache(Directory(xdg), extra: extra, gram: gram);
+    return LinuxCatalogCache(
+      Directory(xdg),
+      extra: extra,
+      gram: gram,
+      shadow: shadow,
+    );
   }
   if (home == null || !home.startsWith('/')) {
     throw StateError('Missing Linux data directory.');
@@ -31,6 +38,7 @@ CatalogCache openCatalogCache({
     Directory('$home/.local/share'),
     extra: extra,
     gram: gram,
+    shadow: shadow,
   );
 }
 
@@ -40,14 +48,17 @@ class LinuxCatalogCache implements CatalogCache {
     this.windowsApps = false,
     this.extra = false,
     this.gram = false,
+    this.shadow = false,
     this.history = false,
   }) : root = Directory('${data.path}/khonager-core');
   final Directory root;
-  final bool windowsApps, extra, gram, history;
+  final bool windowsApps, extra, gram, shadow, history;
   @override
   CatalogCache get eosHistory => LinuxCatalogCache(root.parent, history: true);
   String get _stem => history
       ? 'public-eos-history-v1'
+      : shadow
+      ? 'public-shadow-native-v1'
       : gram
       ? 'public-gram-v1'
       : extra

@@ -55,7 +55,7 @@ jobs:
           flutter pub get
           flutter analyze
           CORE_TEST_TEMP_PROFILE=1 XDG_DATA_HOME="$RUNNER_TEMP/core-gamepad-data" flutter test
-          CORE_TEST_TEMP_PROFILE=1 XDG_DATA_HOME="$RUNNER_TEMP/core-gamepad-data" flutter test --no-pub --concurrency=1 -r expanded test/gram_native_live.dart
+          CORE_TEST_TEMP_PROFILE=1 XDG_DATA_HOME="$RUNNER_TEMP/core-gamepad-data" flutter test --no-pub --concurrency=1 -r expanded test/gram_native_live.dart test/shadow_native_live.dart
           flutter build linux --release --no-pub --dart-define="GITHUB_CLIENT_ID=$CORE_GITHUB_CLIENT_ID"
       - name: Package and verify the standalone Core installer
         id: package
@@ -134,5 +134,5 @@ jobs:
           gh release create "$tag" "$file" "$file.sha256" \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Core Linux $VERSION" \
-            --notes "Core Linux x86_64 from unstable at $GITHUB_SHA. Open Library → Games → Gram → Development to install the original Gram without signing in." \
+            --notes "Core Linux x86_64 from unstable at $GITHUB_SHA. Choose Games → ShadowStrikeArena → Development to install or update to 0.6.0. Standard is the default. For experimental Cheetah, both Linux players need 0.6.0, Settings → LAN → Cheetah, Blade 5/5/5, Sunfall Shrine and direct IP on UDP 32744. Windows and macOS remain on Standard." \
             --prerelease --latest=false

@@ -1,0 +1,101 @@
+import 'dart:convert';
+
+import 'package:core_app/domain/shadow_runtime.dart';
+import 'package:crypto/crypto.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  const id = 'shadow-strike-arena';
+  const version = '0.6.0';
+  const digest =
+      'sha256:9d3100d7a60a0830458041ecc35b172ff1edc620ddea5c43117b8ad99e758588';
+  const base = ['ShadowStrikeArena-Linux/ShadowStrikeArena.pck'];
+  const runner = 'ShadowStrikeArena-Linux/ShadowStrikeArena.x86_64';
+  const files = ShadowRuntime.inventory;
+
+  test('Linux 0.6.0 uses the reviewed 16-file release and no other paths', () {
+    // Independent SHA-256 of the sorted path and digest lines from the
+    // published tarball, including the runner and both license notices.
+    final paths = files.keys.toList()..sort();
+    final lines = paths.map((p) => '$p\t${files[p]}\n').join();
+    expect(
+      sha256.convert(utf8.encode(lines)).toString(),
+      '53c55b744bc8e5272626456b37ec29fea7fe0c61fe7d63b85a5e3bd8d22d0147',
+    );
+    final required = ShadowRuntime.requiredFiles(id, version, digest, base);
+    expect(required, hasLength(15));
+    expect(required, isNot(contains(runner)));
+    expect([runner, ...required], unorderedEquals(paths));
+    expect(() => required.add('foreign.so'), throwsUnsupportedError);
+    expect(
+      ShadowRuntime.requiredFiles(id, version, digest, required),
+      orderedEquals(required),
+    );
+    ShadowRuntime.verify(id, version, digest, files, entryPoint: runner);
+  });
+
+  test('Wrong identity never unlocks the pinned archive or a replacement', () {
+    for (final (project, release, hash) in [
+      ('another-game', version, digest),
+      (id, '0.5.10', digest),
+      (id, '0.6.1', digest),
+      (id, version, 'sha256:${'0' * 64}'),
+      (id, version, digest.substring(7)),
+    ]) {
+      expect(
+        () => ShadowRuntime.requiredFiles(project, release, hash, base),
+        throwsFormatException,
+      );
+      expect(
+        () => ShadowRuntime.verify(project, release, hash, files),
+        throwsFormatException,
+      );
+    }
+    expect(
+      () => ShadowRuntime.requiredFiles(id, version, digest, [
+        ...base,
+        'ShadowStrikeArena-Linux/purr/extra.so',
+      ]),
+      throwsFormatException,
+    );
+  });
+
+  test('Every missing, changed, extra or redirected member is rejected', () {
+    void reject(Map<String, String> candidate) {
+      expect(
+        () => ShadowRuntime.verify(id, version, digest, candidate),
+        throwsFormatException,
+      );
+    }
+
+    for (final path in files.keys) {
+      reject({...files}..remove(path));
+      reject({...files, path: 'sha256:${'0' * 64}'});
+      final renamed = {...files}..remove(path);
+      reject({...renamed, '$path.copy': files[path]!});
+    }
+    reject({...files, 'ShadowStrikeArena-Linux/extra.md': files[runner]!});
+    expect(
+      () => ShadowRuntime.verify(
+        id,
+        version,
+        digest,
+        files,
+        entryPoint: 'ShadowStrikeArena-Linux/purr/game.so',
+      ),
+      throwsFormatException,
+    );
+  });
+
+  test('Earlier Shadow Strike and unrelated games keep their requirements', () {
+    for (final (project, release) in [(id, '0.5.10'), ('other', version)]) {
+      const old =
+          'sha256:a679d057f502332e7dc8c7068f0d14d1e7de15afb43adc98994c8819e5439064';
+      expect(
+        ShadowRuntime.requiredFiles(project, release, old, base),
+        same(base),
+      );
+      ShadowRuntime.verify(project, release, old, {base.single: old});
+    }
+  });
+}

@@ -43,6 +43,22 @@ class GameCatalog extends _PublicCatalog<GameFeed> {
   }
 
   // Dedicated schema so older Core clients keep their working games feed.
+  GameCatalog.shadow(
+    SharedPreferences prefs,
+    http.Client httpClient,
+    String data, {
+    CatalogCache? cache,
+  }) : super(
+         prefs,
+         httpClient,
+         data,
+         endpoint.resolve('shadow-v1.json'),
+         'games.shadow.native.v1',
+         (s, {previous}) => GameFeed.parse(s, previous: previous, shadow: true),
+         (v) => v.revision,
+         cache,
+       );
+
   GameCatalog.gram(
     SharedPreferences prefs,
     http.Client httpClient,

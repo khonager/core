@@ -24,6 +24,7 @@ class Library extends ChangeNotifier {
     this.gameCatalog,
     this.extraGames,
     this.gramGames,
+    this.shadowGames,
     this.windowsCatalog,
   }) : auth =
            auth ??
@@ -31,8 +32,11 @@ class Library extends ChangeNotifier {
                ? GitHubDeviceFlow(client: github.client)
                : GitHubAuth(client: github.client));
 
-  final GameCatalog? gameCatalog, extraGames, gramGames;
-  GameCatalog? gameFeedFor(String id) => id == 'gram'
+  final GameCatalog? gameCatalog, extraGames, gramGames, shadowGames;
+  GameCatalog? gameFeedFor(String id) =>
+      id == 'shadow-strike-arena' && device.linux && shadowGames != null
+      ? shadowGames
+      : id == 'gram'
       ? gramGames
       : id == 'glowferry'
       ? extraGames
@@ -1307,6 +1311,7 @@ class Library extends ChangeNotifier {
     gameCatalog?.dispose();
     extraGames?.dispose();
     gramGames?.dispose();
+    shadowGames?.dispose();
     windowsCatalog?.dispose();
     github.dispose();
     super.dispose();

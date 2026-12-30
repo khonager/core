@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 
 import '../domain/project.dart' show compareAvailableVersion;
+import '../domain/shadow_runtime.dart';
 import 'linux_archive.dart';
 
 /// Each game has an exclusive lock shared by Core and desktop launches.
@@ -173,6 +174,15 @@ class LinuxStore {
             (source is! String ||
                 !RegExp(r'^[0-9a-f]{40}$').hasMatch(source)))) {
       throw const FormatException('Invalid game installation record.');
+    }
+    if (data['digest'] == ShadowRuntime.archiveDigest) {
+      ShadowRuntime.verify(
+        'shadow-strike-arena',
+        data['version'],
+        data['digest'],
+        files.cast<String, String>(),
+        entryPoint: data['executable'],
+      );
     }
     return data;
   }
@@ -346,7 +356,10 @@ class LinuxStore {
     ({String version, String digest})? expectedDevelopment,
   }) async {
     final root = _root(id);
-    final paths = {executable, ...requiredFiles};
+    final paths = {
+      executable,
+      ...ShadowRuntime.requiredFiles(id, version, digest, requiredFiles),
+    };
     paths.forEach(checkGamePath);
     if (version.trim().isEmpty ||
         (sha != null && !RegExp(r'^[0-9a-f]{40}$').hasMatch(sha))) {
@@ -439,6 +452,13 @@ class LinuxStore {
         if (!files.keys.toSet().containsAll(paths)) {
           throw const FormatException('Incomplete game');
         }
+        ShadowRuntime.verify(
+          id,
+          version,
+          digest,
+          files,
+          entryPoint: executable,
+        );
         if (runnerDigest != null && files[executable] != runnerDigest) {
           throw const FormatException('Unrecognized game runner.');
         }
