@@ -1,0 +1,83 @@
+name: Gram 0.1.2 desktop
+on:
+  push:
+    branches: [distribution/gram-0.1.2]
+permissions:
+  contents: read
+concurrency:
+  group: gram-0.1.2
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/distribution/gram-0.1.2' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Rebuild the exact reviewed archives and boot Linux
+        run: |
+          set -euo pipefail
+          for suffix in Linux-x86_64.tar.gz Windows-x86_64.zip; do
+            curl --fail --silent --show-error --location --max-time 120 --max-filesize 50000000 --proto '=https' --proto-redir '=https' -O "https://github.com/khonager/core/releases/download/odd-shift-1.6.0/OddShift-1.6.0-$suffix"
+          done
+          /usr/bin/python3 distribution/reproduce-gram.py
+          tar -xzf out/Gram-0.1.2-Linux-x86_64.tar.gz
+          cd Gram-Linux
+          timeout 100 ./Gram.x86_64 --headless --xr-mode off --verbose --fixed-fps 60 --quit-after 120 > boot.log 2>&1
+          grep -Fq 'scripts/Main.gdc' boot.log
+          grep -Fq 'scenes/Main.tscn' boot.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|Failed to load|Cannot open|^ERROR:' boot.log | grep -Ev 'leaked at exit|resources still in use at exit'; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: checked-gram-desktop
+          path: out/
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
+  windows:
+    needs: verify
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: checked-gram-desktop
+          path: out
+      - name: Run the packaged Windows game
+        shell: pwsh
+        run: |
+          $zip = 'out/Gram-0.1.2-Windows-x86_64.zip'
+          if ((Get-FileHash $zip).Hash -ne '3c7d2c737e9b4f1ff7c9be63a14c35a4c13c67d4a44db2f65e14cc0ef8937e80') { throw 'Unexpected archive' }
+          Expand-Archive -Path $zip -DestinationPath install
+          Set-Location install/Gram-Windows
+          $game = Start-Process -FilePath .\Gram.exe -ArgumentList @('--headless','--xr-mode','off','--verbose','--log-file',"$PWD\game.log",'--fixed-fps','60','--quit-after','120') -PassThru -Wait
+          if ($game.ExitCode -ne 0) { throw 'Windows boot failed' }
+          if (!(Select-String -Path game.log -SimpleMatch 'scripts/Main.gdc') -or !(Select-String -Path game.log -SimpleMatch 'scenes/Main.tscn')) { throw 'Original main scene not loaded' }
+          if (Get-Content game.log | Where-Object { $_ -match 'SCRIPT ERROR:|Parse Error:|Failed to load|Cannot open|^ERROR:' -and $_ -notmatch 'leaked at exit|resources still in use at exit' }) { throw 'Runtime errors' }
+  publish:
+    needs: [verify, windows]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: checked-gram-desktop
+          path: out
+      - name: Publish only the verified Development binaries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          (cd out && sha256sum -c ../distribution/Gram-0.1.2.sha256)
+          repo="repos/$GITHUB_REPOSITORY"
+          tag=gram-0.1.2
+          test "$(gh api "$repo/git/ref/heads/distribution/$tag" --jq '.object.sha')" = "$GITHUB_SHA"
+          gh api --silent -X POST "$repo/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
+          gh release create "$tag" out/Gram-0.1.2-Linux-x86_64.tar.gz out/Gram-0.1.2-Windows-x86_64.zip distribution/Gram-0.1.2.sha256 --verify-tag --target "$GITHUB_SHA" --prerelease --latest=false --title 'Gram 0.1.2' --notes "Original Gram for Linux x64, Steam Deck and Windows x64. Development packaging update. Existing game saves stay in place. Includes the Godot license and notices."
