@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'paired_actions.dart';
 import 'package:flutter/services.dart';
 
 import '../data/github_auth.dart';
@@ -69,7 +70,7 @@ class _GitHubSignInDialogState extends State<GitHubSignInDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => CoreActionDialog(
     title: const Text('Sign in to GitHub'),
     content: SizedBox(
       width: 360,

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io' hide Link;
 import 'package:material_ui/material_ui.dart';
+import 'paired_actions.dart';
 import '../platform/catalog_link.dart';
 import '../data/lan_target.dart';
 import '../data/windows_games.dart';
@@ -443,11 +444,16 @@ class _CatalogSessionState extends State<CatalogSession>
                   ),
                 if (answer != null) ...[
                   Text(question),
-                  for (final o in options)
-                    button(o.$1, () {
-                      final a = answer;
-                      if (a != null && !a.isCompleted) a.complete(o.$2);
-                    }),
+                  PairedActions(
+                    stack: true,
+                    children: [
+                      for (final o in options)
+                        button(o.$1, () {
+                          final a = answer;
+                          if (a != null && !a.isCompleted) a.complete(o.$2);
+                        }),
+                    ],
+                  ),
                 ] else if (host.isNotEmpty)
                   code(host)
                 else if (busy)

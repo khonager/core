@@ -1,7 +1,7 @@
 name: Core Windows
 on:
   push:
-    branches: [distribution/windows-v0.1.0-preview.19]
+    branches: [distribution/windows-v0.1.0-preview.20]
 permissions:
   contents: read
 jobs:
@@ -50,7 +50,7 @@ jobs:
       - name: Compile Core
         env:
           CLIENT_ID: ${{ vars.CORE_GITHUB_CLIENT_ID }}
-        run: flutter build windows --release --dart-define="CORE_WINDOWS_PREVIEW=19" --dart-define="GITHUB_CLIENT_ID=$env:CLIENT_ID"
+        run: flutter build windows --release --dart-define="CORE_WINDOWS_PREVIEW=20" --dart-define="GITHUB_CLIENT_ID=$env:CLIENT_ID"
       - name: Verify the extracted package
         run: |
           $zip = 'Core-Windows-x64.zip'
@@ -73,7 +73,7 @@ jobs:
   publish:
     needs: [layout, package]
     runs-on: ubuntu-latest
-    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/distribution/windows-v0.1.0-preview.19' && !github.event.deleted
+    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/distribution/windows-v0.1.0-preview.20' && !github.event.deleted
     permissions:
       contents: write
     steps:
@@ -86,11 +86,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=windows-v0.1.0-preview.19
+          tag=windows-v0.1.0-preview.20
           repo="repos/$GITHUB_REPOSITORY"
           test "$(gh api "$repo/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')" = "$GITHUB_SHA"
           gh api --silent -X POST "$repo/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "Core for Windows x64 ($tag)" \
-            --notes 'Extract the entire ZIP and run core.exe. Unsigned Windows x64 preview. Use the Library folder button to set the default for new apps or move all managed installations. Open installed app details to reveal or move one installation. Close it first. Documents stay where they are. Start an update from Library or Updates. Switch between them to see or cancel the same transfer. Leaving Updates keeps Update all running while Core is open. Core itself remains portable. Choose Library → Games for Pocket Parade, Element of Survival, ShadowStrikeArena and Glowferry. Gram and Riverfold Three Currents require private read access. Install, update and launch in Core. Choose Stable or Development for TipStroke. Stable 0.1.3 uses the promoted 220715342 binary. Development includes ShadowStrike Arena 0.5.7 and TipStroke 0.1.4-dev.220729217. Select Stable for Odd Shift. Open Devices on both computers or your phone to pair once and reconnect on trusted Wi-Fi. Verify the comparison code and approve each action on its destination. Windows games use full verified ZIPs. If the C++ runtime is missing, install the [Microsoft x64 Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe).' \
+            --notes 'Extract the entire ZIP and run core.exe. Unsigned Windows x64 preview. Use the Library folder button to set the default for new apps or move all managed installations. Open installed app details to reveal or move one installation. Close it first. Documents stay where they are. Start an update from Library or Updates. Switch between them to see or cancel the same transfer. Leaving Updates keeps Update all running while Core is open. Core itself remains portable. Choose Library → Games for Pocket Parade, Elements of Survival, ShadowStrikeArena and Glowferry. Gram and Riverfold Three Currents require private read access. Install, update and launch in Core. Choose Stable or Development for TipStroke. Stable 0.1.3 uses the promoted 220715342 binary. Online Development includes Shadow Strike Arena 0.5.8 and TipStroke 0.1.4-dev.220759678. Odd Shift stays on Stable 1.6 by default. Select Development for 1.7.0-dev.1 and local network play in Custard’s Last Stand. LAN traffic is unencrypted. Play only on trusted private Wi-Fi. Paired confirmation buttons now match in size. Open Devices on both computers or your phone to pair once and reconnect on trusted Wi-Fi. Verify the comparison code and approve each action on its destination. Windows games use full verified ZIPs. If the C++ runtime is missing, install the [Microsoft x64 Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe).' \
             Core-Windows-x64.zip Core-Windows-x64.zip.sha256

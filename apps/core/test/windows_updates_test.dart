@@ -95,6 +95,30 @@ void main() {
     expect(requested, isEmpty);
   });
 
+  test(
+    'Odd Shift updates only from the chosen channel and never rolls back',
+    () async {
+      final p = app('odd-shift');
+      games.versions[Item.odd] = '1.6.0';
+      await queue.scan(refresh: false);
+      expect(queue.rows, isEmpty);
+      await library.rememberChannel(p, true);
+      await queue.scan(refresh: false);
+      final job = queue.rows.single;
+      expect(job.item.installed, '1.6.0');
+      expect(job.item.version, '1.7.0-dev.1');
+      expect(job.item.development, isTrue);
+      await library.rememberChannel(p, false);
+      await queue.start(job);
+      expect(job.stage, UpdateStage.failed);
+      expect(games.calls, isEmpty);
+      games.versions[Item.odd] = '1.7.0-dev.1';
+      await queue.scan(refresh: false);
+      expect(queue.rows, isEmpty);
+      expect(requested, isEmpty);
+    },
+  );
+
   test('offline refresh keeps verified offers with a warning', () async {
     await queue.scan();
     expect(requested, hasLength(1));
@@ -207,7 +231,7 @@ void main() {
   // No network access or application launch in the regular unit test run.
   final fixture = Platform.environment['CORE_TEST_ODD_BASE'];
   test(
-    'Windows Updates installs verified Odd Shift 1.5 to 1.6 in isolation',
+    'Windows Updates installs Odd Shift 1.5 to 1.6 then opt-in Development in isolation',
     () async {
       final profile = await Directory.systemTemp.createTemp('core-queue-win-');
       addTearDown(() => profile.delete(recursive: true));
@@ -254,6 +278,42 @@ void main() {
       expect(save.readAsStringSync(), 'keep');
       await updates.scan(refresh: false);
       expect(updates.rows, isEmpty);
+      final stableExe = native.verifiedExecutable!;
+      final project = live.projects.single;
+      await live.rememberChannel(project, true);
+      await updates.scan(refresh: false);
+      final development = updates.rows.single;
+      expect(development.item.installed, '1.6.0');
+      expect(development.item.version, '1.7.0-dev.1');
+      expect(
+        development.eligible,
+        isTrue,
+        reason: development.item.disabledReason,
+      );
+      await updates.start();
+      expect(development.stage, UpdateStage.done, reason: native.status);
+      expect(await native.installed(Item.odd), '1.7.0-dev.1');
+      final image = native.verifiedExecutable!;
+      expect(image.path, isNot(stableExe.path));
+      expect(stableExe.existsSync(), isTrue);
+      final readme = File('${image.parent.path}/README.md');
+      final text = await readme.readAsBytes();
+      await readme.writeAsString('unexpected');
+      await expectLater(native.installed(Item.odd), throwsStateError);
+      await readme.writeAsBytes(text);
+      expect(await native.installed(Item.odd), '1.7.0-dev.1');
+      final run = await Process.run(
+        native.verifiedExecutable!.path,
+        ['--headless', '--fixed-fps', '60', '--quit-after', '300'],
+        workingDirectory: image.parent.path,
+        environment: {'APPDATA': profile.path, 'LOCALAPPDATA': profile.path},
+      );
+      expect(run.exitCode, 0, reason: run.stderr.toString());
+      expect(save.readAsStringSync(), 'keep');
+      await live.rememberChannel(project, false);
+      await updates.scan(refresh: false);
+      expect(updates.rows, isEmpty);
+      expect(await native.installed(Item.odd), '1.7.0-dev.1');
     },
     skip: !Platform.isWindows || fixture == null,
     timeout: const Timeout(Duration(minutes: 4)),

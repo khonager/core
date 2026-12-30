@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io' hide Link;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:material_ui/material_ui.dart';
+import 'paired_actions.dart';
 import '../data/library.dart';
 import '../data/linux_game.dart';
 import '../data/trusted_targets.dart';
@@ -846,10 +847,17 @@ class _TrustedDevicesState extends State<TrustedDevices>
               if (answer != null) ...[
                 Text(question),
                 const Text('Decide within 30 seconds.'),
-                for (final o in options)
-                  button(o.$1, () {
-                    if (answer?.isCompleted == false) answer!.complete(o.$2);
-                  }),
+                PairedActions(
+                  stack: true,
+                  children: [
+                    for (final o in options)
+                      button(o.$1, () {
+                        if (answer?.isCompleted == false) {
+                          answer!.complete(o.$2);
+                        }
+                      }),
+                  ],
+                ),
               ] else if (editing != null)
                 ...grants()
               else if (adding) ...[

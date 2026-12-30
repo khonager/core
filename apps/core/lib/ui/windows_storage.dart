@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'paired_actions.dart';
 import '../data/library.dart';
 import '../data/windows_games.dart';
 import '../domain/project.dart';
@@ -184,7 +185,7 @@ class _FoldersState extends State<_Folders> {
     final checking = step == _Step.checking;
     return PopScope(
       canPop: !busy,
-      child: AlertDialog(
+      child: CoreActionDialog(
         title: Text(
           finished
               ? 'Move results'

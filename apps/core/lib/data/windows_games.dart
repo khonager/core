@@ -268,6 +268,24 @@ const _tipFiles = {
 };
 const _runner =
     '582330ed96d4981bc408e6db5cf2c46033c5e46c43254f229a6ab1ee1711f9eb';
+// Keep Stable as the default and preserve the 1.5 and 1.6 receipts.
+const _oddDev = '1.7.0-dev.1';
+const _oddDevHashes = (
+  '8d2523d7e3b0161b62ca9f61b532e6acab1a0c5c57344a946ca2a1ee62e0f7a4',
+  'f248b012f279b31e37153ec3e81b1905501889dec55edcc25ccb51726de39eb6',
+);
+const _oddDevDocs = {
+  'README.md':
+      '79ae065195e653cafc6d13793b1650a6cbd512ccd3ff5db9a411bd6f13126b0f',
+  'Godot-License.txt':
+      'b0435e3b3e4e55238f05f4b306f30524a1b2e20147810d436eaa554fa6855c80',
+  'Godot-Notices.txt':
+      '6acd88cfabbcdca0e435cb90b2f90145e06bdd84231b63a420a9ee3585f1a07a',
+  'OFL-Barlow.txt':
+      '186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f',
+  'OFL-Montserrat.txt':
+      '8b7141c03fa4f8d44e6345d5d4931709290f0f67875e452e95ac1fd3a027802e',
+};
 const _builds = {
   Item.pocket: {
     '0.1.0': (
@@ -435,6 +453,7 @@ class WindowsGames extends ChangeNotifier {
         entry.version: (entry.digest.substring(7), entry.pack.substring(7)),
     for (final a in _apps(item).toList().reversed)
       a.release.version: (a.release.digest.substring(7), ''),
+    if (item == Item.odd) _oddDev: _oddDevHashes,
     ...?_builds[item],
   };
   static String? _id(Item item) => switch (item) {
@@ -508,6 +527,22 @@ class WindowsGames extends ChangeNotifier {
       _titles.keys.where((i) => _id(i) == p.id).firstOrNull;
   static LinuxBuild? offer(Project p, bool dev) {
     final item = localItem(p);
+    if (item == Item.odd && dev) {
+      if (p.repository != 'khonager/core' || offer(p, false) == null) {
+        return null;
+      }
+      return LinuxBuild(
+        version: _oddDev,
+        dev: true,
+        digest: 'sha256:${_oddDevHashes.$1}',
+        sha: '78d5753e0523ad93d5e36a8348328c41436e5bd0',
+        size: 44877982,
+        assetId: 968985720,
+        publicDownload: Uri.parse(
+          'https://github.com/khonager/core/releases/download/odd-shift-$_oddDev/OddShift-$_oddDev-Windows-x86_64.zip',
+        ),
+      );
+    }
     if (item == null ||
         item == Item.gram ||
         !_builds.containsKey(item) ||
@@ -790,6 +825,7 @@ class WindowsGames extends ChangeNotifier {
           'Apache-2.0.txt',
           'OpenSans-license.txt',
         ] else if (item == Item.odd) ...[
+          if (version == _oddDev) 'README.md',
           'OFL-Barlow.txt',
           'OFL-Montserrat.txt',
         ] else ...[
@@ -811,6 +847,15 @@ class WindowsGames extends ChangeNotifier {
       require(entry is File && allowed.remove(entry.uri.pathSegments.last));
     }
     require(allowed.isEmpty);
+    if (item == Item.odd && version == _oddDev) {
+      for (final doc in _oddDevDocs.entries) {
+        final f = File('${folder.path}/${doc.key}');
+        require(
+          await f.length() <= 128 * 1024 &&
+              (await sha256.bind(f.openRead()).single).toString() == doc.value,
+        );
+      }
+    }
     final exe = File('${folder.path}/$title.exe');
     final pack = File('${folder.path}/$title.pck');
     require(

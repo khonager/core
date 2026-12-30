@@ -128,6 +128,11 @@ void main() {
       await select(first, 'pocket-parade', pinned: '0.1.0');
       await select(first, 'glowferry');
       await select(first, 'odd-shift', dev: false, pinned: '1.6.0');
+      await tap(find.text('Development'));
+      expect(find.textContaining('Windows x64 · 1.7.0-dev.1'), findsOneWidget);
+      expect(find.text('Install for Windows'), findsOneWidget);
+      await tap(find.text('Stable'));
+      expect(find.textContaining('Windows x64 · 1.6.0'), findsOneWidget);
       await select(first, 'elemental');
       await select(first, 'shadow-strike-arena');
       await tap(find.text('Stable'));

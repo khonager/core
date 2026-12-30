@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'paired_actions.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 
@@ -406,7 +407,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
             downgrade && e.details != true && packageId != null;
         final confirmed = await showDialog<bool>(
           context: context,
-          builder: (context) => AlertDialog(
+          builder: (context) => CoreActionDialog(
             title: Text(
               downgrade ? 'Install an older version' : 'Cannot update this app',
             ),
@@ -1195,48 +1196,53 @@ class _DetailsScreenState extends State<DetailsScreen> {
                       if (phase == 'downloading' &&
                           transfer?['needsAccess'] == true)
                         const Text('Reconnect GitHub to resume this download.'),
-                      if (status.recover case final label?)
-                        FilledButton.icon(
-                          onPressed: busy
-                              ? null
-                              : () => action(() async {
-                                  await lib.resumeDownload(key);
-                                }),
-                          icon: Icon(
-                            transfer?['recovery'] == 'paused'
-                                ? Icons.play_arrow_rounded
-                                : Icons.refresh_rounded,
-                          ),
-                          label: Text(label),
-                        ),
                       if (transfer?['installError'] case final String error)
                         Notice(error),
-                      if (phase == 'ready')
-                        FilledButton.icon(
-                          onPressed: busy
-                              ? null
-                              : () => action(
-                                  () async {
-                                    await lib.device.install(key);
-                                    await lib.pollDevice();
-                                  },
-                                  releaseUrl: releaseUrl,
-                                  packageId: packageId,
-                                ),
-                          icon: const Icon(Icons.install_mobile_rounded),
-                          label: const Text('Install downloaded APK'),
-                        ),
-                      TextButton(
-                        onPressed: busy
-                            ? null
-                            : () => action(() => lib.cancelDownload(key)),
-                        child: Text(
-                          phase == 'downloading'
-                              ? 'Cancel download'
-                              : phase == 'installing'
-                              ? 'Cancel installation'
-                              : 'Dismiss download',
-                        ),
+                      PairedActions(
+                        stack: true,
+                        children: [
+                          if (status.recover case final label?)
+                            FilledButton.icon(
+                              onPressed: busy
+                                  ? null
+                                  : () => action(() async {
+                                      await lib.resumeDownload(key);
+                                    }),
+                              icon: Icon(
+                                transfer?['recovery'] == 'paused'
+                                    ? Icons.play_arrow_rounded
+                                    : Icons.refresh_rounded,
+                              ),
+                              label: Text(label),
+                            ),
+                          if (phase == 'ready')
+                            FilledButton.icon(
+                              onPressed: busy
+                                  ? null
+                                  : () => action(
+                                      () async {
+                                        await lib.device.install(key);
+                                        await lib.pollDevice();
+                                      },
+                                      releaseUrl: releaseUrl,
+                                      packageId: packageId,
+                                    ),
+                              icon: const Icon(Icons.install_mobile_rounded),
+                              label: const Text('Install downloaded APK'),
+                            ),
+                          TextButton(
+                            onPressed: busy
+                                ? null
+                                : () => action(() => lib.cancelDownload(key)),
+                            child: Text(
+                              phase == 'downloading'
+                                  ? 'Cancel download'
+                                  : phase == 'installing'
+                                  ? 'Cancel installation'
+                                  : 'Dismiss download',
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   )
@@ -1521,7 +1527,7 @@ Future<String?> askForGitHubToken(
   final controller = TextEditingController();
   final token = await showDialog<String>(
     context: context,
-    builder: (context) => AlertDialog(
+    builder: (context) => CoreActionDialog(
       title: const Text('GitHub access'),
       content: SingleChildScrollView(
         child: Column(

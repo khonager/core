@@ -120,6 +120,7 @@ void main() {
     };
     expect(offers(false), {'odd-shift'});
     expect(offers(true), {
+      'odd-shift',
       'shadow-strike-arena',
       'pocket-parade',
       'elemental',
@@ -130,6 +131,7 @@ void main() {
     final odd = app('odd-shift');
     odd.gameDelivery!['windowsX64']['digest'] = 'sha256:${'0' * 64}';
     expect(WindowsGames.offer(odd, false), isNull);
+    expect(WindowsGames.offer(odd, true), isNull);
   });
 
   test(
@@ -189,6 +191,39 @@ void main() {
       expect(windowsTitles.containsKey(Item.currents), false);
     },
   );
+
+  test('Odd Shift Development is opt-in and cannot be used on Stable', () async {
+    final p = app('odd-shift');
+    expect(library.prefersDevelopment(p), false);
+    final stable = games.localOffer(p, false)!;
+    final dev = games.localOffer(p, true)!;
+    expect(stable.version, '1.6.0');
+    expect(stable.dev, isFalse);
+    expect(dev.version, '1.7.0-dev.1');
+    expect(dev.dev, isTrue);
+    expect(dev.assetId, 968985720);
+    expect(dev.sha, '78d5753e0523ad93d5e36a8348328c41436e5bd0');
+    expect(
+      dev.digest,
+      'sha256:8d2523d7e3b0161b62ca9f61b532e6acab1a0c5c57344a946ca2a1ee62e0f7a4',
+    );
+    expect(
+      dev.publicDownload.toString(),
+      'https://github.com/khonager/core/releases/download/odd-shift-1.7.0-dev.1/OddShift-1.7.0-dev.1-Windows-x86_64.zip',
+    );
+    await expectLater(games.installLocal(p, approved: dev), throwsStateError);
+    await library.rememberChannel(p, true);
+    await expectLater(
+      games.installLocal(p, approved: stable),
+      throwsStateError,
+    );
+    expect(requests, isEmpty);
+    await games.installLocal(p, approved: dev);
+    expect(requests.single.url, dev.publicDownload);
+    expect(requests.single.headers['authorization'], isNull);
+    expect(games.status, contains('Previous files kept'));
+    expect(await games.installed(Item.odd), isNull);
+  });
 
   test('truncated public ZIP leaves saved data intact', () async {
     final save = await File('${profile.path}/save.txt').writeAsString('test');
