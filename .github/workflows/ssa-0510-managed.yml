@@ -1,0 +1,29 @@
+name: Verify managed ShadowStrike 0.5.10 Mac upgrade
+on:
+  push:
+    branches: [qa/ssa-0510-macos]
+permissions:
+  contents: read
+jobs:
+  managed:
+    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/qa/ssa-0510-macos' && !github.event.deleted
+    runs-on: macos-15
+    timeout-minutes: 14
+    defaults:
+      run:
+        working-directory: apps/core
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.0'
+      - run: flutter pub get --enforce-lockfile
+      - name: Verify managed upgrade with quarantine and launch checks
+        env:
+          SOURCE: 'ba852b5400ada3986ff75a1e8a9464e33062eefa'
+          MAC_ASSET_ID: '969409232'
+          MAC_FEED_COMMIT: '3417ae5dffd9bb616ec0c5991b574945138f5574'
+          MAC_FEED_REVISION: '26'
+        run: flutter test --no-pub --reporter expanded --concurrency=1 test/shadowstrike_mac_0510_native_test.dart
