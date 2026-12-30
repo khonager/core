@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "channel": "development",
-  "revision": 41,
+  "revision": 42,
   "games": [
     {
       "id": "elemental",
@@ -37,57 +37,57 @@
     },
     {
       "id": "shadow-strike-arena",
-      "version": "0.5.8",
-      "tag": "shadow-strike-arena-0.5.8",
-      "sha": "a3e07eaf7f9e89f99dafc7b40233625d6e93c364",
+      "version": "0.5.10",
+      "tag": "shadow-strike-arena-0.5.10",
+      "sha": "ba852b5400ada3986ff75a1e8a9464e33062eefa",
       "assets": [
         {
           "name": "shadow-strike-arena-0.coredelta",
-          "id": 968877501,
-          "digest": "sha256:c755d810c5615a092693ab1f9b77cf50841f5812d3cfc477caaa4e8e11ab0e96",
-          "size": 272
+          "id": 969408133,
+          "digest": "sha256:20953bb4c622761e701ddda333e4fcae7c503c227b63f17beb8183d3c4f23ae4",
+          "size": 244
         },
         {
           "name": "shadow-strike-arena-1.coredelta",
-          "id": 968877502,
-          "digest": "sha256:b8d2bb555c0d0ff0e17e2eed273870970c1b54fbeac4f63d23ac28b748f68764",
-          "size": 280
+          "id": 969408134,
+          "digest": "sha256:cda833eebdbd5fcacb4d3e5015213b62fbe31d9632a020842aebfcc090e9c1dd",
+          "size": 252
         },
         {
           "name": "shadow-strike-arena-10.coredelta",
-          "id": 968877547,
-          "digest": "sha256:629f931ee3fb6931f6634c40b75e8dedd2ba67731e7bcc0db7494a1535c6f3cf",
-          "size": 5919
+          "id": 969408181,
+          "digest": "sha256:dfbcdc15391f1762df207c282ff29430d76107e274122951efa08f70763ac925",
+          "size": 6301
         },
         {
           "name": "shadow-strike-arena-11.coredelta",
-          "id": 968877549,
-          "digest": "sha256:819dc3a45c93d6e0d0dda10241c3cf8c10a82c459acc91e8604b96de91d0b596",
-          "size": 189779
+          "id": 969408182,
+          "digest": "sha256:f6d208e413729d87705d944fbe17a2e8731f6c327245f65a77946354553497fe",
+          "size": 233577
         },
         {
           "name": "shadow-strike-arena-8.coredelta",
-          "id": 968877605,
-          "digest": "sha256:34f971a24a2ac36eae8b7d70d31ae8e71131878a81392890ab5012727acd3a55",
-          "size": 1920
+          "id": 969408185,
+          "digest": "sha256:22dfca24d176c484aada70c5ede4a28d710897dc1223999dc52accc644b7d450",
+          "size": 2033
         },
         {
           "name": "shadow-strike-arena-9.coredelta",
-          "id": 968877610,
-          "digest": "sha256:fc609ca9e24ee41b3436c2d7f21b66ef6723d79b52417df092a10ac04215b8d8",
-          "size": 3598
+          "id": 969408227,
+          "digest": "sha256:dc3a2371668d470db0b07be10bea53dd39eac02ef16c631ea274bd84804ca2bd",
+          "size": 3599
         },
         {
           "name": "shadow-strike-arena.delta.json",
-          "id": 968877500,
-          "digest": "sha256:abaf8277dc57c9277b63528d11fd47e546588fb1c4826e061ca313257494c1ba",
-          "size": 6157
+          "id": 969408132,
+          "digest": "sha256:5f18d7e08ecffa35029f4a62a0693bdfa8e4f4f85859f7b54c8b438246c0fd73",
+          "size": 6159
         },
         {
-          "name": "ShadowStrikeArena-0.5.8-Linux-x86_64.tar.gz",
-          "id": 968877497,
-          "digest": "sha256:576e57b95eaeef2b7eca0a3f8b62a124ba303ddfcda5aae8e9ccadc0d8a6dabe",
-          "size": 36470874
+          "name": "ShadowStrikeArena-0.5.10-Linux-x86_64.tar.gz",
+          "id": 969408136,
+          "digest": "sha256:a679d057f502332e7dc8c7068f0d14d1e7de15afb43adc98994c8819e5439064",
+          "size": 36476491
         }
       ]
     }
@@ -462,6 +462,16 @@
       "size": 314725392,
       "digest": "sha256:62ff4db9d1a76dc3df2496f192d54f71947ed9acf8b60749bd5cf17818474998",
       "pack": "sha256:250b88af9973f9d586669848c0e1d369dfe28d30fcff1e8a7654de35551cdd30"
+    },
+    {
+      "game": "shadow-strike-arena",
+      "version": "0.5.10",
+      "tag": "shadow-strike-arena-0.5.10",
+      "name": "ShadowStrikeArena-0.5.10-Windows-x86_64.zip",
+      "id": 969408128,
+      "digest": "sha256:a5948aef0dc7a493e59323633d64915fde8f335d19a6959650c4b85c5af52eae",
+      "size": 43627285,
+      "pack": "sha256:864935d2a63f1bde3a86d4e3ce81bf997e63f27b7053906701963cf19b5660d5"
     }
   ]
 }
