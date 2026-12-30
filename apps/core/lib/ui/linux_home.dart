@@ -9,6 +9,7 @@ import 'paired_actions.dart';
 
 import '../data/android_updates.dart';
 import '../data/update_queue.dart';
+import '../data/deck_update_badge.dart';
 import '../data/deck_updates.dart';
 import '../data/windows_updates.dart';
 import '../data/core_updater.dart';
@@ -183,6 +184,8 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
   late final CoreUpdater core;
   late final updatesSource = DeckUpdates(games, core);
   late final queue = UpdateQueue(updatesSource, confirm);
+  late final DeckUpdateBadge updateBadge;
+  bool _libraryVisible = false;
   int index = 0;
   bool active = true;
   final primary = FocusNode(debugLabel: 'Game action');
@@ -214,8 +217,6 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
       unawaited(loadIcon(item));
       unawaited(item.refresh(force: false));
     }
-    widget.library.gameCatalog?.addListener(addTitles);
-    addTitles();
     final manager = FocusManager.instance;
     manager.addEarlyKeyEventHandler(keyboard);
     gamepad = LinuxGamepad(onKey: pad)..start();
@@ -224,6 +225,11 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
         CoreUpdater(cache: games.first.cache, quota: widget.library.coreQuota);
     core.addListener(redraw);
     queue.addListener(redraw);
+    updateBadge = DeckUpdateBadge(updatesSource, queue);
+    widget.library.gameCatalog?.addListener(addTitles);
+    addTitles();
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    active = lifecycle == null || lifecycle == AppLifecycleState.resumed;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       // Wait for the outgoing view's focus listeners to detach.
@@ -253,14 +259,23 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
       );
       choices.add(FocusNode(debugLabel: 'Game ${games.length}'));
       games.add(item);
+      updateBadge.watch(item);
       item.addListener(redraw);
       unawaited(item.refresh(force: false));
     }
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _libraryVisible = ModalRoute.isCurrentOf(context) ?? true;
+    updateBadge.visible = active && _libraryVisible;
+  }
+
+  @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     active = state == AppLifecycleState.resumed;
+    updateBadge.visible = active && _libraryVisible;
     if (!active) {
       gamepad.dispose();
     } else if (!playing) {
@@ -285,6 +300,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     widget.library.gameCatalog?.removeListener(addTitles);
     WidgetsBinding.instance.removeObserver(this);
     gamepad.dispose();
+    updateBadge.dispose();
     queue.removeListener(redraw);
     queue.dispose();
     core.removeListener(redraw);
@@ -932,6 +948,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     bool main = false,
     FocusNode? node,
     bool auto = false,
+    Widget? leading,
   }) {
     return FilledButton.icon(
       autofocus: auto,
@@ -956,7 +973,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
               ),
       ),
       onPressed: press,
-      icon: Icon(icon, size: 24),
+      icon: leading ?? Icon(icon, size: 24),
       label: Text(title),
     );
   }
@@ -1516,7 +1533,26 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
       ),
       const SizedBox(height: 20),
       CatalogFilters(filter, redraw, known: true),
-      button('Updates', Icons.system_update_alt_rounded, updates),
+      button(
+        'Updates',
+        Icons.system_update_alt_rounded,
+        updates,
+        leading: ValueListenableBuilder<bool>(
+          valueListenable: updateBadge,
+          child: const Icon(Icons.system_update_alt_rounded, size: 24),
+          builder: (context, available, icon) => available
+              ? Semantics(
+                  label: 'Updates available for installed apps',
+                  child: Badge(
+                    key: const ValueKey('deck-update-badge'),
+                    backgroundColor: const Color(0xffd72e40),
+                    smallSize: 8,
+                    child: icon,
+                  ),
+                )
+              : icon!,
+        ),
+      ),
       if (games.any((g) => g.project.developmentFeed))
         button('Devices', Icons.devices, devices),
       const SizedBox(height: 26),
