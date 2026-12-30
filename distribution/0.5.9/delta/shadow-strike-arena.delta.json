@@ -1,0 +1,196 @@
+{
+  "base": {
+    "digest": "sha256:576e57b95eaeef2b7eca0a3f8b62a124ba303ddfcda5aae8e9ccadc0d8a6dabe",
+    "size": 36470874,
+    "version": "0.5.8"
+  },
+  "channel": "development",
+  "files": [
+    {
+      "base": {
+        "digest": "sha256:0c48b544121d077072769a0c756abfea766535d1e483345bb8a5c49f8b20ac11",
+        "size": 186
+      },
+      "patch": {
+        "digest": "sha256:20c1d9638aa0220c02525e1ce3b07e0f82b9d0f75766321cda48d74ad04030d4",
+        "size": 243
+      },
+      "path": "ShadowStrikeArena-Linux/ANDROID.md",
+      "target": {
+        "digest": "sha256:25525044859934727fe3d2aac29ab872369b621b8c1c2f11a071d351689596b0",
+        "size": 159
+      }
+    },
+    {
+      "base": {
+        "digest": "sha256:302673515ed2cf8071579680314a74b2e6b6c7c02e83dcdb4b1fb38172b7d96d",
+        "size": 193
+      },
+      "patch": {
+        "digest": "sha256:440e882e4079ecb480e443a3776e7681662bc02a4e58bf7ead47aed084525195",
+        "size": 251
+      },
+      "path": "ShadowStrikeArena-Linux/APPLE.md",
+      "target": {
+        "digest": "sha256:baf8c12a7766f1ae596ff75d16db8181e08f239358a5ced0154798a2ba5ad362",
+        "size": 166
+      }
+    },
+    {
+      "base": {
+        "digest": "sha256:fa2750547bc73e62a291dfeee64b90f8eec794afad244e8b464bbc29f9155710",
+        "size": 762
+      },
+      "path": "ShadowStrikeArena-Linux/AUDIO.md",
+      "target": {
+        "digest": "sha256:fa2750547bc73e62a291dfeee64b90f8eec794afad244e8b464bbc29f9155710",
+        "size": 762
+      }
+    },
+    {
+      "base": {
+        "digest": "sha256:186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f",
+        "size": 4377
+      },
+      "path": "ShadowStrikeArena-Linux/Barlow-OFL.txt",
+      "target": {
+        "digest": "sha256:186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f",
+        "size": 4377
+      }
+    },
+    {
+      "base": {
+        "digest": "sha256:c3297809d9e9ab45e06fa0eb50a5ebd6bc005b516bf1d6097e7b963f9c348b0c",
+        "size": 9174
+      },
+      "path": "ShadowStrikeArena-Linux/COMBOS.md",
+      "target": {
+        "digest": "sha256:c3297809d9e9ab45e06fa0eb50a5ebd6bc005b516bf1d6097e7b963f9c348b0c",
+        "size": 9174
+      }
+    },
+    {
+      "base": {
+        "digest": "sha256:b0435e3b3e4e55238f05f4b306f30524a1b2e20147810d436eaa554fa6855c80",
+        "size": 1149
+      },
+      "path": "ShadowStrikeArena-Linux/Godot-License.txt",
+      "target": {
+        "digest": "sha256:b0435e3b3e4e55238f05f4b306f30524a1b2e20147810d436eaa554fa6855c80",
+        "size": 1149
+      }
+    },
+    {
+      "base": {
+        "digest": "sha256:6acd88cfabbcdca0e435cb90b2f90145e06bdd84231b63a420a9ee3585f1a07a",
+        "size": 100339
+      },
+      "path": "ShadowStrikeArena-Linux/Godot-Notices.txt",
+      "target": {
+        "digest": "sha256:6acd88cfabbcdca0e435cb90b2f90145e06bdd84231b63a420a9ee3585f1a07a",
+        "size": 100339
+      }
+    },
+    {
+      "base": {
+        "digest": "sha256:5b9321a4298cfeb6b34354164a1c3afc3db114569984c502b9b35d988fd58c57",
+        "size": 4377
+      },
+      "path": "ShadowStrikeArena-Linux/Inter-OFL.txt",
+      "target": {
+        "digest": "sha256:5b9321a4298cfeb6b34354164a1c3afc3db114569984c502b9b35d988fd58c57",
+        "size": 4377
+      }
+    },
+    {
+      "base": {
+        "digest": "sha256:d1deda7e7028249c7b9afe7579e9ef8808ab9920743de6074f2de129fb5e9d09",
+        "size": 3742
+      },
+      "patch": {
+        "digest": "sha256:1ee969fa43a692a9925098f64067dd64c529c003559f1e3624d88f1230657b8f",
+        "size": 2023
+      },
+      "path": "ShadowStrikeArena-Linux/LAN.md",
+      "target": {
+        "digest": "sha256:5bfb5771be1f16ba8ad42ad4eaa45bfec6ea8a9d7fa99ef6631cdfee4c1f5e2a",
+        "size": 3990
+      }
+    },
+    {
+      "base": {
+        "digest": "sha256:d7428340c9b7b42814cd275ceafb08b5553fb763b6c0fc08049ee683590f52f8",
+        "size": 10332
+      },
+      "patch": {
+        "digest": "sha256:9fe2ec60310d3558db3cc9b2cd675e0e9758f210068a88397de343f7d7dcdebf",
+        "size": 3598
+      },
+      "path": "ShadowStrikeArena-Linux/MOVES.md",
+      "target": {
+        "digest": "sha256:6c2620e2c31037d11b3563eae3c38d2f8ae963ac23d62e4b043c8e195ed1b98b",
+        "size": 10332
+      }
+    },
+    {
+      "base": {
+        "digest": "sha256:d82f5781255799011a2e8f7329479e1d28464fac242f52a1253d6a68e15c85f1",
+        "size": 13065
+      },
+      "patch": {
+        "digest": "sha256:a31bbe6ae01e9a9fcd2dfb2c4e52d72619a52e10676ae2739063b0d70647c6c8",
+        "size": 6315
+      },
+      "path": "ShadowStrikeArena-Linux/README.md",
+      "target": {
+        "digest": "sha256:23b528af2b7cb3ca2d4ede7b08958273be6f271eb8eb6271609ae105f5381604",
+        "size": 14139
+      }
+    },
+    {
+      "base": {
+        "digest": "sha256:e2965dc8cbaa3715823b6f96227efc0b336b3e92b4c60a244b1c6874f2de1a27",
+        "size": 7538260
+      },
+      "patch": {
+        "digest": "sha256:330fb97118ed0806f65c6c3c3dba4795a369cd60c2feeddb92473831bafb790d",
+        "size": 233457
+      },
+      "path": "ShadowStrikeArena-Linux/ShadowStrikeArena.pck",
+      "target": {
+        "digest": "sha256:18cbc362f323ec511833452f2e60fc9b34f1c8f99f71e265459b6bd3c1ffb916",
+        "size": 7541060
+      }
+    },
+    {
+      "base": {
+        "digest": "sha256:b82e14a8372e07ac58abf333459175bbe2c156e2c66258390dcc7adb4900a535",
+        "size": 75827976
+      },
+      "path": "ShadowStrikeArena-Linux/ShadowStrikeArena.x86_64",
+      "target": {
+        "digest": "sha256:b82e14a8372e07ac58abf333459175bbe2c156e2c66258390dcc7adb4900a535",
+        "size": 75827976
+      }
+    },
+    {
+      "base": {
+        "digest": "sha256:9bdc6d98eb9c8c024222032b24f57fb23843c164ffd4102b4bd2382a2d90f0ca",
+        "size": 263
+      },
+      "path": "ShadowStrikeArena-Linux/TEST.md",
+      "target": {
+        "digest": "sha256:9bdc6d98eb9c8c024222032b24f57fb23843c164ffd4102b4bd2382a2d90f0ca",
+        "size": 263
+      }
+    }
+  ],
+  "project": "shadow-strike-arena",
+  "schema": "core-files-1",
+  "target": {
+    "digest": "sha256:014c18277d1e7f5c673a06a550c0ca20720f436ccaadc6ebf04488f2049c3d07",
+    "size": 36476488,
+    "tag": "shadow-strike-arena-0.5.9",
+    "version": "0.5.9"
+  }
+}
