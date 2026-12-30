@@ -180,8 +180,9 @@ Future<void> _rejectDamage(WindowsGames games, Project p, File exe) async {
   } finally {
     await dll.writeAsBytes(original, flush: true);
   }
-  final extra = await File('${exe.parent.path}/purr/qa-extra.txt')
-      .create(exclusive: true);
+  final extra = await File(
+    '${exe.parent.path}/purr/qa-extra.txt',
+  ).create(exclusive: true);
   try {
     await reject();
   } finally {
