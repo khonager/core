@@ -42,6 +42,23 @@ class GameCatalog extends _PublicCatalog<GameFeed> {
     super.dispose();
   }
 
+  // Dedicated schema so older Core clients keep their working games feed.
+  GameCatalog.gram(
+    SharedPreferences prefs,
+    http.Client httpClient,
+    String data, {
+    CatalogCache? cache,
+  }) : super(
+         prefs,
+         httpClient,
+         data,
+         endpoint.resolve('gram-v1.json'),
+         'games.gram.v1',
+         (s, {previous}) => GameFeed.parse(s, previous: previous, gram: true),
+         (v) => v.revision,
+         cache,
+       );
+
   GameCatalog.extra(
     SharedPreferences prefs,
     http.Client httpClient,

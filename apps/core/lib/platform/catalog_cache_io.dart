@@ -2,7 +2,11 @@ import 'dart:io';
 import '../domain/game_feed.dart';
 import 'catalog_cache.dart' show CatalogCache;
 
-CatalogCache openCatalogCache({bool windowsApps = false, bool extra = false}) {
+CatalogCache openCatalogCache({
+  bool windowsApps = false,
+  bool extra = false,
+  bool gram = false,
+}) {
   final env = Platform.environment;
   if (Platform.isWindows) {
     final local = env['LOCALAPPDATA'];
@@ -13,16 +17,21 @@ CatalogCache openCatalogCache({bool windowsApps = false, bool extra = false}) {
       Directory(local),
       windowsApps: windowsApps,
       extra: extra,
+      gram: gram,
     );
   }
   final xdg = env['XDG_DATA_HOME'], home = env['HOME'];
   if (xdg != null && xdg.startsWith('/')) {
-    return LinuxCatalogCache(Directory(xdg), extra: extra);
+    return LinuxCatalogCache(Directory(xdg), extra: extra, gram: gram);
   }
   if (home == null || !home.startsWith('/')) {
     throw StateError('Missing Linux data directory.');
   }
-  return LinuxCatalogCache(Directory('$home/.local/share'), extra: extra);
+  return LinuxCatalogCache(
+    Directory('$home/.local/share'),
+    extra: extra,
+    gram: gram,
+  );
 }
 
 class LinuxCatalogCache implements CatalogCache {
@@ -30,14 +39,17 @@ class LinuxCatalogCache implements CatalogCache {
     Directory data, {
     this.windowsApps = false,
     this.extra = false,
+    this.gram = false,
     this.history = false,
   }) : root = Directory('${data.path}/khonager-core');
   final Directory root;
-  final bool windowsApps, extra, history;
+  final bool windowsApps, extra, gram, history;
   @override
   CatalogCache get eosHistory => LinuxCatalogCache(root.parent, history: true);
   String get _stem => history
       ? 'public-eos-history-v1'
+      : gram
+      ? 'public-gram-v1'
       : extra
       ? "public-extra-v1"
       : windowsApps

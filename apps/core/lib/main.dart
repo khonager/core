@@ -43,6 +43,19 @@ Future<void> main() async {
       /* Other catalogs remain usable. */
     }
   }
+  GameCatalog? gram;
+  if (device.linux) {
+    try {
+      gram = GameCatalog.gram(
+        preferences,
+        github.client,
+        await rootBundle.loadString('assets/gram-v1.json'),
+        cache: openCatalogCache(gram: true),
+      );
+    } catch (_) {
+      // Retain the authenticated legacy path if the isolated feed is absent.
+    }
+  }
   WindowsCatalog? windows;
   if (device.windowsX64) {
     try {
@@ -63,6 +76,7 @@ Future<void> main() async {
     device: device,
     gameCatalog: catalog,
     extraGames: extra,
+    gramGames: gram,
   );
   runApp(CoreApp(library: library));
   await library.init();

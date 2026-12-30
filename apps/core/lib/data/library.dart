@@ -23,6 +23,7 @@ class Library extends ChangeNotifier {
     GitHubAuth? auth,
     this.gameCatalog,
     this.extraGames,
+    this.gramGames,
     this.windowsCatalog,
   }) : auth =
            auth ??
@@ -30,9 +31,12 @@ class Library extends ChangeNotifier {
                ? GitHubDeviceFlow(client: github.client)
                : GitHubAuth(client: github.client));
 
-  final GameCatalog? gameCatalog, extraGames;
-  GameCatalog? gameFeedFor(String id) =>
-      id == 'glowferry' ? extraGames : gameCatalog;
+  final GameCatalog? gameCatalog, extraGames, gramGames;
+  GameCatalog? gameFeedFor(String id) => id == 'gram'
+      ? gramGames
+      : id == 'glowferry'
+      ? extraGames
+      : gameCatalog;
   final WindowsCatalog? windowsCatalog;
   // App lifetime. Popping a route must never stop a user-approved update.
   UpdateQueue? updates;
@@ -740,9 +744,13 @@ class Library extends ChangeNotifier {
   bool prefersDevelopment(Project p) {
     final saved = preferences.get('release.development.${p.id}');
     if (saved is bool) return saved;
-    // These Windows games have only a Development build. A saved choice
+    // These desktop games have only a Development build. A saved choice
     // always wins, including a deliberately selected empty Stable channel.
-    return p.developmentFeed ||
+    return (device.linux &&
+            gramGames != null &&
+            p.id == 'gram' &&
+            p.repository == 'khonager/gram') ||
+        p.developmentFeed ||
         (device.windowsX64 &&
             (switch (p.repository) {
               'khonager/core' => const {
@@ -1298,6 +1306,7 @@ class Library extends ChangeNotifier {
     updates?.dispose();
     gameCatalog?.dispose();
     extraGames?.dispose();
+    gramGames?.dispose();
     windowsCatalog?.dispose();
     github.dispose();
     super.dispose();
