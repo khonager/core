@@ -139,11 +139,14 @@ void main() {
           .listSync(recursive: true)
           .whereType<File>()
           .singleWhere((f) => f.path.endsWith('Gram.exe'));
-      expect(exe.path, restarted.verifiedExecutable?.path);
+      // Directory listings use backslashes on Windows while Core may join
+      // with forward slashes. Require the same file on disk in either case.
+      final target = restarted.verifiedExecutable!;
+      expect(await FileSystemEntity.identical(exe.path, target.path), isTrue);
       if (Platform.isWindows) {
         final log = File('${tmp.path}/startup.log');
         final result = await Process.run(
-          exe.path,
+          target.path,
           [
             '--headless',
             '--xr-mode',
