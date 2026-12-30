@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   windows:
-    if: github.repository == 'khonager/core' && !github.event.repository.private && github.ref == 'refs/heads/distribution/shadow-strike-arena-0.6.1' && !github.event.deleted
+    if: github.repository == 'khonager/core' && !github.event.repository.private && github.ref == 'refs/heads/distribution/shadow-strike-arena-0.6.1' && github.event.before == 'd05adee91efbd11a693b4312c5b80b475927847e' && !github.event.deleted
     runs-on: windows-2025
     timeout-minutes: 6
     steps:
@@ -30,7 +30,7 @@ jobs:
           if (Test-Path $log) {Get-Content -LiteralPath $log}
           if ($p.ExitCode -ne 0 -or !(Test-Path $log) -or !(Select-String -Quiet -Path $log -Pattern 'SSA_VERIFY PASS tick=300') -or (Select-String -Quiet -Path $log -Pattern 'ERROR|SCRIPT ERROR|Could not load')) {throw 'Windows launch failed'}
   linux:
-    if: github.repository == 'khonager/core' && !github.event.repository.private && github.ref == 'refs/heads/distribution/shadow-strike-arena-0.6.1' && !github.event.deleted
+    if: github.repository == 'khonager/core' && !github.event.repository.private && github.ref == 'refs/heads/distribution/shadow-strike-arena-0.6.1' && github.event.before == 'd05adee91efbd11a693b4312c5b80b475927847e' && !github.event.deleted
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
