@@ -104,7 +104,29 @@ class _PublicCatalog<T extends Object> extends ChangeNotifier {
   final http.Client client;
   late T current;
   String? _etag;
-  DateTime? _checked, _lastSuccess;
+  DateTime? _checked, _lastSuccess, _retryUntil;
+  int _quietDelay = 0;
+
+  // Apply failure backoff per feed. A throttled game catalog must not
+  // prevent checks for installed apps in a healthy catalog.
+  Future<void> refreshQuietly() {
+    final last = _checked;
+    if (stale && last != null && _quietDelay > 0) {
+      final age = DateTime.now().difference(last);
+      if (!age.isNegative && age < Duration(minutes: _quietDelay)) {
+        return Future.value();
+      }
+    }
+    return refresh();
+  }
+
+  bool get recentlyVerified {
+    final last = _lastSuccess;
+    if (last == null || stale) return false;
+    final elapsed = DateTime.now().difference(last);
+    return !elapsed.isNegative && elapsed < const Duration(minutes: 15);
+  }
+
   Future<void>? _active;
   Completer<void>? _abort;
   bool _disposed = false;
@@ -206,6 +228,9 @@ class _PublicCatalog<T extends Object> extends ChangeNotifier {
   Future<void> refresh({bool force = false}) {
     if (_disposed) return Future.value();
     if (_active != null) return _active!;
+    if (_retryUntil?.isAfter(DateTime.now()) == true) {
+      return Future.value();
+    }
     final age = _checked == null ? null : DateTime.now().difference(_checked!);
     if (!force && age != null && !age.isNegative && age < _ttl) {
       return Future.value();
@@ -227,10 +252,21 @@ class _PublicCatalog<T extends Object> extends ChangeNotifier {
       )..followRedirects = false;
       if (_etag != null) req.headers['If-None-Match'] = _etag!;
       final res = await client.send(req).timeout(const Duration(seconds: 12));
+      if (res.statusCode == 403 ||
+          res.statusCode == 429 ||
+          res.statusCode == 503) {
+        final seconds = int.tryParse(res.headers['retry-after'] ?? '');
+        if (seconds != null && seconds > 0) {
+          _retryUntil = DateTime.now().add(
+            Duration(seconds: seconds.clamp(1, 86400)),
+          );
+        }
+      }
       if (res.statusCode == 304 && _etag != null) {
         await res.stream.listen(null).cancel();
         final now = DateTime.now();
         await _save(_raw, _etag, now);
+        _retryUntil = null;
         _lastSuccess = _checked = now;
         stale = false;
         return;
@@ -259,10 +295,12 @@ class _PublicCatalog<T extends Object> extends ChangeNotifier {
       current = feed;
       _raw = raw;
       _etag = tag;
+      _retryUntil = null;
       _lastSuccess = _checked = now;
       stale = false;
       if (changed) notifyListeners();
     } catch (_) {
+      _quietDelay = (_quietDelay * 2).clamp(30, 120);
       stale = true;
       _checked = DateTime.now();
       // A competing owner process may have committed a newer feed. Reuse
@@ -283,6 +321,7 @@ class _PublicCatalog<T extends Object> extends ChangeNotifier {
         }
       }
     } finally {
+      if (!stale) _quietDelay = 0;
       deadline.cancel();
       _abort = null;
       if (!_disposed && this is WindowsCatalog && wasStale != stale) {

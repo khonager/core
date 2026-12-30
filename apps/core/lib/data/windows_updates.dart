@@ -60,30 +60,56 @@ class WindowsUpdates extends UpdateSource {
       ]);
 
   @override
-  Future<List<UpdateItem>> scan({required bool refresh}) async {
+  Future<List<UpdateItem>> scan({
+    required bool refresh,
+    bool Function()? automatic,
+  }) async {
     warning = null;
     if (!_supported || _active) return [];
-    if (refresh) {
+    if (refresh && automatic == null) {
       await Future.wait([
         ?library.gameCatalog?.refresh(force: true),
         ?library.extraGames?.refresh(force: true),
         ?library.windowsCatalog?.refresh(force: true),
       ]);
     }
-    if (library.gameCatalog?.stale == true ||
-        library.extraGames?.stale == true ||
-        library.windowsCatalog?.stale == true) {
+    if (automatic == null &&
+        (library.gameCatalog?.stale == true ||
+            library.extraGames?.stale == true ||
+            library.windowsCatalog?.stale == true)) {
       warning = 'Showing saved releases. Reconnect and refresh to check again.';
     }
     final result = <UpdateItem>[];
     for (final project in library.projects) {
-      if (!_supported) break;
+      if (!_supported || automatic?.call() == false) break;
       final item = WindowsGames.localItem(project);
       if (item == null) continue;
       try {
         if (_offer(project) == null) continue;
         final installed = await _games.installed(item);
         if (installed == null || !_supported) continue;
+        if (automatic != null) {
+          // A quiet check never asks for credentials or refreshes a feed for
+          // an uninstalled title. Use the same cached release objects as Library.
+          if (!automatic()) break;
+          final apps = library.windowsAppFeed(project)
+              ? library.windowsCatalog
+              : null;
+          final games = library.gameFeedFor(project.id);
+          final native = games?.current.entries.containsKey(project.id) == true
+              ? games
+              : null;
+          if (refresh) {
+            await apps?.refreshQuietly();
+            await native?.refreshQuietly();
+          }
+          if (!_supported || !automatic()) break;
+          if (apps?.recentlyVerified == false ||
+              native?.recentlyVerified == false) {
+            warning = 'Release data unavailable.';
+            continue;
+          }
+        }
         final target = _offer(project);
         if (target == null || !_games.isUpgrade(item, installed, target)) {
           continue;

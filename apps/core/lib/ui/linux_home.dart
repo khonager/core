@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/android_updates.dart';
 import '../data/update_queue.dart';
 import '../data/deck_updates.dart';
+import '../data/windows_update_badge.dart';
 import '../data/windows_updates.dart';
 import '../data/core_updater.dart';
 import '../data/library.dart';
@@ -29,12 +30,12 @@ import 'catalog_session.dart';
 import 'trusted_devices.dart';
 import 'updates_screen.dart';
 
-Widget coreHome(Library library) {
+Widget coreHome(Library library, {WindowsUpdates? windowsInventory}) {
   if (!library.device.linux &&
       (library.device.android ||
           library.device.windows ||
           library.device.host == TargetPlatform.macOS)) {
-    return _LibraryWithDevices(library);
+    return _LibraryWithDevices(library, windowsInventory);
   }
   if (!library.device.linux || !LinuxStore.supported) {
     return LibraryScreen(library: library);
@@ -52,7 +53,8 @@ Widget coreHome(Library library) {
 }
 
 class _LibraryWithDevices extends StatefulWidget {
-  const _LibraryWithDevices(this.library);
+  const _LibraryWithDevices(this.library, this.windowsInventory);
+  final WindowsUpdates? windowsInventory;
   final Library library;
   @override
   State<_LibraryWithDevices> createState() => _LibraryWithDevicesState();
@@ -60,6 +62,13 @@ class _LibraryWithDevices extends StatefulWidget {
 
 class _LibraryWithDevicesState extends State<_LibraryWithDevices> {
   bool devices = false;
+  WindowsUpdateBadge? indicator;
+
+  @override
+  void dispose() {
+    indicator?.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -71,6 +80,10 @@ class _LibraryWithDevicesState extends State<_LibraryWithDevices> {
         lib.device.android ? AndroidUpdates(lib) : WindowsUpdates(lib),
         (_, _, _) async => false,
       );
+      if (lib.device.windowsX64 &&
+          (Platform.isWindows || widget.windowsInventory != null)) {
+        indicator = WindowsUpdateBadge(lib, source: widget.windowsInventory);
+      }
     }
   }
 
@@ -117,8 +130,8 @@ class _LibraryWithDevicesState extends State<_LibraryWithDevices> {
               label: 'Library',
             ),
             if (supportsUpdates)
-              const NavigationDestination(
-                icon: Icon(Icons.system_update_alt_rounded),
+              NavigationDestination(
+                icon: WindowsUpdateIcon(indicator),
                 label: 'Updates',
               ),
             if (supportsDevices)
@@ -1645,6 +1658,30 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
           ],
         ],
       ),
+    );
+  }
+}
+
+class WindowsUpdateIcon extends StatelessWidget {
+  const WindowsUpdateIcon(this.indicator, {super.key});
+  final WindowsUpdateBadge? indicator;
+
+  @override
+  Widget build(BuildContext context) {
+    const icon = Icon(Icons.system_update_alt_rounded);
+    if (indicator == null) return icon;
+    return ValueListenableBuilder<bool>(
+      valueListenable: indicator!,
+      builder: (context, available, _) => available
+          ? Semantics(
+              label: 'Updates available for installed apps',
+              child: const Badge(
+                backgroundColor: Color(0xffd72e40),
+                smallSize: 8,
+                child: icon,
+              ),
+            )
+          : icon,
     );
   }
 }

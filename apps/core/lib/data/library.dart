@@ -783,8 +783,11 @@ class Library extends ChangeNotifier {
             }));
   }
 
-  Future<bool> rememberChannel(Project p, bool dev) =>
-      preferences.setBool('release.development.${p.id}', dev);
+  Future<bool> rememberChannel(Project p, bool dev) async {
+    final saved = await preferences.setBool('release.development.${p.id}', dev);
+    if (saved && device.windowsX64) changed();
+    return saved;
+  }
 
   String? lastSelectedReleaseTag(Project p, bool dev) =>
       preferences.getString('release.selected.${updateKey(p, dev)}');
