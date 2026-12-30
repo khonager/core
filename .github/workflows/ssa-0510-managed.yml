@@ -1,13 +1,13 @@
-name: Verify managed ShadowStrike 0.5.10 Mac upgrade
+name: Verify managed ShadowStrike 0.5.10 Intel Mac upgrade
 on:
   push:
-    branches: [qa/ssa-0510-macos]
+    branches: [qa/ssa-0510-mac-intel]
 permissions:
   contents: read
 jobs:
   managed:
-    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/qa/ssa-0510-macos' && !github.event.deleted
-    runs-on: macos-15
+    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/qa/ssa-0510-mac-intel' && !github.event.deleted
+    runs-on: macos-26-intel
     timeout-minutes: 14
     defaults:
       run:
@@ -19,6 +19,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.47.0'
+      - run: test "$(uname -m)" = x86_64
       - run: flutter pub get --enforce-lockfile
       - name: Verify managed upgrade with quarantine and launch checks
         env:
