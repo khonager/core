@@ -24,7 +24,8 @@ def emit(folder,rel,content):
  row=spec['files'][rel]
  dest=folder/rel
  dest.parent.mkdir(parents=True,exist_ok=True)
- dest.write_bytes(checked(content,row['sha256']))
+ if sha256(content).hexdigest()!=row['sha256']:raise ValueError('hash mismatch in '+rel+' / bytes '+str(len(content)))
+ dest.write_bytes(content)
  if len(content)!=row['size']:raise ValueError('size')
  if rel.endswith('.x86_64'):dest.chmod(0o755)
  else:dest.chmod(0o644)
@@ -48,7 +49,7 @@ def output(linux,win,output_dir):
   with ZipFile(dest,'w') as result:
    for rel in spec['files']:
     if not rel.startswith('ShadowStrikeArena-Windows/'):continue
-    data=pack if rel.endswith('.pck') else (root/'Windows.md').read_bytes() if rel.endswith('PLAY.md') else z.read(rel) if rel.endswith('.exe') else support.read(rel)
+    data=pack if rel.endswith('.pck') else (root/'Windows.md').read_bytes().replace(b'\r\n',b'\n') if rel.endswith('PLAY.md') else z.read(rel) if rel.endswith('.exe') else support.read(rel)
     emit(folder,rel,data)
     info=ZipInfo(rel,(2026,1,1,0,0,0))
     info.create_system=0;info.external_attr=0o100644<<16
