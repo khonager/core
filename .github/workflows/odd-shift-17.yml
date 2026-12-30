@@ -1,0 +1,81 @@
+name: Odd Shift 1.7.0-dev.1 desktop
+on:
+  push:
+    branches: [distribution/odd-shift-1.7.0-dev.1]
+permissions:
+  contents: read
+concurrency:
+  group: odd-shift-1.7.0-dev.1
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/distribution/odd-shift-1.7.0-dev.1' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Rebuild the exact reviewed archives and boot Linux
+        run: |
+          set -euo pipefail
+          for suffix in Linux-x86_64.tar.gz Windows-x86_64.zip; do
+            curl --fail --silent --show-error --location --max-time 120 --max-filesize 50000000 --proto '=https' --proto-redir '=https' -O "https://github.com/khonager/core/releases/download/odd-shift-1.6.0/OddShift-1.6.0-$suffix"
+          done
+          bash distribution/reproduce-odd17.sh
+          tar -xzf out/OddShift-1.7.0-dev.1-Linux-x86_64.tar.gz
+          timeout 100 ./OddShift-Linux/play.sh --headless --fixed-fps 60 -- --verify --quick | tee boot.log
+          grep -F 'QUICK PASS' boot.log
+          grep -E 'TOUR PASS checks=[0-9]+ games=30 ' boot.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: checked-odd-desktop
+          path: out/
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
+  windows:
+    needs: verify
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: checked-odd-desktop
+          path: out
+      - name: Run the packaged Windows game
+        shell: pwsh
+        run: |
+          $zip = 'out/OddShift-1.7.0-dev.1-Windows-x86_64.zip'
+          if ((Get-FileHash $zip).Hash -ne '8d2523d7e3b0161b62ca9f61b532e6acab1a0c5c57344a946ca2a1ee62e0f7a4') { throw 'Unexpected archive' }
+          Expand-Archive -Path $zip -DestinationPath install
+          Set-Location install/OddShift-Windows
+          $game = Start-Process -FilePath .\OddShift.exe -ArgumentList @('--headless','--fixed-fps','60','--log-file',"$PWD\game.log",'--','--verify','--quick') -PassThru -Wait
+          if ($game.ExitCode -ne 0) { throw 'Windows boot failed' }
+          if (!(Select-String -Path game.log -SimpleMatch 'QUICK PASS') -or !(Select-String -Path game.log -Pattern 'TOUR PASS checks=[0-9]+ games=30 ')) { throw 'Quick test failed' }
+          Select-String -Path game.log -Pattern 'QUICK PASS|TOUR PASS'
+  publish:
+    needs: [verify, windows]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: checked-odd-desktop
+          path: out
+      - name: Publish only the verified Development binaries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          (cd out && sha256sum -c ../distribution/odd-17.sha256)
+          repo="repos/$GITHUB_REPOSITORY"
+          tag=odd-shift-1.7.0-dev.1
+          test "$(gh api "$repo/git/ref/heads/distribution/$tag" --jq '.object.sha')" = "$GITHUB_SHA"
+          gh api --silent -X POST "$repo/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
+          gh release create "$tag" out/OddShift-1.7.0-dev.1-Linux-x86_64.tar.gz out/OddShift-1.7.0-dev.1-Windows-x86_64.zip distribution/odd-17.sha256 --verify-tag --target "$GITHUB_SHA" --prerelease --latest=false --title 'Odd Shift 1.7.0-dev.1' --notes "All 30 games remain available locally. Custard’s Last Stand is the first LAN game. Use two devices on the same trusted private network, open Crew Check and press View / Select or L. Compare the four digits before the host accepts. LAN traffic is unencrypted. No account is required."
