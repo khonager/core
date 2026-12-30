@@ -175,7 +175,7 @@ class LinuxStore {
                 !RegExp(r'^[0-9a-f]{40}$').hasMatch(source)))) {
       throw const FormatException('Invalid game installation record.');
     }
-    if (data['digest'] == ShadowRuntime.archiveDigest) {
+    if (ShadowRuntime.knownArchive(data['digest'])) {
       ShadowRuntime.verify(
         'shadow-strike-arena',
         data['version'],

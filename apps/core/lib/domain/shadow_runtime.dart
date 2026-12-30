@@ -1,4 +1,4 @@
-/// Only this reviewed Linux build needs a native runtime beside the Godot
+/// Each reviewed Linux build needs a native runtime beside the Godot
 /// executable. The catalog cannot supply additional library names or hashes.
 abstract final class ShadowRuntime {
   static const _project = 'shadow-strike-arena';
@@ -43,12 +43,29 @@ abstract final class ShadowRuntime {
         'sha256:7047e27563ef06f2eb6ae465f7507ee68726ba7163ea02a960bc97f463c18a86',
   };
 
+  // The 0.6.1 package changes only the game pack and the play guide.
+  // Keep the old inventory intact for existing receipts and rollback.
+  static const pixelArchive =
+      'sha256:df28c8365a6865f5238765da1e5417c2e22b62cdb5a1f5a94f1a7d19aa0dec6b';
+  static final pixelInventory = Map<String, String>.unmodifiable({
+    ...inventory,
+    'ShadowStrikeArena-Linux/PLAY.md':
+        'sha256:a84889871b0f0ee66bb84bc25fd593dde99063ad90224c7b1281b9367221f4c0',
+    'ShadowStrikeArena-Linux/ShadowStrikeArena.pck':
+        'sha256:6aa577e86ae0a635a3c84659082fbf8c307120347858a44cd9759db637d3899f',
+  });
+
+  static bool knownArchive(String digest) =>
+      digest == archiveDigest || digest == pixelArchive;
+
   static bool _matches(String id, String version, String digest) {
     final release = id == _project && version == _version;
-    if (release != (digest == archiveDigest)) {
+    final pixel = id == _project && version == '0.6.1';
+    if (release != (digest == archiveDigest) ||
+        pixel != (digest == pixelArchive)) {
       throw const FormatException('Unexpected Shadow Strike release identity.');
     }
-    return release;
+    return release || pixel;
   }
 
   /// LinuxStore adds the runner separately. Other releases keep their
@@ -80,9 +97,10 @@ abstract final class ShadowRuntime {
     String entryPoint = executable,
   }) {
     if (!_matches(id, version, digest)) return;
+    final expected = digest == pixelArchive ? pixelInventory : inventory;
     if (entryPoint != executable ||
-        files.length != inventory.length ||
-        inventory.entries.any((e) => files[e.key] != e.value)) {
+        files.length != expected.length ||
+        expected.entries.any((e) => files[e.key] != e.value)) {
       throw const FormatException('Invalid Shadow Strike runtime inventory.');
     }
   }

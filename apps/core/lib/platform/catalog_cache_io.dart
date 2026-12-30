@@ -58,7 +58,7 @@ class LinuxCatalogCache implements CatalogCache {
   String get _stem => history
       ? 'public-eos-history-v1'
       : shadow
-      ? 'public-shadow-native-v1'
+      ? 'public-shadow-native-v2'
       : gram
       ? 'public-gram-v1'
       : extra

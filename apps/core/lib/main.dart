@@ -51,7 +51,7 @@ Future<void> main() async {
       shadow = GameCatalog.shadow(
         preferences,
         github.client,
-        await rootBundle.loadString('assets/shadow-v1.json'),
+        await rootBundle.loadString('assets/shadow-v2.json'),
         cache: openCatalogCache(shadow: true),
       );
     } catch (_) {

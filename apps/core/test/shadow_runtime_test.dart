@@ -34,6 +34,41 @@ void main() {
     ShadowRuntime.verify(id, version, digest, files, entryPoint: runner);
   });
 
+  test('0.6.1 requires the exact new files and preserves 0.6.0 receipts', () {
+    const hash = ShadowRuntime.pixelArchive;
+    final updated = ShadowRuntime.pixelInventory;
+    final paths = updated.keys.toList()..sort();
+    final lines = paths.map((p) => '$p\t${updated[p]}\n').join();
+    expect(
+      sha256.convert(utf8.encode(lines)).toString(),
+      '2add4fcbc7a54bf8ea42e7fa421cb23c361d840ddd74bf872e4023452f28ed95',
+    );
+    expect(
+      ShadowRuntime.requiredFiles(id, '0.6.1', hash, base),
+      unorderedEquals(paths.where((p) => p != runner)),
+    );
+    ShadowRuntime.verify(id, '0.6.1', hash, updated);
+    for (final path in paths) {
+      expect(
+        () =>
+            ShadowRuntime.verify(id, '0.6.1', hash, {...updated}..remove(path)),
+        throwsFormatException,
+      );
+    }
+    for (final (v, d, contents) in [
+      (version, digest, updated),
+      ('0.6.1', hash, files),
+      ('0.6.1', digest, files),
+      (version, hash, updated),
+      ('0.6.2', hash, updated),
+    ]) {
+      expect(
+        () => ShadowRuntime.verify(id, v, d, contents),
+        throwsFormatException,
+      );
+    }
+  });
+
   test('Wrong identity never unlocks the pinned archive or a replacement', () {
     for (final (project, release, hash) in [
       ('another-game', version, digest),

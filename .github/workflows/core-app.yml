@@ -14,6 +14,8 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/unstable' && github.ref != 'refs/heads/main' }}
 jobs:
   android:
+    # Desktop-only promotions should not generate a new Android release.
+    if: github.event_name != 'push' || github.ref != 'refs/heads/unstable' || !startsWith(github.event.head_commit.message, '[linux-only] ')
     runs-on: ubuntu-latest
     env:
       PUBLISH_DEVELOPMENT: ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || (github.event_name == 'push' && github.ref == 'refs/heads/unstable') || startsWith(github.ref, 'refs/tags/')) }}
