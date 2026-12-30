@@ -180,8 +180,14 @@ class LinuxGame extends ChangeNotifier {
     return candidate;
   }
 
+  // Odd Shift's public Development build is pinned in Core. Its REST
+  // endpoint only describes Stable, so a failed Stable check is unrelated.
+  bool get _oddPreview =>
+      project.id == 'odd-shift' && dev && offer?.publicDownload != null;
+
   void _choose() {
     offer = _buildFor(dev);
+    if (_oddPreview) notice = null;
     if ((_selection != _failed && offer != null) || !dev) _failed = null;
     _otherChannelAvailable =
         offer == null && installed == null && _buildFor(!dev) != null;
@@ -190,9 +196,13 @@ class LinuxGame extends ChangeNotifier {
 
   Future<void> select(bool value) async {
     if (locked || value == dev) return;
+    final wasOddPreview = _oddPreview;
     dev = value;
     problem = null;
     _choose();
+    if (wasOddPreview && _releases.isEmpty && !checking) {
+      unawaited(refresh(force: false));
+    }
     if (dev &&
         project.developmentFeed &&
         installed?['dev'] == true &&
@@ -252,7 +262,7 @@ class LinuxGame extends ChangeNotifier {
     try {
       await refreshLocal();
       if (_disposed) return;
-      if (needsAccess) return;
+      if (needsAccess || _oddPreview) return;
       final catalog = library.gameFeedFor(project.id);
       if (catalog != null &&
           catalog.current.entries[project.id]?.supports(project) == true) {
@@ -291,6 +301,7 @@ class LinuxGame extends ChangeNotifier {
       if (action != null) return;
       _choose();
     } catch (e) {
+      if (_oddPreview) return;
       notice = switch (e) {
         GitHubException(statusCode: 429) || GitHubException(statusCode: 403)
             when library.releaseSource(_source).rateLimited ||

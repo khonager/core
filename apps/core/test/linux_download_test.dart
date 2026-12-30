@@ -122,7 +122,66 @@ void main() {
       expect(select()!.version, '1.0.0');
       await File('${cache.path}/${next['name']}').create();
       expect(LinuxBuild.latest(project, [], false, cache)!.version, '1.3.0');
-      expect(LinuxBuild.latest(project, [], true, cache), isNull);
+      // Stable seeds must never be staged for a Development install.
+      expect(LinuxBuild.latest(project, [], true, cache)!.local, isNull);
+    },
+  );
+
+  test(
+    'Odd Shift preview is explicit, pinned, and independent of Stable releases',
+    () async {
+      final catalog =
+          jsonDecode(await File('assets/catalog.json').readAsString()) as List;
+      final row = catalog.singleWhere((p) => p['id'] == 'odd-shift');
+      final project = Project.fromJson(row);
+      expect(LinuxBuild.latest(project, [], false, cache), isNull);
+      final preview = LinuxBuild.latest(
+        project,
+        [
+          Release({
+            'tag_name': 'v9.0.0-dev.9',
+            'prerelease': true,
+            'assets': [],
+          }),
+        ],
+        true,
+        cache,
+      )!;
+      expect(preview.dev, isTrue);
+      expect(preview.version, '1.7.0-dev.1');
+      expect(preview.assetId, 968985717);
+      expect(preview.sha, '78d5753e0523ad93d5e36a8348328c41436e5bd0');
+      expect(preview.size, 37727135);
+      expect(
+        preview.digest,
+        'sha256:f28aad50921a057f76fd0162763bfe0d2d98b788467fc1fba542539fd25b1a3a',
+      );
+      expect(
+        preview.publicDownload.toString(),
+        'https://github.com/khonager/core/releases/download/odd-shift-1.7.0-dev.1/OddShift-1.7.0-dev.1-Linux-x86_64.tar.gz',
+      );
+      for (final change in [
+        {'repository': 'owner/other'},
+        {'id': 'another-game'},
+        for (final spec in [
+          {'private': true},
+          {'executable': 'other'},
+          {'asset': 'OddShift-{version}-Linux-arm64.tar.gz'},
+          {
+            'files': ['Other.pck'],
+          },
+          {'schema': 2},
+        ])
+          {
+            'linuxX64': {...project.linuxX64!, ...spec},
+          },
+      ]) {
+        final other = Project.fromJson({
+          ...row as Map<String, dynamic>,
+          ...change,
+        });
+        expect(LinuxBuild.latest(other, [], true, cache), isNull);
+      }
     },
   );
 

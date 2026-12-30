@@ -54,6 +54,16 @@ class _Steam extends SteamLibrary {
   }
 }
 
+class _OddStable extends _Installed {
+  @override
+  Future<Map<String, dynamic>?> localEntry(String id) async => {
+    'version': '1.6.0',
+    'dev': false,
+    'digest':
+        'sha256:a196b43e4af7b9a03db6b1046ae285d401f81a887b2e366c8ce819c8231a5b46',
+  };
+}
+
 class _Installed extends LinuxStore {
   _Installed({this.exited});
   final Completer<int>? exited;
@@ -531,6 +541,70 @@ void main() {
       expect(restarted.installed, isNull);
       restarted.dispose();
       offline = false;
+    },
+  );
+
+  testWidgets(
+    'Deck Odd Shift preview requires a user-approved channel switch',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final catalog =
+          jsonDecode(File('assets/catalog.json').readAsStringSync()) as List;
+      final odd = Project.fromJson(
+        catalog.singleWhere((p) => p['id'] == 'odd-shift'),
+      );
+      final requests = <Uri>[];
+      SharedPreferences.setMockInitialValues({
+        'release.development.odd-shift': true,
+      });
+      final lib = Library(
+        preferences: await SharedPreferences.getInstance(),
+        github: GitHub(
+          client: MockClient((r) async {
+            requests.add(r.url);
+            return http.Response('{}', 429);
+          }),
+        ),
+        device: Device(),
+      );
+      addTearDown(lib.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: GameLibrary(
+            library: lib,
+            projects: [odd],
+            store: _OddStable(),
+            updater: _Update(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(requests, isEmpty);
+      expect(find.textContaining('Switch to 1.7.0-dev.1'), findsOneWidget);
+      await tester.tap(find.text('Stable'));
+      await tester.pumpAndSettle();
+      expect(lib.prefersDevelopment(odd), isFalse);
+      expect(
+        requests.single.path,
+        '/repos/khonager/core/releases/tags/odd-shift-1.6.0',
+      );
+      expect(find.text('Switch build'), findsNothing);
+      await tester.tap(find.text('Development'));
+      await tester.pumpAndSettle();
+      expect(lib.prefersDevelopment(odd), isTrue);
+      expect(find.textContaining('GitHub is limiting'), findsNothing);
+      await tester.tap(find.text('Switch build'));
+      await tester.pumpAndSettle();
+      expect(find.text('Switch release channel?'), findsOneWidget);
+      expect(find.textContaining('Development 1.7.0-dev.1'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Installed  1.6.0'), findsOneWidget);
+      expect(find.text('Play'), findsOneWidget);
+      expect(requests, hasLength(1));
     },
   );
 

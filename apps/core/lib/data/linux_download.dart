@@ -132,6 +132,35 @@ class LinuxBuild {
   }) {
     final spec = project.linuxX64;
     if (spec == null || spec['schema'] != 1) return null;
+    // The shared game feed does not support Odd Shift. Keep its Stable
+    // distribution and offline seeds separate from this public preview.
+    if (dev && project.id == 'odd-shift') {
+      final files = spec['files'];
+      if (project.repository != 'khonager/core' ||
+          spec['private'] != false ||
+          spec['asset'] != 'OddShift-{version}-Linux-x86_64.tar.gz' ||
+          spec['executable'] != 'OddShift-Linux/OddShift.x86_64' ||
+          files is! List ||
+          files.singleOrNull != 'OddShift-Linux/OddShift.pck') {
+        return null;
+      }
+      const version = '1.7.0-dev.1';
+      return LinuxBuild(
+        version: version,
+        dev: true,
+        assetId: 968985717,
+        sha: '78d5753e0523ad93d5e36a8348328c41436e5bd0',
+        size: 37727135,
+        digest:
+            'sha256:f28aad50921a057f76fd0162763bfe0d2d98b788467fc1fba542539fd25b1a3a',
+        runnerDigest:
+            'sha256:b82e14a8372e07ac58abf333459175bbe2c156e2c66258390dcc7adb4900a535',
+        publicDownload: Uri.https(
+          'github.com',
+          '/khonager/core/releases/download/odd-shift-$version/OddShift-$version-Linux-x86_64.tar.gz',
+        ),
+      );
+    }
     LinuxBuild? best;
     final feed = project.developmentFeed
         ? spec['developmentFeed'] as Map
