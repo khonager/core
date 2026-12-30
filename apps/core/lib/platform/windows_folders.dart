@@ -34,6 +34,39 @@ String windowsLocalPath(String path) {
   return normal;
 }
 
+/// A failed attribute read with no error is inconclusive. Probe the same
+/// component once more for this or a transient lock. Neither attempt may
+/// classify an unknown error as absence or follow a reparse point.
+bool windowsPathComponent(
+  Win32Result<int> Function() probe, {
+  required bool mayBeMissing,
+  required bool directoryRequired,
+}) {
+  const invalid = 0xffffffff;
+  var attr = probe();
+  if (attr.value == invalid &&
+      (attr.error == ERROR_SUCCESS ||
+          attr.error == ERROR_SHARING_VIOLATION ||
+          attr.error == ERROR_LOCK_VIOLATION)) {
+    attr = probe();
+  }
+  if (attr.value == invalid) {
+    if (mayBeMissing &&
+        (attr.error == ERROR_FILE_NOT_FOUND ||
+            attr.error == ERROR_PATH_NOT_FOUND)) {
+      return false;
+    }
+    throw FileSystemException(
+      'Cannot verify the local folder (Windows error ${attr.error.code}).',
+    );
+  }
+  if (attr.value & FILE_ATTRIBUTE_REPARSE_POINT != 0 ||
+      (directoryRequired && attr.value & FILE_ATTRIBUTE_DIRECTORY == 0)) {
+    _unsafe();
+  }
+  return true;
+}
+
 void checkWindowsPath(String path, {bool allowMissing = false}) {
   if (!Platform.isWindows) {
     // Allow the non-Windows test harness to use real disposable directories.
@@ -72,19 +105,13 @@ void checkWindowsPath(String path, {bool allowMissing = false}) {
     }
     var end = 3;
     while (true) {
-      final attr = GetFileAttributes(arena.pcwstr(normal.substring(0, end)));
-      if (attr.value == 0xffffffff) {
-        if (allowMissing &&
-            end > 3 &&
-            (attr.error == ERROR_FILE_NOT_FOUND ||
-                attr.error == ERROR_PATH_NOT_FOUND)) {
-          return;
-        }
-        _unsafe();
-      }
-      if (attr.value & FILE_ATTRIBUTE_REPARSE_POINT != 0 ||
-          (end < normal.length && attr.value & FILE_ATTRIBUTE_DIRECTORY == 0)) {
-        _unsafe();
+      final prefix = arena.pcwstr(normal.substring(0, end));
+      if (!windowsPathComponent(
+        () => GetFileAttributes(prefix),
+        mayBeMissing: allowMissing && end > 3,
+        directoryRequired: end < normal.length,
+      )) {
+        return;
       }
       if (end == normal.length) break;
       final next = normal.indexOf(r'\', end + 1);

@@ -2,8 +2,48 @@ import 'dart:io';
 
 import 'package:core_app/platform/windows_folders.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:win32/win32.dart';
 
 void main() {
+  test('Only a conclusive local attribute probe can authorize a path', () {
+    Win32Result<int> failed(WIN32_ERROR error) =>
+        Win32Result(value: 0xffffffff, error: error);
+    Win32Result<int> ok(int bits) =>
+        Win32Result(value: bits, error: ERROR_SUCCESS);
+    bool check(List<Win32Result<int>> reads, {bool optional = true}) =>
+        windowsPathComponent(
+          () => reads.removeAt(0),
+          mayBeMissing: optional,
+          directoryRequired: true,
+        );
+    final denied = throwsA(isA<FileSystemException>());
+    final valid = ok(FILE_ATTRIBUTE_DIRECTORY);
+    final missing = failed(ERROR_FILE_NOT_FOUND);
+    for (final code in [
+      ERROR_SUCCESS,
+      ERROR_LOCK_VIOLATION,
+      ERROR_SHARING_VIOLATION,
+    ]) {
+      final transient = failed(code);
+      expect(check([transient, valid]), isTrue);
+      expect(check([transient, missing]), isFalse);
+      expect(() => check([transient, missing], optional: false), denied);
+      expect(() => check([transient, transient, valid]), denied);
+      expect(() => check([transient, failed(ERROR_ACCESS_DENIED)]), denied);
+      expect(
+        () => check([
+          transient,
+          ok(FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT),
+        ]),
+        denied,
+      );
+      expect(() => check([transient, ok(FILE_ATTRIBUTE_NORMAL)]), denied);
+    }
+    expect(() => check([failed(ERROR_ACCESS_DENIED), valid]), denied);
+    expect(() => check([ok(FILE_ATTRIBUTE_REPARSE_POINT), valid]), denied);
+    expect(() => check([missing], optional: false), denied);
+  });
+
   test('Only absolute local paths with ordinary components reach Win32', () {
     expect(
       windowsLocalPath('D:/Core apps/Ω/tool+2.exe'),
