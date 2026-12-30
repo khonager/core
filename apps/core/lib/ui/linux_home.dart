@@ -112,8 +112,18 @@ class _LibraryWithDevicesState extends State<_LibraryWithDevices> {
                   label: 'Library',
                 ),
                 if (supportsUpdates)
-                  const NavigationDestination(
-                    icon: Icon(Icons.system_update_alt_rounded),
+                  NavigationDestination(
+                    icon: MacUpdates.hasAvailable(library)
+                        ? Semantics(
+                            label: 'Updates available',
+                            child: const Badge(
+                              key: ValueKey('mac-updates-available'),
+                              backgroundColor: Color(0xffd7333f),
+                              smallSize: 8,
+                              child: Icon(Icons.system_update_alt_rounded),
+                            ),
+                          )
+                        : const Icon(Icons.system_update_alt_rounded),
                     label: 'Updates',
                   ),
                 if (supportsDevices)

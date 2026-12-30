@@ -57,6 +57,13 @@ class MacCatalog extends _PublicCatalog<MacFeed> {
   );
   final bool additional;
 
+  // Bundled or stale data is still useful offline, but never lights the badge.
+  bool get recentlyVerified {
+    if (stale || _checked == null) return false;
+    final age = DateTime.now().difference(_checked!);
+    return !age.isNegative && age < const Duration(minutes: 20);
+  }
+
   MacCatalog.apps(
     SharedPreferences prefs,
     http.Client client,

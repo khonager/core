@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' show AppLifecycleState;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/project.dart';
@@ -88,6 +90,7 @@ class Library extends ChangeNotifier {
 
   Future<void> init() async {
     if (device.macSupported) {
+      _nextMacCheck = DateTime.now().add(_macInterval);
       mac?.addListener(changed);
       mac?.start();
     }
@@ -194,6 +197,14 @@ class Library extends ChangeNotifier {
       }
       unawaited(_checkEnabledUpdates());
       _timer = Timer.periodic(const Duration(seconds: 2), (_) {
+        if (device.macSupported) {
+          unawaited(
+            checkMacIfDue(
+              DateTime.now(),
+              SchedulerBinding.instance.lifecycleState,
+            ),
+          );
+        }
         final settling = _settling.values.any((v) => v.$2 > 0);
         if (settling) {
           _settling.updateAll((_, v) => (v.$1, v.$2 - 1));
@@ -253,6 +264,52 @@ class Library extends ChangeNotifier {
       // Discovery is optional. Keep offline launches and cached history.
     } finally {
       state.loading = false;
+      changed();
+    }
+  }
+
+  static const _macInterval = Duration(minutes: 15);
+  DateTime? _nextMacCheck;
+  bool _checkingMac = false;
+  int _macFailures = 0;
+
+  /// Only the existing foreground poll calls this. Never authorize a folder,
+  /// install a package or fetch per-project history during a quiet check.
+  Future<void> checkMacIfDue(DateTime now, AppLifecycleState? state) async {
+    final manager = mac;
+    if (_disposed ||
+        state != AppLifecycleState.resumed ||
+        !device.macSupported ||
+        manager == null ||
+        _checkingMac ||
+        refreshing ||
+        (_nextMacCheck?.isAfter(now) ?? false) ||
+        !manager.authorized ||
+        !manager.canChangeFolder) {
+      return;
+    }
+    _checkingMac = true;
+    var failed = true;
+    try {
+      await manager.inspect();
+      if (_disposed || !manager.authorized) return;
+      final feeds = <MacCatalog>{};
+      for (final project in projects) {
+        final id = project.id;
+        if (manager.installed(id) != null &&
+            manager.release(id, prefersDevelopment(project)) != null) {
+          final catalog = manager.catalogFor(id);
+          if (catalog != null) feeds.add(catalog);
+        }
+      }
+      await Future.wait([for (final feed in feeds) feed.refresh()]);
+      failed = feeds.any((f) => f.stale);
+    } catch (_) {
+      // No prompts or automatic install retry. Manual refresh stays available.
+    } finally {
+      _macFailures = failed ? (_macFailures + 1).clamp(1, 2) : 0;
+      _nextMacCheck = now.add(_macInterval * (1 << _macFailures));
+      _checkingMac = false;
       changed();
     }
   }
@@ -769,8 +826,11 @@ class Library extends ChangeNotifier {
             }));
   }
 
-  Future<bool> rememberChannel(Project p, bool dev) =>
-      preferences.setBool('release.development.${p.id}', dev);
+  Future<bool> rememberChannel(Project p, bool dev) async {
+    final saved = await preferences.setBool('release.development.${p.id}', dev);
+    if (saved && device.macSupported) changed();
+    return saved;
+  }
 
   String? lastSelectedReleaseTag(Project p, bool dev) =>
       preferences.getString('release.selected.${updateKey(p, dev)}');

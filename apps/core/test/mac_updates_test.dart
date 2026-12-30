@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show AppLifecycleState;
 
 import 'package:core_app/data/game_catalog.dart';
 import 'package:core_app/data/github.dart';
@@ -96,6 +97,8 @@ for app,version in [('Elemental','0.39.0:2'),('Core','0.1.0:5')]:
   late List<String> downloads;
   late bool offline, corrupt;
   late String catalog;
+  late List<http.Request> checks;
+  late bool unchanged;
   File seed(String name, String version) {
     final file = File(
       '${home.path}/Applications/$name.app/Contents/Info.plist',
@@ -143,11 +146,16 @@ for app,version in [('Elemental','0.39.0:2'),('Core','0.1.0:5')]:
       witness(),
       trans,
     ]);
+    checks = [];
+    unchanged = false;
     final client = MockClient((request) async {
-      if (offline) return http.Response('', 503);
       if (request.url == MacCatalog.endpoint) {
-        return http.Response(catalog, 200);
+        checks.add(request);
+        if (offline) return http.Response('', 503);
+        if (unchanged) return http.Response('', 304);
+        return http.Response(catalog, 200, headers: {'etag': '"test-11"'});
       }
+      if (offline) return http.Response('', 503);
       final id = request.url.pathSegments.last.startsWith('Core-')
           ? 'core'
           : 'elemental';
@@ -296,6 +304,96 @@ for app,version in [('Elemental','0.39.0:2'),('Core','0.1.0:5')]:
       offline = false;
       await queue.start(queue.rows.first);
       expect(queue.rows.first.stage, UpdateStage.done);
+    },
+  );
+
+  test(
+    'Quiet Mac check coalesces, revalidates anonymously and clears when channel or install changes',
+    () async {
+      final manager = library.mac!;
+      final now = DateTime.now();
+      final core = library.projects.singleWhere((p) => p.id == 'core');
+      final project = library.projects.singleWhere((p) => p.id == 'elemental');
+      await library.rememberChannel(core, false);
+      await manager.inspect();
+      expect(
+        MacUpdates.hasAvailable(library),
+        isFalse,
+        reason: 'bootstrap is not current',
+      );
+      await library.checkMacIfDue(now, AppLifecycleState.hidden);
+      await library.checkMacIfDue(now, AppLifecycleState.inactive);
+      expect(checks, isEmpty);
+      await Future.wait([
+        library.checkMacIfDue(now, AppLifecycleState.resumed),
+        library.checkMacIfDue(now, AppLifecycleState.resumed),
+      ]);
+      expect(checks, hasLength(1));
+      expect(MacUpdates.hasAvailable(library), isTrue);
+      await library.checkMacIfDue(
+        now.add(const Duration(minutes: 14)),
+        AppLifecycleState.resumed,
+      );
+      expect(checks, hasLength(1));
+      unchanged = true;
+      await manager.refresh(force: true);
+      expect(checks.last.headers['If-None-Match'], '"test-11"');
+      expect(checks.last.followRedirects, isFalse);
+      expect(checks.last.headers.containsKey('Authorization'), isFalse);
+      expect(MacUpdates.hasAvailable(library), isTrue);
+      await library.rememberChannel(project, false);
+      expect(MacUpdates.hasAvailable(library), isFalse);
+      await library.rememberChannel(project, true);
+      eos.writeAsStringSync('0.39.0:2');
+      await manager.inspect();
+      expect(MacUpdates.hasAvailable(library), isFalse);
+      eos.writeAsStringSync('0.38.0:1');
+      await manager.inspect();
+      expect(MacUpdates.hasAvailable(library), isTrue);
+      eos.parent.parent.deleteSync(recursive: true);
+      await manager.inspect();
+      expect(MacUpdates.hasAvailable(library), isFalse);
+      expect(downloads, isEmpty);
+    },
+  );
+
+  test(
+    'A failed automatic check backs off and only manual revalidation restores the dot immediately',
+    () async {
+      final now = DateTime.now();
+      offline = true;
+      await library.checkMacIfDue(now, AppLifecycleState.resumed);
+      expect(checks, hasLength(1));
+      expect(MacUpdates.hasAvailable(library), isFalse);
+      offline = false;
+      await library.checkMacIfDue(
+        now.add(const Duration(minutes: 16)),
+        AppLifecycleState.resumed,
+      );
+      expect(checks, hasLength(1));
+      await library.mac!.refresh(force: true);
+      expect(checks, hasLength(2));
+      expect(MacUpdates.hasAvailable(library), isTrue);
+      offline = true;
+      await library.mac!.refresh(force: true);
+      expect(MacUpdates.hasAvailable(library), isFalse);
+      expect(downloads, isEmpty);
+    },
+  );
+
+  test(
+    'No installed app on the selected channel means no recurring HTTP',
+    () async {
+      final now = DateTime.now();
+      await library.rememberChannel(
+        library.projects.singleWhere((p) => p.id == 'core'),
+        false,
+      );
+      eos.parent.parent.deleteSync(recursive: true);
+      await library.checkMacIfDue(now, AppLifecycleState.resumed);
+      expect(checks, isEmpty);
+      expect(MacUpdates.hasAvailable(library), isFalse);
+      expect(downloads, isEmpty);
     },
   );
 }

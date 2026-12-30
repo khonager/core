@@ -11,6 +11,31 @@ class MacUpdates extends UpdateSource {
   final Library library;
   bool _closed = false;
 
+  static bool eligible(MacManager mac, MacRelease release, MacInstalled old) =>
+      old.build < release.build &&
+      (compareAvailableVersion(old.version, release.version) ?? -1) >= 0 &&
+      !(release.self &&
+          (mac.restartRequired || mac.folderLabel == 'Core storage'));
+
+  static bool hasAvailable(Library library) {
+    final mac = library.mac;
+    if (!library.device.macSupported || mac == null || !mac.authorized) {
+      return false;
+    }
+    for (final project in library.projects) {
+      final id = project.id;
+      final old = mac.installed(id);
+      if (old == null || mac.busy(id)) continue;
+      final release = mac.release(id, library.prefersDevelopment(project));
+      if (release != null &&
+          eligible(mac, release, old) &&
+          mac.recentlyVerified(id)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   @override
   String? warning;
   @override
@@ -41,11 +66,7 @@ class MacUpdates extends UpdateSource {
       final dev = library.prefersDevelopment(project);
       final release = mac.release(id, dev);
       final old = mac.installed(id);
-      if (release == null ||
-          old == null ||
-          old.build >= release.build ||
-          (compareAvailableVersion(old.version, release.version) ?? -1) < 0 ||
-          (release.self && (mac.restartRequired || folder == 'Core storage'))) {
+      if (release == null || old == null || !eligible(mac, release, old)) {
         continue;
       }
       final reason = mac.busy(id)

@@ -31,15 +31,19 @@ class MacManager extends ChangeNotifier {
   final MacCatalog feed;
   final MacCatalog? apps;
 
-  MacCatalog? _source(String id) =>
+  MacCatalog? catalogFor(String id) =>
       additionalMacApps.contains(id) ? apps : feed;
-  MacRelease? _row(String id) => _source(id)?.current.entries[id];
-  bool stale(String id) => _source(id)?.stale ?? false;
+  MacRelease? _row(String id) => catalogFor(id)?.current.entries[id];
+  bool stale(String id) => catalogFor(id)?.stale ?? false;
+  bool recentlyVerified(String id) => catalogFor(id)?.recentlyVerified == true;
+
   Future<void> refresh({bool force = false}) async {
     await Future.wait([
       feed.refresh(force: force),
       if (apps case final extra?) extra.refresh(force: force),
     ]);
+    // An unchanged revision, 304 or failed request can change badge freshness.
+    _changed();
   }
 
   final bool arm64;

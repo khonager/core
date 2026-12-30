@@ -69,6 +69,9 @@ class _Feed extends Fake implements MacCatalog {
 
 // Keep network timers outside the widget test's fake clock.
 class _UpdatesCatalog extends MacCatalog {
+  @override
+  bool get recentlyVerified => !stale;
+
   _UpdatesCatalog(SharedPreferences prefs, http.Client client)
     : super(prefs, client, feed(1, [game(2), witness()]));
 
@@ -84,6 +87,8 @@ class _Manager extends Fake implements MacManager {
   final _Feed feed = _Feed();
   @override
   bool stale(String id) => feed.stale;
+  @override
+  bool recentlyVerified(String id) => !feed.stale;
   @override
   Future<void> refresh({bool force = false}) => feed.refresh(force: force);
 
@@ -1105,6 +1110,20 @@ void main() {
       await t.pumpWidget(CoreApp(library: library));
       await t.pumpAndSettle();
       expect(find.text('Devices'), findsOneWidget);
+      final badge = find.byKey(const ValueKey('mac-updates-available'));
+      expect(badge, findsNothing);
+      manager.addListener(library.changed);
+      await manager.inspect();
+      await t.pumpAndSettle();
+      expect(badge, findsOneWidget);
+      catalog.stale = true;
+      await manager.refresh();
+      await t.pumpAndSettle();
+      expect(badge, findsNothing);
+      catalog.stale = false;
+      await manager.refresh();
+      await t.pumpAndSettle();
+      expect(badge, findsOneWidget);
       await press(t, 'Updates');
       expect(find.text('1 update available'), findsOneWidget);
       expect(find.text('Element of Survival'), findsOneWidget);
@@ -1123,6 +1142,7 @@ void main() {
       await t.pageBack();
       await t.pumpAndSettle();
       expect(find.text('Devices'), findsOneWidget);
+      expect(badge, findsNothing);
     },
   );
 
