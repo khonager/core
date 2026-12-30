@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'paired_actions.dart';
 import 'package:qr/qr.dart';
 
 import '../data/github_device_flow.dart';
@@ -258,10 +259,7 @@ class _DeviceDialogState extends State<_DeviceDialog> {
                 ),
               ),
               const SizedBox(height: 20),
-              Wrap(
-                alignment: WrapAlignment.end,
-                spacing: 12,
-                runSpacing: 8,
+              PairedActions(
                 children: [
                   FilledButton(
                     focusNode: _cancel,

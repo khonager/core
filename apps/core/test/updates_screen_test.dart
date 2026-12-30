@@ -270,6 +270,10 @@ void main() {
       await t.tap(find.text('Download full'));
       await t.pumpAndSettle();
       expect(find.text('Ready to install'), findsOneWidget);
+      final install = find.widgetWithText(FilledButton, 'Install');
+      final cancel = find.widgetWithText(TextButton, 'Cancel');
+      expect(t.getSize(install), t.getSize(cancel));
+      expect(t.getRect(cancel).top - t.getRect(install).bottom, 12);
       await t.tap(find.text('Install'));
       await t.pumpAndSettle();
       expect(find.text('You’re up to date'), findsOneWidget);

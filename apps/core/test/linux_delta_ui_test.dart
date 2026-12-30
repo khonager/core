@@ -17,6 +17,8 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'virtual_controller.dart';
+
 class _Store extends LinuxStore {
   _Store(this.version, Directory root) : super(dataHome: root.path);
 
@@ -166,6 +168,58 @@ void main() {
     variant: linux,
   );
 
+  testWidgets(
+    'Deck controller moves between equally sized actions without approving',
+    (tester) async {
+      await open(tester, '0.30.0', (r) async => http.Response('offline', 503));
+      await _waitFor(tester, () => find.text('Update').evaluate().isNotEmpty);
+      await withVirtualController(tester, (button, _) async {
+        Future<void> press(int code) async {
+          button(code, 1);
+          await tester.pump(const Duration(milliseconds: 25));
+          button(code, 0);
+          await tester.pumpAndSettle();
+        }
+
+        await tester.ensureVisible(find.text('Remove'));
+        await tester.tap(find.text('Remove'));
+        await tester.pumpAndSettle();
+        final dialog = find.byType(AlertDialog);
+        final cancel = find.descendant(
+          of: dialog,
+          matching: find.byType(TextButton),
+        );
+        final approve = find.descendant(
+          of: dialog,
+          matching: find.byType(FilledButton),
+        );
+        expect(tester.getSize(cancel), tester.getSize(approve));
+        bool focused(Finder f) => find
+            .ancestor(
+              of: find.byWidget(
+                FocusManager.instance.primaryFocus!.context!.widget,
+              ),
+              matching: f,
+            )
+            .evaluate()
+            .isNotEmpty;
+        expect(focused(cancel), isTrue);
+        await press(14); // D-pad right
+        expect(focused(approve), isTrue);
+        await press(13); // D-pad left
+        expect(focused(cancel), isTrue);
+        await press(0); // A on Cancel
+        expect(dialog, findsNothing);
+        expect(find.text('Play'), findsOneWidget);
+      });
+      await tester.pumpWidget(const SizedBox.shrink());
+      // The catalog refresh can still own its 12-second timeout.
+      await tester.pump(const Duration(seconds: 12));
+    },
+    variant: linux,
+    skip: Platform.environment['CORE_TEST_TEMP_PROFILE'] != '1',
+  );
+
   testWidgets('Deck explains a full-only update before any transfer', (
     tester,
   ) async {
@@ -196,6 +250,18 @@ void main() {
     await tester.tap(find.text('Download full'));
     await tester.pumpAndSettle();
     expect(find.text('Download full game?'), findsOneWidget);
+    final dialog = find.byType(AlertDialog);
+    final cancel = find.descendant(
+      of: dialog,
+      matching: find.byType(TextButton),
+    );
+    final approve = find.descendant(
+      of: dialog,
+      matching: find.byType(FilledButton),
+    );
+    expect(tester.getSize(cancel), tester.getSize(approve));
+    expect(tester.getRect(approve).left - tester.getRect(cancel).right, 12);
+    expect(tester.getSize(cancel).height, greaterThanOrEqualTo(48));
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(files, isEmpty);

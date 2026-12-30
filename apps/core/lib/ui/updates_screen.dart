@@ -1,5 +1,6 @@
 import 'dart:ui' show PointerDeviceKind;
 import 'package:material_ui/material_ui.dart';
+import 'paired_actions.dart';
 
 import '../data/update_queue.dart';
 import 'theme.dart';
@@ -50,7 +51,7 @@ class _UpdatesScreenState extends State<UpdatesScreen>
     if (!mounted) return false;
     return await showDialog<bool>(
           context: context,
-          builder: (context) => AlertDialog(
+          builder: (context) => CoreActionDialog(
             title: Text(title),
             content: Text(message),
             actions: [
@@ -280,42 +281,45 @@ class _UpdatesScreenState extends State<UpdatesScreen>
         r.stage == UpdateStage.queued ||
         (active && queue.current?.canCancel == true);
     final command = active ? queue.current?.reviewAction : null;
-    final action = Wrap(
-      spacing: 6,
-      runSpacing: 4,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        if (r.eligible)
-          FilledButton.tonal(
-            autofocus: first,
-            style: buttonStyle.copyWith(
-              backgroundColor: WidgetStatePropertyAll(
-                queue.busy ? CoreColors.surface : const Color(0xffdeebdd),
-              ),
-              foregroundColor: WidgetStatePropertyAll(
-                queue.busy ? CoreColors.muted : const Color(0xff245438),
-              ),
+    final actions = <Widget>[
+      if (r.eligible)
+        FilledButton.tonal(
+          autofocus: first,
+          style: buttonStyle.copyWith(
+            backgroundColor: WidgetStatePropertyAll(
+              queue.busy ? CoreColors.surface : const Color(0xffdeebdd),
             ),
-            onPressed: queue.busy ? null : () => queue.start(r),
-            child: Text(r.stage == UpdateStage.ready ? 'Update' : 'Retry'),
+            foregroundColor: WidgetStatePropertyAll(
+              queue.busy ? CoreColors.muted : const Color(0xff245438),
+            ),
           ),
-        if (command != null)
-          FilledButton(
-            autofocus: true,
-            onPressed: queue.current!.approve,
-            style: buttonStyle,
-            child: Text(command),
-          ),
-        if (cancel)
-          TextButton(
-            style: buttonStyle,
-            onPressed: () => queue.cancel(r),
-            child: const Text('Cancel'),
-          ),
-        if (r.stage == UpdateStage.done)
-          const Icon(Icons.check_circle_rounded, color: CoreColors.green),
-      ],
-    );
+          onPressed: queue.busy ? null : () => queue.start(r),
+          child: Text(r.stage == UpdateStage.ready ? 'Update' : 'Retry'),
+        ),
+      if (command != null)
+        FilledButton(
+          autofocus: true,
+          onPressed: queue.current!.approve,
+          style: buttonStyle,
+          child: Text(command),
+        ),
+      if (cancel)
+        TextButton(
+          style: buttonStyle,
+          onPressed: () => queue.cancel(r),
+          child: const Text('Cancel'),
+        ),
+      if (r.stage == UpdateStage.done)
+        const Icon(Icons.check_circle_rounded, color: CoreColors.green),
+    ];
+    final action = actions.length == 2
+        ? PairedActions(children: actions)
+        : Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: actions,
+          );
     final icon = item.icon;
     final fallback = Center(
       child: Text(
@@ -331,6 +335,7 @@ class _UpdatesScreenState extends State<UpdatesScreen>
           final narrow =
               box.maxWidth < 480 ||
               command != null ||
+              actions.length == 2 ||
               MediaQuery.textScalerOf(context).scale(14) > 20;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -372,14 +377,18 @@ class _UpdatesScreenState extends State<UpdatesScreen>
                   if (!narrow) ...[const SizedBox(width: 12), action],
                 ],
               ),
-              if (narrow) ...[
+              if (actions.length == 2) ...[
+                const SizedBox(height: 10),
+                versionLabel,
+                const SizedBox(height: 8),
+                action,
+              ] else if (narrow) ...[
                 const SizedBox(height: 10),
                 Row(
                   children: [
                     Expanded(child: versionLabel),
                     const SizedBox(width: 8),
-                    // Keep the version on one line. Only paired review and
-                    // cancel controls may wrap together at large text sizes.
+                    // Keep individual updates on the same line as the version.
                     ConstrainedBox(
                       constraints: BoxConstraints(maxWidth: box.maxWidth * .8),
                       child: action,
@@ -438,14 +447,18 @@ class SharedUpdate extends StatelessWidget {
           '${row.item.development ? 'Development' : 'Stable'} · ${row.item.version}',
         ),
         Text(row.label ?? 'Checking…'),
-        if (run?.reviewAction case final label?)
-          FilledButton(onPressed: run!.approve, child: Text(label)),
-        if (row.stage == UpdateStage.queued || run?.canCancel == true)
-          TextButton(
-            focusNode: cancelFocus,
-            onPressed: () => queue.cancel(row),
-            child: const Text('Cancel'),
-          ),
+        PairedActions(
+          children: [
+            if (run?.reviewAction case final label?)
+              FilledButton(onPressed: run!.approve, child: Text(label)),
+            if (row.stage == UpdateStage.queued || run?.canCancel == true)
+              TextButton(
+                focusNode: cancelFocus,
+                onPressed: () => queue.cancel(row),
+                child: const Text('Cancel'),
+              ),
+          ],
+        ),
       ],
     );
   }

@@ -5,6 +5,7 @@ import 'dart:ui' show AppExitType, PointerDeviceKind;
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'paired_actions.dart';
 
 import '../data/android_updates.dart';
 import '../data/update_queue.dart';
@@ -467,7 +468,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
       if (status.startsWith(SteamLibrary.review) && !quiet) {
         final help = await showDialog<bool>(
           context: context,
-          builder: (context) => AlertDialog(
+          builder: (context) => CoreActionDialog(
             title: const Text('Check Elements of Survival'),
             content: const Text(
               'A shortcut may be manual or have its own history or artwork. Core has left it in place. You can keep both, or hide one in Steam without deleting it.',
@@ -527,7 +528,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
       final saved = steamAccount;
       final picked = await showDialog<String>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => CoreActionDialog(
           title: const Text('Steam library'),
           content: SizedBox(
             width: 480,
@@ -600,7 +601,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     final connected = lib.github.connected;
     final action = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => CoreActionDialog(
         title: Text(game.isPrivate ? 'Private games' : 'GitHub sign-in'),
         content: SizedBox(
           width: 440,
@@ -748,7 +749,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
   Future<bool> confirm(String title, String text, String verb) async =>
       await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => CoreActionDialog(
           title: Text(title),
           content: Text(text),
           actions: [
@@ -1244,6 +1245,14 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
                 ),
             ];
             if (actions.isEmpty) return const SizedBox.shrink();
+            if (actions.length == 2) {
+              return PairedActions(
+                stack:
+                    constraints.maxWidth < 420 ||
+                    MediaQuery.textScalerOf(context).scale(16) > 21,
+                children: actions,
+              );
+            }
             if (failed &&
                 constraints.maxWidth >= 620 &&
                 MediaQuery.textScalerOf(context).scale(16) <= 21) {
