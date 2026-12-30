@@ -535,9 +535,7 @@ class WindowsGames extends ChangeNotifier {
     if (fresh == null) return embedded;
     return LinuxBuild(
       version: fresh.version,
-      sha: item == Item.shadow && fresh.version == _shadowRuntime
-          ? '1e6202b3a5f2193d713d038198a15fd4a8ed914e'
-          : null,
+      sha: item == Item.shadow ? _shadowSources[fresh.version] : null,
       dev: true,
       digest: fresh.digest,
       size: fresh.size,
@@ -845,8 +843,8 @@ class WindowsGames extends ChangeNotifier {
       _type(release.path) == FileSystemEntityType.directory &&
           _type(folder.path) == FileSystemEntityType.directory,
     );
-    if (item == Item.shadow && version == _shadowRuntime) {
-      return _verifyShadow(folder);
+    if (item == Item.shadow && _shadowInventories.containsKey(version)) {
+      return _verifyShadow(folder, version);
     }
     final allowed = {
       '$title.exe',
@@ -1047,8 +1045,9 @@ class WindowsGames extends ChangeNotifier {
             target: stage,
             files: item == Item.tipstroke
                 ? tipPaths(build.version)
-                : item == Item.shadow && build.version == _shadowRuntime
-                ? _shadowInventory.keys.toSet()
+                : item == Item.shadow &&
+                      _shadowInventories.containsKey(build.version)
+                ? _shadowInventories[build.version]!.keys.toSet()
                 : {
                     '${_folder(item, build.version)}/$title.exe',
                     '${_folder(item, build.version)}/$title.pck',

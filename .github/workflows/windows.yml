@@ -1,7 +1,7 @@
 name: Core Windows
 on:
   push:
-    branches: [distribution/windows-v0.1.0-preview.23]
+    branches: [distribution/windows-v0.1.0-preview.24]
 permissions:
   contents: read
 jobs:
@@ -38,8 +38,8 @@ jobs:
       # Windows x64 GitHub-hosted job after candidate flutter pub get.
       - uses: actions/checkout@v5
         with:
-          ref: 97bbe4b513a0a1467db717100416104f7fc3c2e0
-          path: preview22
+          ref: 771cc6d3f64e991fa8a163fb5416a453417e0efe
+          path: preview23
           persist-credentials: false
           fetch-depth: 1
       - name: Verify managed Windows ShadowStrike with two Core versions
@@ -49,14 +49,14 @@ jobs:
           CORE_TEST_SHADOW_UPGRADE: '1'
         run: |
           $ErrorActionPreference = 'Stop'
-          $old = Join-Path $env:GITHUB_WORKSPACE 'preview22/apps/core'
+          $old = Join-Path $env:GITHUB_WORKSPACE 'preview23/apps/core'
           $testPath = 'test/windows_shadow_live.dart'
           $candidate = Join-Path $env:GITHUB_WORKSPACE 'apps/core'
           Copy-Item -LiteralPath $testPath -Destination (Join-Path $old $testPath)
           Push-Location $old
           try {
             flutter pub get --enforce-lockfile
-            if ($LASTEXITCODE -ne 0) { throw 'Cannot restore Core preview.22' }
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot restore Core preview.23' }
           } finally { Pop-Location }
           foreach ($phase in @('seed','upgrade','legacy')) {
             $env:CORE_TEST_SHADOW_STEP = $phase
@@ -85,7 +85,7 @@ jobs:
       - name: Compile Core
         env:
           CLIENT_ID: ${{ vars.CORE_GITHUB_CLIENT_ID }}
-        run: flutter build windows --release --dart-define="CORE_WINDOWS_PREVIEW=23" --dart-define="GITHUB_CLIENT_ID=$env:CLIENT_ID"
+        run: flutter build windows --release --dart-define="CORE_WINDOWS_PREVIEW=24" --dart-define="GITHUB_CLIENT_ID=$env:CLIENT_ID"
       - name: Verify the extracted package
         run: |
           $zip = 'Core-Windows-x64.zip'
@@ -108,7 +108,7 @@ jobs:
   publish:
     needs: [layout, package]
     runs-on: ubuntu-latest
-    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/distribution/windows-v0.1.0-preview.23' && !github.event.deleted
+    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/distribution/windows-v0.1.0-preview.24' && !github.event.deleted
     permissions:
       contents: write
     steps:
@@ -121,28 +121,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=windows-v0.1.0-preview.23
+          tag=windows-v0.1.0-preview.24
           repo="repos/$GITHUB_REPOSITORY"
           test "$(gh api "$repo/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')" = "$GITHUB_SHA"
           gh api --silent -X POST "$repo/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "Core for Windows x64 ($tag)" \
-            --notes 'Extract the entire Core ZIP and run core.exe. Unsigned Windows x64 preview. In Games choose ShadowStrikeArena → Development to install or update to 0.6.0. Standard is the default. Both players can opt into experimental Cheetah in Settings → LAN on the matching 0.6.0 build. Choose Blade 5/5/5 and Sunfall Shrine, then use direct IP on UDP 32744. Windows and Linux have been tested separately. A live cross-platform match has not been verified. Core verifies and manages the game files. The Updates indicator checks only installed titles on their selected channel while Core is open. Core itself remains portable. If the C++ runtime is missing, install the [Microsoft x64 Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe).' \
+            --notes 'Extract the entire Core ZIP and run core.exe. Unsigned Windows x64 preview. In Games choose ShadowStrikeArena → Development to install or update to 0.6.1 with pixel fighters enabled by default. This update downloads the full Windows game package. Standard is the default. Both players can opt into experimental Cheetah in Settings → LAN on the matching 0.6.1 build. Choose Blade 5/5/5 and Sunfall Shrine, then use direct IP on UDP 32744. Windows and Linux have been tested separately. A live cross-platform match has not been verified. Core verifies and manages the game files. The Updates indicator checks only installed titles on their selected channel while Core is open. Core itself remains portable. If the C++ runtime is missing, install the [Microsoft x64 Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe).' \
             Core-Windows-x64.zip Core-Windows-x64.zip.sha256
-      - name: Update the platform notes only while the original game release is unchanged
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          repo="repos/$GITHUB_REPOSITORY"
-          gh api "$repo/releases/503440990" > current.json
-          if jq -e --arg original 'Standard LAN remains the default (protocol 8). Both Linux players can opt in under Settings → LAN → Cheetah (Experimental) for Blade on Sunfall Shrine with 5/5/5 stats. Both must use the same Blade build 0.6.0-dev3 and a direct IP connection. Experimental prediction can still correct movement. Windows and macOS stay on Standard. Use a compatible Core installer that retains all 16 files, or extract the entire folder. Earlier Core builds omit required native libraries.' '
-            .tag_name=="shadow-strike-arena-0.6.0" and .prerelease and (.draft|not) and
-            .target_commitish=="1e6202b3a5f2193d713d038198a15fd4a8ed914e" and
-            .name=="Shadow Strike Arena 0.6.0 · Linux Development" and .body==$original and
-            (.assets|length)==2 and
-            any(.assets[]; .id==969485293 and .digest=="sha256:9d3100d7a60a0830458041ecc35b172ff1edc620ddea5c43117b8ad99e758588") and
-            any(.assets[]; .id==969587229 and .digest=="sha256:3345635bd243645cdc1925b7613a40d62a604e17fa2d606477b34fe2f1b0c63a")
-          ' current.json >/dev/null; then
-            gh api -X PATCH "$repo/releases/503440990" -f name='Shadow Strike Arena 0.6.0 · Linux and Windows Development' -f body='Standard LAN remains the default (protocol 8). Linux and Steam Deck require Core dev.58 or later. Windows x64 requires Core preview.23 or later. Update Core first, then choose Games → ShadowStrikeArena → Development. For experimental Cheetah, both players must enable it under Settings → LAN and use the matching Blade build (0.6.0-dev3), Sunfall Shrine, 5/5/5 and direct IP on UDP 32744. Prediction can still correct movement. Windows and Linux were tested separately. A live cross-platform match has not been verified. macOS remains on Standard 0.5.10.' --jq '.html_url'
-          fi

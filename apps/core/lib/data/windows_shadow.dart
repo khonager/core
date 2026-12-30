@@ -1,10 +1,13 @@
 part of 'windows_games.dart';
 
-const _shadowRuntime = '0.6.0';
+const _shadowSources = {
+  '0.6.0': '1e6202b3a5f2193d713d038198a15fd4a8ed914e',
+  '0.6.1': 'df0337de3ce2011c0a738d605619437385d441a8',
+};
 
-// The reviewed executable, PCK, notices and six runtime files are a single
-// unit. Only these relative paths can load code for this build.
-const _shadowInventory = <String, (int, String)>{
+// These 14 files are byte-identical across both reviewed ZIPs. Each release
+// also requires its own matching game pack and guide.
+const _sharedShadowFiles = <String, (int, String)>{
   'ShadowStrikeArena-Windows/AUDIO.md': (
     2943,
     '2a6abf3f271ba55c140481c3c7e8b1d753882840fab2a2fb53a3124efb0a2b18',
@@ -29,10 +32,6 @@ const _shadowInventory = <String, (int, String)>{
     4377,
     '5b9321a4298cfeb6b34354164a1c3afc3db114569984c502b9b35d988fd58c57',
   ),
-  'ShadowStrikeArena-Windows/PLAY.md': (
-    2052,
-    '338f716559716eebcf2007ed1cb80faf425d19f45087407e7b826a7ec39fc339',
-  ),
   'ShadowStrikeArena-Windows/PurrNotices.txt': (
     216375,
     '8009dfe8bc92958b49009f10faa06f7ae131e6c11b883766372aa9fc6e170e72',
@@ -40,10 +39,6 @@ const _shadowInventory = <String, (int, String)>{
   'ShadowStrikeArena-Windows/ShadowStrikeArena.exe': (
     104544768,
     '582330ed96d4981bc408e6db5cf2c46033c5e46c43254f229a6ab1ee1711f9eb',
-  ),
-  'ShadowStrikeArena-Windows/ShadowStrikeArena.pck': (
-    9160080,
-    'b53fee2ac8c986679ac2debeb9415b9d343d2bb26fffde4df2784c0329851c42',
   ),
   'ShadowStrikeArena-Windows/purr/game.dll': (
     1932288,
@@ -71,10 +66,35 @@ const _shadowInventory = <String, (int, String)>{
   ),
 };
 
+const _shadowInventories = <String, Map<String, (int, String)>>{
+  '0.6.0': {
+    ..._sharedShadowFiles,
+    'ShadowStrikeArena-Windows/PLAY.md': (
+      2052,
+      '338f716559716eebcf2007ed1cb80faf425d19f45087407e7b826a7ec39fc339',
+    ),
+    'ShadowStrikeArena-Windows/ShadowStrikeArena.pck': (
+      9160080,
+      'b53fee2ac8c986679ac2debeb9415b9d343d2bb26fffde4df2784c0329851c42',
+    ),
+  },
+  '0.6.1': {
+    ..._sharedShadowFiles,
+    'ShadowStrikeArena-Windows/PLAY.md': (
+      2422,
+      '79f8f99ab2c0e9017d8aedbf6dce15a19569b17007d878ee9620097aa7177fc5',
+    ),
+    'ShadowStrikeArena-Windows/ShadowStrikeArena.pck': (
+      13895748,
+      '6aa577e86ae0a635a3c84659082fbf8c307120347858a44cd9759db637d3899f',
+    ),
+  },
+};
+
 // Called after WindowsGames has checked the release root and every component
 // for unsafe links. Check again on each descent, including empty directories.
-Future<File> _verifyShadow(Directory folder) async {
-  final remaining = {..._shadowInventory};
+Future<File> _verifyShadow(Directory folder, String version) async {
+  final remaining = {..._shadowInventories[version]!};
   Future<void> check(Directory dir, String parent) async {
     checkWindowsFolder(dir);
     for (final entry in dir.listSync(followLinks: false)) {
