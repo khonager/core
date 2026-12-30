@@ -159,13 +159,15 @@ void main() {
       await tap(find.text('Stable'));
       expect(find.textContaining('Windows x64 · 1.6.0'), findsOneWidget);
       await select(first, 'elemental');
-      await select(first, 'shadow-strike-arena');
+      await select(first, 'shadow-strike-arena', pinned: '0.6.0');
+      expect(find.textContaining('Cheetah (Experimental)'), findsOneWidget);
       await tap(find.text('Stable'));
       await t.pumpWidget(const SizedBox.shrink());
       await t.pumpAndSettle();
 
       final second = await open();
       await select(second, 'shadow-strike-arena', dev: false);
+      expect(find.textContaining('Cheetah (Experimental)'), findsNothing);
       await select(second, 'elemental');
       await select(second, 'gram', dev: false);
     },

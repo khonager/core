@@ -197,6 +197,14 @@ class _WindowsInstallState extends State<WindowsInstall> {
               ),
             ),
           ],
+          if (widget.project.id == 'shadow-strike-arena' &&
+              widget.dev &&
+              offer?.version == '0.6.0')
+            const Text(
+              'Standard is the default. To test Cheetah, both players need '
+              '0.6.0. Choose Settings → LAN → Cheetah (Experimental), Blade '
+              '5/5/5 and Sunfall Shrine. Connect by direct IP on UDP 32744.',
+            ),
           if (installed != null)
             Wrap(
               spacing: 8,

@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
 import '../domain/game_delivery.dart';
+import '../domain/game_feed.dart' show GameFeed;
 import '../domain/project.dart';
 import '../domain/windows_app.dart';
 import '../platform/catalog_link.dart';
@@ -15,6 +16,7 @@ import 'library.dart';
 import 'linux_download.dart';
 import '../platform/windows_folders.dart';
 part 'windows_locations.dart';
+part 'windows_shadow.dart';
 
 // Public, reviewed x64 releases only. The remote peer has no input into the
 // executable, folder, channel, digest, process arguments or release location.
@@ -443,6 +445,9 @@ class WindowsGames extends ChangeNotifier {
   }
 
   Map<String, (String, String)> _versions(Item item) => {
+    if (item == Item.shadow && library.gameCatalog == null)
+      for (final row in GameFeed.shadowWindows.reversed)
+        row.version: (row.digest.substring(7), row.pack.substring(7)),
     for (final entry
         in (library.gameFeedFor(_id(item) ?? '')?.current.windowsInstallers ??
                 [])
@@ -511,6 +516,16 @@ class WindowsGames extends ChangeNotifier {
     final embedded = offer(p, dev);
     if (!dev || (item != Item.glowferry && embedded == null)) return embedded;
     if (item == Item.glowferry && p.repository != 'khonager/core') return null;
+    if (item == Item.shadow) {
+      final spec = p.gameDelivery?['windowsX64'];
+      if (!library.device.windowsX64 ||
+          library.device.android ||
+          spec?['id'] != 954609164 ||
+          spec?['size'] != 43610177 ||
+          spec?['sha'] != '4e9de1fc4da13efcf4811f860e6f2954c25601b4') {
+        return null;
+      }
+    }
     final fresh =
         (item == Item.glowferry ? library.extraGames : library.gameCatalog)
             ?.current
@@ -520,6 +535,9 @@ class WindowsGames extends ChangeNotifier {
     if (fresh == null) return embedded;
     return LinuxBuild(
       version: fresh.version,
+      sha: item == Item.shadow && fresh.version == _shadowRuntime
+          ? '1e6202b3a5f2193d713d038198a15fd4a8ed914e'
+          : null,
       dev: true,
       digest: fresh.digest,
       size: fresh.size,
@@ -827,6 +845,9 @@ class WindowsGames extends ChangeNotifier {
       _type(release.path) == FileSystemEntityType.directory &&
           _type(folder.path) == FileSystemEntityType.directory,
     );
+    if (item == Item.shadow && version == _shadowRuntime) {
+      return _verifyShadow(folder);
+    }
     final allowed = {
       '$title.exe',
       '$title.pck',
@@ -1026,6 +1047,8 @@ class WindowsGames extends ChangeNotifier {
             target: stage,
             files: item == Item.tipstroke
                 ? tipPaths(build.version)
+                : item == Item.shadow && build.version == _shadowRuntime
+                ? _shadowInventory.keys.toSet()
                 : {
                     '${_folder(item, build.version)}/$title.exe',
                     '${_folder(item, build.version)}/$title.pck',

@@ -273,21 +273,58 @@ class GameFeed {
     'pack':
         'sha256:7557b4c3f54611d1d30a7e4b2e0ab0ca4d4ccc64461b8617c8d65278a0fa6934',
   });
+  // Only the Windows installer containing these explicit file policies can
+  // offer this runtime. Do not change the shared feed or its rollback checks.
+  // Retain the last flat package for offline upgrades and rollback.
+  static final shadowWindows = List<WindowsRecord>.unmodifiable([
+    WindowsRecord._(const {
+      'game': 'shadow-strike-arena',
+      'version': '0.5.10',
+      'tag': 'shadow-strike-arena-0.5.10',
+      'name': 'ShadowStrikeArena-0.5.10-Windows-x86_64.zip',
+      'id': 969408128,
+      'digest':
+          'sha256:a5948aef0dc7a493e59323633d64915fde8f335d19a6959650c4b85c5af52eae',
+      'size': 43627285,
+      'pack':
+          'sha256:864935d2a63f1bde3a86d4e3ce81bf997e63f27b7053906701963cf19b5660d5',
+    }),
+    WindowsRecord._(const {
+      'game': 'shadow-strike-arena',
+      'version': '0.6.0',
+      'tag': 'shadow-strike-arena-0.6.0',
+      'name': 'ShadowStrikeArena-0.6.0-Windows-x86_64.zip',
+      'id': 969587229,
+      'size': 47530536,
+      'digest':
+          'sha256:3345635bd243645cdc1925b7613a40d62a604e17fa2d606477b34fe2f1b0c63a',
+      'pack':
+          'sha256:b53fee2ac8c986679ac2debeb9415b9d343d2bb26fffde4df2784c0329851c42',
+    }),
+  ]);
   late final List<WindowsRecord> windowsInstallers = _installers();
   List<WindowsRecord> _installers() {
     final pin = _shadow57;
-    if (!entries.containsKey(pin.game) ||
-        windows.any((w) => w.game == pin.game && w.version == pin.version)) {
-      return windows;
+    if (!entries.containsKey(pin.game)) return windows;
+    // Never let a shared-feed row replace the reviewed archive or authorize
+    // additional native libraries. New plugin layouts require a client review.
+    final rows = windows
+        .where(
+          (w) =>
+              w.game != pin.game ||
+              compareAvailableVersion(w.version, shadowWindows.first.version) ==
+                  1,
+        )
+        .toList();
+    if (!rows.any((w) => w.game == pin.game && w.version == pin.version)) {
+      final next = rows.indexWhere(
+        (w) =>
+            w.game == pin.game &&
+            compareAvailableVersion(pin.version, w.version) == 1,
+      );
+      rows.insert(next < 0 ? rows.length : next, pin);
     }
-    final next = windows.indexWhere(
-      (w) =>
-          w.game == pin.game &&
-          compareAvailableVersion(pin.version, w.version) == 1,
-    );
-    return List.unmodifiable(
-      windows.toList()..insert(next < 0 ? windows.length : next, pin),
-    );
+    return List.unmodifiable([...rows, ...shadowWindows]);
   }
 
   final int revision;
