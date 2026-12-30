@@ -1,0 +1,49 @@
+{
+  "id": "shadow-strike-arena",
+  "version": "0.5.10",
+  "tag": "shadow-strike-arena-0.5.10",
+  "channel": "development",
+  "protocol": 8,
+  "assets": {
+    "ShadowStrikeArena-0.5.10-Linux-x86_64.tar.gz": {
+      "size": 36476491,
+      "digest": "sha256:a679d057f502332e7dc8c7068f0d14d1e7de15afb43adc98994c8819e5439064"
+    },
+    "ShadowStrikeArena-0.5.10-Windows-x86_64.zip": {
+      "size": 43627285,
+      "digest": "sha256:a5948aef0dc7a493e59323633d64915fde8f335d19a6959650c4b85c5af52eae"
+    },
+    "ShadowStrikeArena-0.5.10-macOS-universal.zip": {
+      "size": 63993865,
+      "digest": "sha256:3a063fce872b5d6fedd9b5235750e0c33875942a12d3d0ea1f3263c3c0a57d43"
+    },
+    "shadow-strike-arena-0.coredelta": {
+      "size": 244,
+      "digest": "sha256:20953bb4c622761e701ddda333e4fcae7c503c227b63f17beb8183d3c4f23ae4"
+    },
+    "shadow-strike-arena-1.coredelta": {
+      "size": 252,
+      "digest": "sha256:cda833eebdbd5fcacb4d3e5015213b62fbe31d9632a020842aebfcc090e9c1dd"
+    },
+    "shadow-strike-arena-10.coredelta": {
+      "size": 6301,
+      "digest": "sha256:dfbcdc15391f1762df207c282ff29430d76107e274122951efa08f70763ac925"
+    },
+    "shadow-strike-arena-11.coredelta": {
+      "size": 233577,
+      "digest": "sha256:f6d208e413729d87705d944fbe17a2e8731f6c327245f65a77946354553497fe"
+    },
+    "shadow-strike-arena-8.coredelta": {
+      "size": 2033,
+      "digest": "sha256:22dfca24d176c484aada70c5ede4a28d710897dc1223999dc52accc644b7d450"
+    },
+    "shadow-strike-arena-9.coredelta": {
+      "size": 3599,
+      "digest": "sha256:dc3a2371668d470db0b07be10bea53dd39eac02ef16c631ea274bd84804ca2bd"
+    },
+    "shadow-strike-arena.delta.json": {
+      "size": 6159,
+      "digest": "sha256:5f18d7e08ecffa35029f4a62a0693bdfa8e4f4f85859f7b54c8b438246c0fd73"
+    }
+  }
+}
