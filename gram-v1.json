@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "channel": "development",
+  "revision": 1,
+  "games": [
+    {
+      "id": "gram",
+      "version": "0.1.2",
+      "tag": "gram-0.1.2",
+      "sha": "6be9c31b02e8ed7e29edec3f9bd02959c6afdd07",
+      "assets": [
+        {
+          "name": "Gram-0.1.2-Linux-x86_64.tar.gz",
+          "size": 34965342,
+          "digest": "sha256:7db8b3e0a8cbb8ee8e1d3281af95ffd4be3331b4ab36c427e2265c12fe154d97",
+          "id": 969284206
+        }
+      ]
+    }
+  ],
+  "windows": [
+    {
+      "name": "Gram-0.1.2-Windows-x86_64.zip",
+      "size": 42113017,
+      "digest": "sha256:3c7d2c737e9b4f1ff7c9be63a14c35a4c13c67d4a44db2f65e14cc0ef8937e80",
+      "pack": "sha256:55f0e292ac87073d2086f0a3ea30e7065eff7b213ee3257dfaaae6d26cfc10db",
+      "game": "gram",
+      "tag": "gram-0.1.2",
+      "version": "0.1.2",
+      "id": 969284205
+    }
+  ]
+}
