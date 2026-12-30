@@ -70,12 +70,14 @@ class WindowsUpdates extends UpdateSource {
       await Future.wait([
         ?library.gameCatalog?.refresh(force: true),
         ?library.extraGames?.refresh(force: true),
+        ?library.gramGames?.refresh(force: true),
         ?library.windowsCatalog?.refresh(force: true),
       ]);
     }
     if (automatic == null &&
         (library.gameCatalog?.stale == true ||
             library.extraGames?.stale == true ||
+            library.gramGames?.stale == true ||
             library.windowsCatalog?.stale == true)) {
       warning = 'Showing saved releases. Reconnect and refresh to check again.';
     }

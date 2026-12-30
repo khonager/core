@@ -23,6 +23,7 @@ class Library extends ChangeNotifier {
     GitHubAuth? auth,
     this.gameCatalog,
     this.extraGames,
+    this.gramGames,
     this.windowsCatalog,
   }) : auth =
            auth ??
@@ -30,9 +31,12 @@ class Library extends ChangeNotifier {
                ? GitHubDeviceFlow(client: github.client)
                : GitHubAuth(client: github.client));
 
-  final GameCatalog? gameCatalog, extraGames;
-  GameCatalog? gameFeedFor(String id) =>
-      id == 'glowferry' ? extraGames : gameCatalog;
+  final GameCatalog? gameCatalog, extraGames, gramGames;
+  GameCatalog? gameFeedFor(String id) => id == 'gram'
+      ? gramGames
+      : id == 'glowferry'
+      ? extraGames
+      : gameCatalog;
   final WindowsCatalog? windowsCatalog;
   bool windowsAppFeed(Project p) =>
       device.windowsX64 &&
@@ -100,6 +104,8 @@ class Library extends ChangeNotifier {
       gameCatalog?.addListener(changed);
       extraGames?.addListener(changed);
       unawaited(extraGames?.refresh());
+      gramGames?.addListener(changed);
+      unawaited(gramGames?.refresh());
       windowsCatalog?.addListener(changed);
       unawaited(windowsCatalog?.refresh());
       unawaited(gameCatalog?.refresh());
@@ -194,7 +200,7 @@ class Library extends ChangeNotifier {
       await pollDevice();
       // A private Windows game needs a verified release before its card
       // can appear in Supported. Public launches stay anonymous.
-      if (device.windowsX64 && github.connected) {
+      if (device.windowsX64 && github.connected && gramGames == null) {
         unawaited(_discoverWindowsGram());
       }
       unawaited(_checkEnabledUpdates());
@@ -276,6 +282,7 @@ class Library extends ChangeNotifier {
       await Future.wait([
         ?gameCatalog?.refresh(force: !automatic),
         ?extraGames?.refresh(force: !automatic),
+        ?gramGames?.refresh(force: !automatic),
         ?windowsCatalog?.refresh(force: !automatic),
       ]);
       if (windowsCatalog != null) {
@@ -283,6 +290,7 @@ class Library extends ChangeNotifier {
         // and optional authenticated projects on their own details route.
         if (windowsCatalog!.stale ||
             gameCatalog?.stale == true ||
+            gramGames?.stale == true ||
             extraGames?.stale == true) {
           refreshNotice =
               'Showing saved Windows releases. Reconnect and refresh to check again.';
@@ -769,7 +777,11 @@ class Library extends ChangeNotifier {
     if (saved is bool) return saved;
     // These Windows games have only a Development build. A saved choice
     // always wins, including a deliberately selected empty Stable channel.
-    return p.developmentFeed ||
+    return (device.linux &&
+            gramGames != null &&
+            p.id == 'gram' &&
+            p.repository == 'khonager/gram') ||
+        p.developmentFeed ||
         (device.windowsX64 &&
             (switch (p.repository) {
               'khonager/core' => const {
@@ -1328,6 +1340,7 @@ class Library extends ChangeNotifier {
     updates?.dispose();
     gameCatalog?.dispose();
     extraGames?.dispose();
+    gramGames?.dispose();
     windowsCatalog?.dispose();
     github.dispose();
     super.dispose();

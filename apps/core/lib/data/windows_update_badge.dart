@@ -37,9 +37,11 @@ class WindowsUpdateBadge extends ValueNotifier<bool>
       library.windowsCatalog?.stale,
       library.gameCatalog?.stale,
       library.extraGames?.stale,
+      library.gramGames?.stale,
       library.windowsCatalog?.current.revision,
       library.gameCatalog?.current.revision,
       library.extraGames?.current.revision,
+      library.gramGames?.current.revision,
       library.github.connected,
       for (final p in library.projects)
         '${p.id}:${library.prefersDevelopment(p)}',

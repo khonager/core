@@ -505,6 +505,8 @@ class LinuxDownload {
           if (response.statusCode == 416 || partial) await handle.truncate(0);
           throw const HttpException('Release download unavailable.');
         }
+        // Truncating a partial file does not rewind its open handle.
+        await handle.setPosition(offset);
         progress(offset);
         await for (final chunk in response.stream.timeout(
           const Duration(seconds: 35),

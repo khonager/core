@@ -50,7 +50,16 @@ class LinuxGame extends ChangeNotifier {
   }
 
   final Project project;
-  late final Project _source = project.linuxReleaseProject;
+  late final Project _source =
+      library.gramGames?.current.entries['gram']?.supports(project) == true
+      ? Project(
+          id: project.id,
+          name: project.name,
+          description: project.description,
+          repository: 'khonager/core',
+          linuxX64: {...project.linuxX64!, 'private': false},
+        )
+      : project.linuxReleaseProject;
   static String label(String version) => version
       .replaceFirst('+p2.', ' · P2 fix ')
       .replaceFirst('+fx.', ' · FX preview ');
@@ -150,6 +159,10 @@ class LinuxGame extends ChangeNotifier {
 
   LinuxBuild? _buildFor(bool development) {
     if (project.id == 'gram') {
+      final game = library.gramGames?.current.entries[project.id];
+      if (game != null && game.supports(project)) {
+        return development ? LinuxBuild.catalog(game) : null;
+      }
       return development && library.github.connected
           ? LinuxBuild.gram(project, _releases, windows: false)
           : null;

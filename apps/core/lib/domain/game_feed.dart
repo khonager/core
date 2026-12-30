@@ -55,6 +55,11 @@ class GameRecord {
 
   bool supports(Project project) {
     if (project.id != id) return false;
+    if (id == 'gram') {
+      return project.repository == 'khonager/gram' &&
+          project.linuxX64?['catalogDevelopment'] == true &&
+          project.linuxX64?['executable'] == 'Gram-Linux/Gram.x86_64';
+    }
     if (id == 'glowferry') {
       return project.repository == _repository &&
           project.linuxX64?['catalogDevelopment'] == true &&
@@ -74,11 +79,12 @@ class GameRecord {
         project.name == title;
   }
 
-  factory GameRecord.parse(Map row, Set<int> ids) {
+  factory GameRecord.parse(Map row, Set<int> ids, {bool gram = false}) {
     final id = row['id'] as String, version = row['version'] as String;
     final tag = row['tag'] as String, sha = row['sha'] as String;
     final eos = id == 'elemental', shadow = id == 'shadow-strike-arena';
-    final extra = !eos && !shadow && id != 'glowferry';
+    _check(gram == (id == 'gram'));
+    final extra = !gram && !eos && !shadow && id != 'glowferry';
     _fields(row, {'id', 'version', 'tag', 'sha', 'assets', if (extra) 'title'});
     if (extra) {
       _check(
@@ -98,7 +104,9 @@ class GameRecord {
         ? version.substring(0, version.length - 2)
         : version;
     final stem = 'Elemental-Crossing-v$label';
-    final prefix = shadow
+    final prefix = gram
+        ? 'Gram'
+        : shadow
         ? 'ShadowStrikeArena'
         : id == 'glowferry'
         ? 'Glowferry'
@@ -108,7 +116,7 @@ class GameRecord {
         : '$prefix-$version-Linux-x86_64.tar.gz';
     final manifest = eos ? '$stem.delta.json' : '$id.delta.json';
     final files = row['assets'] as List;
-    _check(files.isNotEmpty && files.length <= 66);
+    _check(files.isNotEmpty && files.length <= (gram ? 1 : 66));
     final assets = <String, Map<String, dynamic>>{};
     final patch = eos
         ? RegExp(
@@ -211,17 +219,24 @@ class WindowsRecord {
     final v = row['version'] as String;
     final short = v.endsWith('.0') ? v.substring(0, v.length - 2) : v;
     final eos = current.eos, glow = current.id == 'glowferry';
+    final gram = current.id == 'gram';
     final name = eos
         ? 'Elemental-Crossing-v$short-Windows.zip'
-        : '${glow ? 'Glowferry' : 'ShadowStrikeArena'}-$v-Windows-x86_64.zip';
+        : '${gram
+              ? 'Gram'
+              : glow
+              ? 'Glowferry'
+              : 'ShadowStrikeArena'}-$v-Windows-x86_64.zip';
     final tag = eos ? 'elemental-$v-dev.1' : '${current.id}-$v';
-    final base = eos
+    final base = gram
+        ? '0.1.1'
+        : eos
         ? '0.31.0'
         : glow
         ? '0.1.0'
         : '0.5.2';
     _check(
-      (eos || glow || current.id == 'shadow-strike-arena') &&
+      (eos || glow || gram || current.id == 'shadow-strike-arena') &&
           _version.hasMatch(v) &&
           compareAvailableVersion(base, v) == 1 &&
           [0, 1].contains(compareAvailableVersion(v, current.version)) &&
@@ -282,6 +297,7 @@ class GameFeed {
     String text, {
     GameFeed? previous,
     bool extra = false,
+    bool gram = false,
   }) {
     _check(utf8.encode(text).length <= gameFeedLimit);
     final data = jsonDecode(text) as Map;
@@ -308,12 +324,14 @@ class GameFeed {
     final entries = <String, GameRecord>{};
     final ids = <int>{};
     for (final game in games) {
-      final record = GameRecord.parse(game, ids);
+      final record = GameRecord.parse(game, ids, gram: gram);
       _check(!entries.containsKey(record.id));
       entries[record.id] = record;
     }
     _check(
-      extra
+      gram
+          ? !extra && entries.length == 1 && entries.containsKey('gram')
+          : extra
           ? entries.length == 1 && entries.containsKey('glowferry')
           : !entries.containsKey('glowferry') &&
                 entries.containsKey('elemental') &&
@@ -339,6 +357,13 @@ class GameFeed {
         last[record.game] = record.version;
         windows.add(record);
       }
+    }
+    if (gram) {
+      // Each Gram version ships as two full archives. No split platform
+      // roll-forward and no mixing a private 0.1.1 install into this feed.
+      _check(
+        windows.isNotEmpty && windows.last.version == entries['gram']!.version,
+      );
     }
     final feed = GameFeed._(
       data['revision'],

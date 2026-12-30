@@ -444,12 +444,10 @@ class WindowsGames extends ChangeNotifier {
 
   Map<String, (String, String)> _versions(Item item) => {
     for (final entry
-        in ((item == Item.glowferry ? library.extraGames : library.gameCatalog)
-                    ?.current
-                    .windowsInstallers ??
+        in (library.gameFeedFor(_id(item) ?? '')?.current.windowsInstallers ??
                 [])
             .reversed)
-      if (entry.game == sharedProjects[item])
+      if (entry.game == _id(item))
         entry.version: (entry.digest.substring(7), entry.pack.substring(7)),
     for (final a in _apps(item).toList().reversed)
       a.release.version: (a.release.digest.substring(7), ''),
@@ -473,6 +471,20 @@ class WindowsGames extends ChangeNotifier {
   LinuxBuild? localOffer(Project p, bool dev) {
     final item = localItem(p);
     if (item == Item.gram) {
+      final feed = library.gramGames?.current;
+      if (feed != null) {
+        if (!dev || p.repository != 'khonager/gram') return null;
+        final native = feed.windows.last;
+        return LinuxBuild(
+          version: native.version,
+          dev: true,
+          digest: native.digest,
+          size: native.size,
+          assetId: native.id,
+          publicDownload: native.url,
+          sha: feed.entries['gram']!.release.json['target_commitish'],
+        );
+      }
       return dev && library.github.connected
           ? LinuxBuild.gram(
               p,
@@ -728,6 +740,11 @@ class WindowsGames extends ChangeNotifier {
     final title = _titles[item]!;
     final folder = '$title-Windows';
     final archive = File('${release.path}/package.zip');
+    final gram = item == Item.gram
+        ? library.gramGames?.current.windows
+              .where((w) => w.version == version)
+              .firstOrNull
+        : null;
     final directory = Directory('${release.path}/$folder');
     require(
       _type(release.path) == FileSystemEntityType.directory &&
@@ -740,10 +757,23 @@ class WindowsGames extends ChangeNotifier {
         archive: archive,
         target: scratch,
         files: {'$folder/$title.exe', '$folder/$title.pck'},
-        size: item == Item.gram ? 42113014 : 38304013,
-        digest: 'sha256:${_builds[item]![version]!.$1}',
+        size: gram?.size ?? (item == Item.gram ? 42113014 : 38304013),
+        digest: gram?.digest ?? 'sha256:${_builds[item]![version]!.$1}',
         cancelled: () => _disposed || _transfer?.cancelled == true,
       );
+      if (gram != null) {
+        require(
+          hashes['$folder/$title.pck'] == gram.pack &&
+              hashes['$folder/$title.exe'] == 'sha256:$_runner' &&
+              hashes.keys.toSet().difference({
+                '$folder/$title.pck',
+                '$folder/$title.exe',
+                '$folder/Godot-License.txt',
+                '$folder/Godot-Notices.txt',
+              }).isEmpty &&
+              hashes.length == 4,
+        );
+      }
       final exe = File('${directory.path}/$title.exe');
       for (final file in directory.listSync(followLinks: false)) {
         require(
@@ -961,7 +991,8 @@ class WindowsGames extends ChangeNotifier {
   ) async {
     final bundle = _package(item, build.version);
     final transfer = _transfer = LinuxDownload(
-      item == Item.currents || item == Item.gram
+      item == Item.currents ||
+              (item == Item.gram && build.publicDownload == null)
           ? library.github
           : library.publicGitHub,
       dest,

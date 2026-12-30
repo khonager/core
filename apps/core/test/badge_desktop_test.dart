@@ -18,13 +18,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fixtures/windows_update_fakes.dart';
 
-void main() {
+void _checkBadge(String id, Item item, String version, String asset) {
+  final gram = item == Item.gram;
   testWidgets(
-    'Quiet red badge respects installed channel, foreground, coalescing and no installer side effects',
+    '$id quiet red badge respects installed channel, foreground, coalescing and no installer side effects',
     (t) async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
-      final raw = File('assets/games-v1.json').readAsStringSync();
+      final raw = File('assets/$asset').readAsStringSync();
       final requests = <http.BaseRequest>[];
       var fail = false;
       final httpClient = MockClient.streaming((r, _) async {
@@ -40,13 +41,16 @@ void main() {
           headers: {'etag': '"ok"'},
         );
       });
-      final feed = GameCatalog(prefs, httpClient, raw);
+      final feed = gram
+          ? GameCatalog.gram(prefs, httpClient, raw)
+          : GameCatalog(prefs, httpClient, raw);
 
       final library = Library(
         preferences: prefs,
         github: GitHub(client: httpClient),
         device: TestWindowsDevice(),
-        gameCatalog: feed,
+        gameCatalog: gram ? null : feed,
+        gramGames: gram ? feed : null,
       );
       final games = TestWindowsGames(library)..versions.clear();
       library.projects =
@@ -59,9 +63,7 @@ void main() {
         WindowsUpdates(library, manager: TestWindowsGames(library)),
         (_, _, _) async => false,
       );
-      final p = library.projects.singleWhere(
-        (p) => p.id == 'shadow-strike-arena',
-      );
+      final p = library.projects.singleWhere((p) => p.id == id);
       var idle = true;
       final watch = WindowsUpdateBadge(
         library,
@@ -97,7 +99,7 @@ void main() {
         expect(requests, isEmpty);
         await t.runAsync(() => feed.refresh());
         expect(feed.stale, false);
-        games.versions[Item.shadow] = '0.5.1';
+        games.versions[item] = version;
         await library.rememberChannel(p, false);
         await tick();
         expect(watch.value, false);
@@ -120,7 +122,7 @@ void main() {
         await tick();
         expect(watch.value, false);
         expect(find.byType(Badge), findsNothing);
-        games.versions[Item.shadow] = '0.5.1';
+        games.versions[item] = version;
         idle = false;
         await library.rememberChannel(p, false);
         await library.rememberChannel(p, true);
@@ -144,7 +146,10 @@ void main() {
         expect(watch.value, true);
         for (final r in requests) {
           expect(r.headers['Authorization'], isNull);
-          expect(r.url, GameCatalog.endpoint);
+          expect(
+            r.url,
+            gram ? GameCatalog.endpoint.resolve(asset) : GameCatalog.endpoint,
+          );
         }
         expect(games.calls, isEmpty);
         expect(library.updates!.running, false);
@@ -156,6 +161,11 @@ void main() {
       }
     },
   );
+}
+
+void main() {
+  _checkBadge('shadow-strike-arena', Item.shadow, '0.5.1', 'games-v1.json');
+  _checkBadge('gram', Item.gram, '0.1.1', 'gram-v1.json');
   testWidgets(
     'Windows Library badge opens Updates and clears on channel change or successful install',
     (t) async {

@@ -9,4 +9,5 @@ abstract interface class CatalogCache {
 CatalogCache? openCatalogCache({
   bool windowsApps = false,
   bool extra = false,
+  bool gram = false,
 }) => null;

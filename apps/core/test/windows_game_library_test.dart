@@ -42,19 +42,25 @@ void main() {
         await t.pumpAndSettle();
       }
 
+      final requests = <http.BaseRequest>[];
       Future<Library> open() async {
         final library = (await t.runAsync(() async {
           final prefs = await SharedPreferences.getInstance();
           await prefs.reload();
-          final client = MockClient((_) async => http.Response('', 503));
+          final client = MockClient((r) async {
+            requests.add(r);
+            return http.Response('', 503);
+          });
           final feed = await rootBundle.loadString('assets/games-v1.json');
           final extra = await rootBundle.loadString('assets/extra-v1.json');
+          final gram = await rootBundle.loadString('assets/gram-v1.json');
           final lib = Library(
             preferences: prefs,
             github: GitHub(client: client),
             device: _Windows(),
             gameCatalog: GameCatalog(prefs, client, feed),
             extraGames: GameCatalog.extra(prefs, client, extra),
+            gramGames: GameCatalog.gram(prefs, client, gram),
           );
           await lib.init();
           return lib;
@@ -67,7 +73,7 @@ void main() {
           t.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
           isTrue,
         );
-        await tap(find.text('Games'));
+        await tap(find.widgetWithText(ChoiceChip, 'Games'));
         return library;
       }
 
@@ -124,7 +130,26 @@ void main() {
         'glowferry',
         'odd-shift',
         'pocket-parade',
+        'gram',
       });
+      await select(first, 'gram');
+      // The optional Library sign-in control remains available. Gram's own
+      // installer must offer the reviewed build without any login prompt.
+      expect(
+        find.descendant(
+          of: find.byType(WindowsInstall),
+          matching: find.textContaining('Connect GitHub'),
+        ),
+        findsNothing,
+      );
+      expect(find.textContaining('private release'), findsNothing);
+      expect(
+        requests.any((r) => r.url.path.contains('/khonager/gram/')),
+        isFalse,
+      );
+      expect(requests.every((r) => r.headers['authorization'] == null), isTrue);
+      await tap(find.text('Stable'));
+      expect(find.text('Install for Windows'), findsNothing);
       await select(first, 'pocket-parade', pinned: '0.1.0');
       await select(first, 'glowferry');
       await select(first, 'odd-shift', dev: false, pinned: '1.6.0');
@@ -142,6 +167,7 @@ void main() {
       final second = await open();
       await select(second, 'shadow-strike-arena', dev: false);
       await select(second, 'elemental');
+      await select(second, 'gram', dev: false);
     },
   );
 }
