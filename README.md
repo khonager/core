@@ -15,6 +15,18 @@ The baseline was inferred from the existing khonager project portfolio rather
 than invented as a generic best-practices list. [`docs/portfolio-audit.md`](docs/portfolio-audit.md)
 records the evidence and confidence of those inferences.
 
+## Core app screenshots
+
+Actual development captures on Windows and Steam Deck. Version numbers shown are historical.
+
+![Windows development library and installed-app update badge](docs/screenshots/core-windows-library.webp)
+
+*Windows development library and installed-app update badge.*
+
+![Earlier Steam Deck development build: update queue](docs/screenshots/core-deck-updates.webp)
+
+*Earlier Steam Deck development build: update queue.*
+
 ## Core app
 
 The first development version lives in [`apps/core`](apps/core/README.md).
