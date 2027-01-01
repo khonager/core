@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:async';
 import 'package:http/http.dart' as http;
 import 'package:crypto/crypto.dart';
 import 'package:core_app/data/github.dart';
