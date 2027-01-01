@@ -938,14 +938,6 @@ void main() {
       await t.pumpAndSettle();
       expect(find.textContaining('26%'), findsOneWidget);
       final action = find.widgetWithText(FilledButton, 'Update').first;
-      if (Platform.environment['VERIFY_OLD'] == '1') {
-        expect(t.widget<FilledButton>(action).onPressed, isNull);
-        expect(find.text('Update all'), findsNothing);
-        gate.complete();
-        await done;
-        await t.pumpWidget(const SizedBox.shrink());
-        return;
-      }
       expect(t.widget<FilledButton>(action).onPressed, isNotNull);
       expect(find.text('Update all'), findsOneWidget);
       await withVirtualController(t, (button, _) async {
@@ -979,6 +971,67 @@ void main() {
       expect(order, ['core', 'elemental', 'odd']);
       expect(core.stage, UpdateStage.restart);
       await t.pumpWidget(const SizedBox.shrink());
+    },
+  );
+  test(
+    'Deck queues once, respects cancel while waiting, retries and stages Core last',
+    () async {
+      final updater = _DeckCore();
+      final q = UpdateQueue(
+        DeckUpdates([], updater),
+        (_, _, _) async => false,
+        allowAppend: true,
+      );
+      addTearDown(q.dispose);
+      addTearDown(updater.dispose);
+      final gate = Completer<void>();
+      final order = <String>[];
+      var fail = true;
+      UpdateRow job(String id) => UpdateRow(
+        UpdateItem(
+          id: id,
+          title: id,
+          installed: '1',
+          version: '2',
+          binding: id,
+          development: true,
+          self: id == 'core',
+          apply: (run) async {
+            order.add(id);
+            if (id == 'a') {
+              run.report(
+                'Waiting for network…',
+                progress: 0.26,
+                cancel: gate.complete,
+              );
+              await gate.future;
+            }
+            if (id == 'b' && fail) throw const UpdateFailure('Offline');
+            return id == 'core' ? UpdateResult.restart : UpdateResult.installed;
+          },
+        ),
+      );
+      final a = job('a'), b = job('b'), c = job('c'), core = job('core');
+      q.rows = [a, b, c, core];
+      final done = q.start(a);
+      await q.start(core);
+      await q.start(c);
+      q.cancel(c);
+      await q.start();
+      await q.start();
+      expect(order, ['a']);
+      expect(a.label, contains('26%'));
+      expect(c.stage, UpdateStage.cancelled);
+      gate.complete();
+      await done;
+      expect(order, ['a', 'b']);
+      expect(b.stage, UpdateStage.failed);
+      expect(core.stage, UpdateStage.ready);
+      fail = false;
+      await q.start();
+      expect(order, ['a', 'b', 'b', 'c', 'core']);
+      expect(core.stage, UpdateStage.restart);
+      expect(q.count, 0);
     },
   );
   for (final inList in [true, false]) {
