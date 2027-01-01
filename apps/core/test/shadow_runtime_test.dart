@@ -302,6 +302,29 @@ void main() {
     );
   });
 
+  test('Release 0.6.10 rejects the previous inventory and archive', () {
+    const pin = ShadowRuntime.release610Archive;
+    ShadowRuntime.verify(id, '0.6.10', pin, ShadowRuntime.release610Inventory);
+    expect(
+      () => ShadowRuntime.verify(
+        id,
+        '0.6.10',
+        pin,
+        ShadowRuntime.protocol16Inventory,
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => ShadowRuntime.verify(
+        id,
+        '0.6.10',
+        ShadowRuntime.protocol16Archive,
+        ShadowRuntime.protocol16Inventory,
+      ),
+      throwsFormatException,
+    );
+  });
+
   test('Earlier Shadow Strike and unrelated games keep their requirements', () {
     for (final (project, release) in [(id, '0.5.10'), ('other', version)]) {
       const old =

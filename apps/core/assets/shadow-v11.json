@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "channel": "development",
+  "revision": 11,
+  "games": [
+    {
+      "id": "shadow-strike-arena",
+      "version": "0.6.10",
+      "tag": "shadow-strike-arena-0.6.10",
+      "sha": "8c6844e7f364ce6e4a96f67e374652bbed55ac7a",
+      "assets": [
+        {
+          "name": "ShadowStrikeArena-0.6.10-Linux-x86_64.tar.gz",
+          "id": 985572301,
+          "size": 45459077,
+          "digest": "sha256:6eb9871f6d6e06aa9f8f590411a87b0e00778f7d43d061dc173f6363841e8950"
+        }
+      ]
+    }
+  ]
+}
