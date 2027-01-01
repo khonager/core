@@ -1,4 +1,4 @@
-# Shadow Strike Arena • 0.6.5 • Linux x86_64 Development • Blade network build 0.6.0-dev3
+# Shadow Strike Arena • 0.6.6 • Linux x86_64 Development • Blade network build 0.6.0-dev3
 
 Install using a compatible Core Development build. For manual installs, unpack into a separate directory. Keep the executable, PCK, shared library, purr folder and notices together. Start ShadowStrikeArena.x86_64. On a Steam Deck you can add this executable to Steam as a non-Steam game. Physical Deck, Windows, macOS, Android and real wireless play have not been tested for this candidate.
 
@@ -12,9 +12,17 @@ Cheetah predicts movement and ordinary impacts and can visibly correct them. A s
 
 ## Position lab in Training
 
-Pick Aegis or Blade. Each has 16 moves. Try Light (X on gamepad, H on keyboard 1) or Heavy (Y or J) with the stick centered, left or right, up or down. Repeat in the air. Watch where the opponent goes after contact and aim your next attack there.
+Pick Blade, Aegis or Bow. Each has 16 moves you can use in any order. Try Light (X on gamepad, H on keyboard 1) or Heavy (Y or J) with the stick centered, left or right, up or down. Repeat in the air. Watch where the opponent goes after contact and aim your next attack there.
 
-Standard LAN starts by default. Both players need Standard LAN protocol 12. Use Standard for positional Aegis and Blade moves. The separate experimental Cheetah test retains its classic Blade moves and network build 0.6.0-dev3.
+Standard LAN starts by default. Both players need Standard LAN protocol 13. Use Standard for positional Blade, Aegis and Bow moves. The separate experimental Cheetah test retains its classic Blade moves and network build 0.6.0-dev3.
+
+## Bow attacks
+
+* Center the stick and press X for Quickshot. Press Left or Right + X for Gate, a close strike with the bow limb. Down + X fires Grassline as you step back.
+* On the ground, press Y with the stick centered for a long draw. Up + Y sends an arrow in a high arc. Down + Y skips it along the ground.
+* Press Up + Y in the air to vault with the bow.
+
+Aim locks when you press the button. Watch where your opponent is moving before you start a draw.
 
 ## Aegis heavy attacks
 
@@ -27,12 +35,11 @@ After a throw, you can dodge once the throwing motion ends. You must catch the s
 
 ## Tap, hold or let go
 
-Tap X or Y for the normal timing. On most attacks, hold the button through startup to wind up. Release when the opponent comes into range or keep holding for automatic release after 0.75 seconds of charge. The timing stays fixed on special combo links and airborne Up + Heavy recovery. Bow still starts drawing when you press. Release to fire early, or let the full draw fire automatically.
+Tap X or Y for the normal timing. On most attacks, hold the button through startup to charge for up to 45 extra ticks (0.75 seconds). Release when the opponent comes into range or hold until the attack releases automatically. Airborne Up + Heavy recovery and the linked attacks for Nunchucks and Whip keep their fixed timing.
 
 ## Other weapons
 
-Bow, Nunchucks and Whip keep their Combo drill. Land both steps shown, release left and right and tap Down + Light to choose a different finish. Wait for both Twin spark hits on Nunchucks.
+Nunchucks and Whip keep their Combo drill. Land both steps shown, release left and right and tap Down + Light to choose a different finish. Wait for both Twin spark hits on Nunchucks.
 
-* Bow — Skimmer shot releases a low arrow while stepping back.
 * Nunchucks — Switchback turns upward. The opponent can dodge after Twin spark.
 * Whip — Sling sends the airborne opponent downward.
