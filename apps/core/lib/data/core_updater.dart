@@ -63,9 +63,9 @@ class CoreUpdater extends ChangeNotifier {
     }
   }
 
-  Future<void> check()=>_check(false);
- Future<void> checkCurrent()=>_check(true);
- Future<void> _check(bool verifyCurrent) async {
+  Future<void> check() => _check(false);
+  Future<void> checkCurrent() => _check(true);
+  Future<void> _check(bool verifyCurrent) async {
     final source = current;
     if (source == null || checking || pending || busy || _disposed) return;
     checking = true;
@@ -73,13 +73,13 @@ class CoreUpdater extends ChangeNotifier {
     offer = null;
     _changed();
     try {
-      if(verifyCurrent){
-        if(await installer.currentSha()!=source){
-          error='Core installation changed. Reopen Core to check again.';
+      if (verifyCurrent) {
+        if (await installer.currentSha() != source) {
+          error = 'Core installation changed. Reopen Core to check again.';
           return;
         }
-        pending=await installer.pending();
-        if(pending || _disposed) return;
+        pending = await installer.pending();
+        if (pending || _disposed) return;
       }
       offer = await checkCoreMetadata(
         github,
@@ -184,4 +184,3 @@ class CoreUpdater extends ChangeNotifier {
     super.dispose();
   }
 }
-

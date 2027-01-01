@@ -289,6 +289,10 @@ void main() {
           await settleCheck();
           expect(queries, queryBase + 1);
           expect(find.textContaining('Available 0.16.0'), findsOneWidget);
+          // SDL/Steam Input suppresses a second source for 90 ms on a real stopwatch.
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 150)),
+          );
           await tester.pump(const Duration(milliseconds: 200));
           await tester.sendKeyEvent(LogicalKeyboardKey.enter);
           await tester.sendKeyEvent(LogicalKeyboardKey.enter);

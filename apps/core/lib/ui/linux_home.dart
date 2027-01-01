@@ -1379,8 +1379,11 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     if (target.needsAccess) {
       return 'Connect GitHub to check private releases. Installed games work offline.';
     }
-    if (target.problem != null || target.action != null) {
-      return 'Refresh after the current operation finishes or retry when online.';
+    if (target.action != null) {
+      return 'Refresh is available when the current operation finishes.';
+    }
+    if (target.problem != null) {
+      return 'Refresh to try again.';
     }
     if (lastCheck ==
         (
