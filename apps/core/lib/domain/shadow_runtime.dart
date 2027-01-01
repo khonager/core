@@ -55,17 +55,29 @@ abstract final class ShadowRuntime {
         'sha256:6aa577e86ae0a635a3c84659082fbf8c307120347858a44cd9759db637d3899f',
   });
 
+  static const protocol9Archive =
+      'sha256:2b775b7f7c592a040fbd17ef00bd98c6710907a6a1141a7ca69fa3ae7263ad10';
+  static final protocol9Inventory = Map<String, String>.unmodifiable({
+    ...inventory,
+    'ShadowStrikeArena-Linux/PLAY.md':
+        'sha256:b6a398ebc147313534e518d73b953b565ac362f5a1c6164317189022d2590639',
+    'ShadowStrikeArena-Linux/ShadowStrikeArena.pck':
+        'sha256:adf709745331b6bc3dc8687be772892e0f021443d35c387fbf9190cd27502bad',
+  });
+
   static bool knownArchive(String digest) =>
-      digest == archiveDigest || digest == pixelArchive;
+      digest == archiveDigest || digest == pixelArchive || digest == protocol9Archive;
 
   static bool _matches(String id, String version, String digest) {
     final release = id == _project && version == _version;
     final pixel = id == _project && version == '0.6.1';
-    if (release != (digest == archiveDigest) ||
+    final protocol9 = id == _project && version == '0.6.2';
+    if (protocol9 != (digest == protocol9Archive) ||
+        release != (digest == archiveDigest) ||
         pixel != (digest == pixelArchive)) {
       throw const FormatException('Unexpected Shadow Strike release identity.');
     }
-    return release || pixel;
+    return release || pixel || protocol9;
   }
 
   /// LinuxStore adds the runner separately. Other releases keep their
@@ -97,7 +109,7 @@ abstract final class ShadowRuntime {
     String entryPoint = executable,
   }) {
     if (!_matches(id, version, digest)) return;
-    final expected = digest == pixelArchive ? pixelInventory : inventory;
+    final expected = digest == protocol9Archive ? protocol9Inventory : digest == pixelArchive ? pixelInventory : inventory;
     if (entryPoint != executable ||
         files.length != expected.length ||
         expected.entries.any((e) => files[e.key] != e.value)) {

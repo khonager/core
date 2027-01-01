@@ -134,5 +134,5 @@ jobs:
           gh release create "$tag" "$file" "$file.sha256" \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Core Linux $VERSION" \
-            --notes "Core Linux x86_64 from unstable at $GITHUB_SHA. Choose Games → ShadowStrikeArena → Development to install or update to 0.6.1 with the Ribbon pixel fighter. From 0.6.0 choose Update (42.6 MB full download). Standard LAN remains the default. Experimental Cheetah requires both players on the same version, Blade 5/5/5, Sunfall Shrine and direct IP on UDP 32744." \
+            --notes "Core Linux x86_64 from unstable at $GITHUB_SHA. Choose Games → ShadowStrikeArena → Development to install or update to 0.6.2 (LAN protocol 9, update both players). From 0.6.1 choose Update (42.6 MB full download). Standard LAN remains the default. Experimental Cheetah requires both players on the same version, Blade 5/5/5, Sunfall Shrine and direct IP on UDP 32744." \
             --prerelease --latest=false
