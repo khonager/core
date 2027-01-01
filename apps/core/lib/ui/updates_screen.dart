@@ -27,19 +27,20 @@ class _UpdatesScreenState extends State<UpdatesScreen>
       widget.source is AndroidUpdates ? widget.source as AndroidUpdates : null;
   late final queue = widget.shared ?? UpdateQueue(widget.source, confirm);
 
-  final nextAction=FocusNode(debugLabel:'Next Deck update');
-  void schedule([UpdateRow? row]){
+  final nextAction = FocusNode(debugLabel: 'Next Deck update');
+  void schedule([UpdateRow? row]) {
     queue.start(row);
-    if(!queue.allowAppend) return;
-    WidgetsBinding.instance.addPostFrameCallback((_){
-      if(!mounted || ModalRoute.of(context)?.isCurrent!=true) return;
-      final target=nextAction.context;
-      if(target!=null && target.mounted && nextAction.canRequestFocus){
+    if (!queue.allowAppend) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      final target = nextAction.context;
+      if (target != null && target.mounted && nextAction.canRequestFocus) {
         nextAction.requestFocus();
-        Scrollable.ensureVisible(target,alignment:0.5);
+        Scrollable.ensureVisible(target, alignment: 0.5);
       }
     });
   }
+
   late String previousJobs;
   String get jobs =>
       android?.library.downloads.entries
@@ -250,8 +251,10 @@ class _UpdatesScreenState extends State<UpdatesScreen>
                     onPressed: queue.cancelAll,
                     style: buttonStyle,
                     child: const Text('Cancel all'),
-                  )
-                if (queue.allowAppend ? (running || queue.count > 0) : !running && queue.count > 0)
+                  ),
+                if (queue.allowAppend
+                    ? (running || queue.count > 0)
+                    : !running && queue.count > 0)
                   FilledButton(
                     style: buttonStyle,
                     onPressed: queue.canStartAll ? () => schedule() : null,
@@ -300,7 +303,12 @@ class _UpdatesScreenState extends State<UpdatesScreen>
                 rows.length > 1)
               Padding(
                 padding: const EdgeInsets.only(top: 16),
-                child: Text(queue.allowAppend && queue.active?.item.self==true ? 'Core is updating. Queued games will follow before restart.' : 'Core updates last.', textAlign: TextAlign.center),
+                child: Text(
+                  queue.allowAppend && queue.active?.item.self == true
+                      ? 'Core is updating. Queued games will follow before restart.'
+                      : 'Core updates last.',
+                  textAlign: TextAlign.center,
+                ),
               ),
           ],
         ),
@@ -386,7 +394,7 @@ class _UpdatesScreenState extends State<UpdatesScreen>
         )
       else if (r.eligible)
         FilledButton.tonal(
-          focusNode:queue.allowAppend && first ? nextAction:null,
+          focusNode: queue.allowAppend && first ? nextAction : null,
           autofocus: first && queue.canSchedule,
           style: buttonStyle.copyWith(
             backgroundColor: WidgetStatePropertyAll(
@@ -409,8 +417,10 @@ class _UpdatesScreenState extends State<UpdatesScreen>
       if (cancel)
         TextButton(
           style: buttonStyle,
-          focusNode:queue.allowAppend && first && queue.count==0 ? nextAction:null,
-          autofocus: queue.allowAppend && first && queue.count==0,
+          focusNode: queue.allowAppend && first && queue.count == 0
+              ? nextAction
+              : null,
+          autofocus: queue.allowAppend && first && queue.count == 0,
           onPressed: () => queue.cancel(r),
           child: const Text('Cancel'),
         ),
@@ -578,4 +588,3 @@ class SharedUpdate extends StatelessWidget {
     );
   }
 }
-
