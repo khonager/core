@@ -31,12 +31,17 @@ jobs:
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           sdkmanager "system-images;android-34;default;x86_64" "emulator"
           echo no | avdmanager create avd -n check -k "system-images;android-34;default;x86_64"
-          "$ANDROID_HOME/emulator/emulator" -avd check -no-window -gpu swiftshader_indirect -no-audio -no-snapshot -no-boot-anim > "$RUNNER_TEMP/emu.log" 2>&1 &
           echo '[{"id":"sample","name":"Sample","description":"Sample","repository":"owner/sample","packageId":"dev.khonager.core.dev","devPackageId":"sample.beta","icon":"assets/icons/core.png"}]' > assets/catalog.json
           cp qa.dart lib/main.dart
+          export PATH="$ANDROID_HOME/emulator:$PATH"
           flutter pub get
           flutter build apk --debug --target-platform android-x64 --build-name=1.0.0
-          timeout 100 adb wait-for-device
+          df -h .
+          adb start-server
+          "$ANDROID_HOME/emulator/emulator" -avd check -no-window -gpu swiftshader_indirect -no-audio -no-snapshot -no-boot-anim -memory 2048 -cores 2 -partition-size 2048 > "$RUNNER_TEMP/emu.log" 2>&1 </dev/null &
+          emu=$!
+          for i in {1..60}; do if ! kill -0 "$emu"; then tail -60 "$RUNNER_TEMP/emu.log"; exit 1; fi; if adb devices | grep -q emulator; then break; fi; sleep 2; done
+          timeout 60 adb wait-for-device || { tail -60 "$RUNNER_TEMP/emu.log"; exit 1; }
           for i in {1..60}; do if [[ $(adb shell getprop sys.boot_completed | tr -d '\r') == 1 ]]; then break; fi; sleep 2; done
           adb shell wm dismiss-keyguard
           adb install build/app/outputs/flutter-apk/app-debug.apk
