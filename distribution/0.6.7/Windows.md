@@ -1,4 +1,4 @@
-# Shadow Strike Arena • 0.6.6 • Windows x86_64 Development • Blade network build 0.6.0-dev3
+# Shadow Strike Arena • 0.6.7 • Windows x86_64 Development • Blade network build 0.6.0-dev3
 
 Install using a compatible Core Development build. For manual installs, unpack into a separate directory. Keep the executable, PCK, extension DLL, purr folder and notices together. Start ShadowStrikeArena.exe. Physical PCs and wireless networks have not been tested for this candidate.
 
@@ -12,9 +12,18 @@ Cheetah predicts movement and ordinary impacts and can visibly correct them. A s
 
 ## Position lab in Training
 
-Pick Blade, Aegis or Bow. Each has 16 moves you can use in any order. Try Light (X on gamepad, H on keyboard 1) or Heavy (Y or J) with the stick centered, left or right, up or down. Repeat in the air. Watch where the opponent goes after contact and aim your next attack there.
+Pick Blade, Aegis, Bow or Whip. Each has 16 moves you can use in any order. Try Light (X on gamepad, H on keyboard 1) or Heavy (Y or J) with the stick centered, left or right, up or down. Repeat in the air. Watch where the opponent goes after contact and aim your next attack there.
 
-Standard LAN starts by default. Both players need Standard LAN protocol 13. Use Standard for positional Blade, Aegis and Bow moves. The separate experimental Cheetah test retains its classic Blade moves and network build 0.6.0-dev3.
+Standard LAN starts by default. Both players need Standard LAN protocol 14. Use Standard for positional Blade, Aegis, Bow and Whip moves. The separate experimental Cheetah test retains its classic Blade moves and network build 0.6.0-dev3.
+
+## Whip attacks
+
+Long casts can miss up close. Pick your attack based on the gap. Aim and stance lock when you press the button.
+
+* On the ground, tap X with the stick centered for Coil at close range. Press Left or Right + X for Flick at midrange. Up + X sends Arch overhead, while Down + X sweeps low with Rake.
+* Center the stick and press Y for Reel. Watch where the pull leaves your opponent before choosing a follow-up. Press Left or Right + Y for Thunder and hold to reach farther.
+* On the ground, try Up + Y for an overhead slam or Down + Y to attack low while retreating.
+* In the air, center the stick and press Y for Tow to pull an opponent from below. Up + Y recovers with Skylift. Down + Y spikes with Plummet.
 
 ## Bow attacks
 
@@ -35,11 +44,8 @@ After a throw, you can dodge once the throwing motion ends. You must catch the s
 
 ## Tap, hold or let go
 
-Tap X or Y for the normal timing. On most attacks, hold the button through startup to charge for up to 45 extra ticks (0.75 seconds). Release when the opponent comes into range or hold until the attack releases automatically. Airborne Up + Heavy recovery and the linked attacks for Nunchucks and Whip keep their fixed timing.
+Tap X or Y for the normal timing. On most attacks, hold the button through startup to charge for up to 45 extra ticks (0.75 seconds). Release when the opponent comes into range or hold until the attack releases automatically. Airborne Up + Heavy recovery and the linked Nunchucks attacks keep their fixed timing.
 
-## Other weapons
+## Nunchucks
 
-Nunchucks and Whip keep their Combo drill. Land both steps shown, release left and right and tap Down + Light to choose a different finish. Wait for both Twin spark hits on Nunchucks.
-
-* Nunchucks — Switchback turns upward. The opponent can dodge after Twin spark.
-* Whip — Sling sends the airborne opponent downward.
+Nunchucks keep the Combo drill. Land both steps shown and wait for both Twin spark hits. Release left and right and tap Down + Light to turn upward with Switchback. The opponent can dodge after Twin spark.
