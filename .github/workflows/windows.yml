@@ -68,6 +68,7 @@ jobs:
             } finally { Pop-Location }
           }
       - name: Install and boot the original Gram using the anonymous feed
+        timeout-minutes: 8
         run: flutter test --no-pub --reporter expanded test/gram_native_live.dart
       - name: Verify approved Windows installs and native games
         run: |
