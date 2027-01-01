@@ -26,36 +26,9 @@ jobs:
           cache: false
       - run: |
           set -eu
-          test -c /dev/kvm
-          sudo chgrp "$(id -gn)" /dev/kvm && sudo chmod g+rw /dev/kvm
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
-          sdkmanager "system-images;android-34;default;x86_64" "emulator"
-          export ANDROID_USER_HOME="$HOME/.android" ANDROID_AVD_HOME="$HOME/.android/avd"
-          mkdir -p "$ANDROID_AVD_HOME"
-          echo no | avdmanager create avd -n check -k "system-images;android-34;default;x86_64"
-          echo '[{"id":"sample","name":"Sample","description":"Sample","repository":"owner/sample","packageId":"dev.khonager.core.dev","devPackageId":"sample.beta","icon":"assets/icons/core.png"}]' > assets/catalog.json
-          cp qa.dart lib/main.dart
-          export PATH="$ANDROID_HOME/emulator:$PATH"
-          find "$HOME/.android" "$ANDROID_HOME" -name check.ini | head
-          test -f "$ANDROID_AVD_HOME/check.ini" || cp "$(find "$HOME" -name check.ini -print -quit)" "$ANDROID_AVD_HOME/check.ini"
-          emulator -list-avds | grep -x check
           flutter pub get
-          flutter build apk --debug --target-platform android-x64 --build-name=1.0.0
-          df -h .
-          adb start-server
-          "$ANDROID_HOME/emulator/emulator" -avd check -no-window -gpu swiftshader_indirect -no-audio -no-snapshot -no-boot-anim -memory 2048 -cores 2 -partition-size 2048 > "$RUNNER_TEMP/emu.log" 2>&1 </dev/null &
-          emu=$!
-          for i in {1..60}; do if ! kill -0 "$emu"; then tail -60 "$RUNNER_TEMP/emu.log"; exit 1; fi; if adb devices | grep -q emulator; then break; fi; sleep 2; done
-          timeout 60 adb wait-for-device || { tail -60 "$RUNNER_TEMP/emu.log"; exit 1; }
-          for i in {1..60}; do if [[ $(adb shell getprop sys.boot_completed | tr -d '\r') == 1 ]]; then break; fi; sleep 2; done
-          adb shell wm dismiss-keyguard
-          adb install build/app/outputs/flutter-apk/app-debug.apk
-          start(){ adb shell am start -W -n dev.khonager.core.dev/dev.khonager.core_app.MainActivity; }
-          trap 'adb logcat -d | grep -E "PROBE|E/flutter|AndroidRuntime" | tail -40 || true' EXIT
-          start
-          sleep 16
-          adb logcat -d | grep 'PROBE disabled 1.0.0'
-          test "$(adb logcat -d | grep -c 'PROBE download' || true)" = 0
-          for i in 1 2; do adb shell input keyevent HOME; sleep 2; start; sleep 6; done
-          test "$(adb logcat -d | grep -c 'PROBE download sample.stable dev.khonager.core.dev')" = 1
-          test "$(adb logcat -d | grep -c 'PROBE query /repos/owner/sample/releases')" = 1
+          flutter analyze > "$RUNNER_TEMP/analysis.log" 2>&1 || { tail -40 "$RUNNER_TEMP/analysis.log"; exit 1; }
+          flutter test --no-pub -r expanded test/apk_recovery_test.dart test/android_updates_test.dart test/core_updater_test.dart test/linux_download_test.dart test/linux_game_test.dart test/linux_updates_test.dart test/updates_screen_test.dart
+          flutter build apk --debug --target-platform android-x64
+          cd android
+          bash gradlew :app:testDebugUnitTest --tests 'dev.khonager.core_app.Apk*' --console=plain

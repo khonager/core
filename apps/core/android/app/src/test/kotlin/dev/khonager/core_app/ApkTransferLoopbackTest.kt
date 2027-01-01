@@ -97,6 +97,28 @@ class ApkTransferLoopbackTest {
         write(payload, cut, count)
     }
 
+    @Test fun interruptedAt83SurvivesMoreThanFourNetworkFailures() {
+        val offset = 83000
+        serve { i ->
+            if (i == 0) {
+                headers(200, payload.size, "ETag: $validator\r\n")
+                write(payload, 0, offset)
+            } else {
+                headers(206, payload.size - offset, "ETag: $validator\r\nContent-Range: bytes $offset-${payload.lastIndex}/${payload.size}\r\n")
+                if (i == 6) write(payload, offset, payload.size - offset)
+            }
+        }
+        repeat(6) {
+            val worker = transfer()
+            assertEquals(Transfer.RETRY, worker.run(publicUrl))
+            assertTrue(worker.interruptedNetwork)
+            assertEquals(offset.toLong(), file.length())
+        }
+        assertEquals(Transfer.COMPLETE, transfer().run(publicUrl))
+        assertTrue(requests.drop(1).all { it["range"] == "bytes=$offset-" })
+        assertArrayEquals(payload, file.readBytes())
+    }
+
     @Test fun interruptedAt35PercentResumesAfterExpiredRedirectFromPublicUrl() {
         serve { i ->
             when (i) {

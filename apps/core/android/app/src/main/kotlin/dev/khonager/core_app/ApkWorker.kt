@@ -20,7 +20,7 @@ class ApkWorker(context: Context, params: WorkerParameters) : Worker(context, pa
             val request = OneTimeWorkRequest.Builder(ApkWorker::class.java)
                 .setInputData(Data.Builder().putString("key", key).putString("job", job).build())
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-                .setBackoffCriteria(BackoffPolicy.LINEAR, 10, TimeUnit.SECONDS)
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, kotlin.random.Random.nextLong(10, 15), TimeUnit.SECONDS)
                 .build()
             val policy = if (replace) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP
             WorkManager.getInstance(context).enqueueUniqueWork(job, policy, request)
@@ -47,6 +47,8 @@ class ApkWorker(context: Context, params: WorkerParameters) : Worker(context, pa
             url
         }
         var part: File? = null
+        var checkpoint = 0L
+        var network = false
         try {
             val dir = applicationContext.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
             val completed = dir?.let { File(it, "$job.apk") }
@@ -59,6 +61,7 @@ class ApkWorker(context: Context, params: WorkerParameters) : Worker(context, pa
             } else if (dir == null || completed == null) Transfer.RETRY else try {
                 val partial = File(dir, "$job.part")
                 part = partial
+                checkpoint = partial.length()
                 // A crash may separate rename and state commit. Re-verify the
                 // complete APK too, never promote a same-length file on faith.
                 val input = if (!partial.exists() && completed.isFile) completed else partial
@@ -73,7 +76,7 @@ class ApkWorker(context: Context, params: WorkerParameters) : Worker(context, pa
                 )
                 activeTransfer = transfer
                 if (isStopped || !current()) return Result.success()
-                transfer.run(source)
+                transfer.run(source).also { network = transfer.interruptedNetwork }
             } catch (_: IOException) {
                 Transfer.RETRY
             } catch (_: SecurityException) {
@@ -95,10 +98,10 @@ class ApkWorker(context: Context, params: WorkerParameters) : Worker(context, pa
                     Transfer.RETRY, Transfer.REFRESH -> {
                         // Count signed-link renewals as well as WorkManager
                         // retries. A new WorkSpec otherwise resets the budget.
-                        val failures = prefs.getInt("$key.failures", 0) + 1
-                        edit.putInt("$key.failures", failures)
+                        val failures = ApkRecovery.failedAttempts(prefs.getInt("$key.failures", 0), (part?.length() ?: 0L) > checkpoint)
+                        edit.putInt("$key.failures", failures).putBoolean("$key.retryNetwork", network)
                         when {
-                            failures >= ApkRecovery.MAX_FAILURES -> edit.putString("$key.state", "paused")
+                            !network && failures >= ApkRecovery.MAX_FAILURES -> edit.putString("$key.state", "paused")
                             outcome == Transfer.REFRESH && prefs.contains("$key.api") ->
                                 edit.putString("$key.state", "refresh")
                             else -> {

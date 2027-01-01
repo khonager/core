@@ -634,7 +634,8 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
             child: Text(
               [
                 'Core updates and public games work without signing in.',
-                if (connected) 'Disconnect to remove stored access on this device. To revoke access on GitHub, go to Settings → Applications → Authorized GitHub Apps.',
+                if (connected)
+                  'Disconnect to remove stored access on this device. To revoke access on GitHub, go to Settings → Applications → Authorized GitHub Apps.',
                 if (configured)
                   'Approve on your phone. Core saves access in the system keyring and can retry limited Core and EOS checks with your GitHub allowance.'
                 else
@@ -894,8 +895,9 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     if (active) gamepad.start();
     focusAction();
     try {
-      await const MethodChannel('dev.khonager.core/window')
-          .invokeMethod<void>('present');
+      await const MethodChannel(
+        'dev.khonager.core/window',
+      ).invokeMethod<void>('present');
     } on MissingPluginException {
       // The widget test host has no desktop window.
     } on PlatformException {
@@ -1113,6 +1115,8 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     final canCancel =
         busy == GameAction.downloading || busy == GameAction.installing;
     final state = switch (busy) {
+      GameAction.downloading when g.waiting =>
+        'Waiting for network · ${downloadSize(g.bytes)} saved',
       GameAction.downloading when g.tryingDelta && small != null =>
         'Downloading small update · ${downloadSize(g.bytes)} / ${downloadSize(small)}',
       GameAction.downloading when g.tryingDelta =>
@@ -1142,7 +1146,8 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
       _ when g.checking => 'Checking releases…',
       _ when !g.dev && g.project.hasNativePreview =>
         'Select Development to check the native preview.',
-      _ when g.project.developmentFeed => 'No published preview found. Save Elemental-Crossing-v0.3-Linux.tar.gz in Downloads and select Check again.',
+      _ when g.project.developmentFeed =>
+        'No published preview found. Save Elemental-Crossing-v0.3-Linux.tar.gz in Downloads and select Check again.',
       _ when g.needsAccess => 'Connect to check for compatible private builds.',
       _ => 'No compatible ${g.dev ? 'development' : 'stable'} build available',
     };
@@ -1703,6 +1708,8 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     final status = switch (core) {
       _ when waiting => 'Open Core again from Steam to finish updating.',
       _ when core.staging => 'Verifying Core and the new catalog…',
+      _ when core.waiting =>
+        'Waiting for network · ${downloadSize(core.bytes)} saved',
       _ when core.downloading => 'Downloading Core ${offer!.version}…',
       _ when core.checking => 'Checking for updates…',
       _ when core.error != null => core.error!,

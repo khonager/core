@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
@@ -406,9 +407,78 @@ class LinuxBuild {
 }
 
 /// Restartable transfers are keyed by digest. URLs and credentials never go on disk.
+// Only match a freshly validated offer. No URL, account, path or installer
+// command is ever recovered from disk. Never infer consent from a .part.
+class TransferIntent {
+  TransferIntent(this.cache, this.project, this.build, this.base, this.mode);
+  final Directory cache;
+  final String project, base, mode;
+  final LinuxBuild build;
+  File get file =>
+      File('${cache.path}/.transfer-${sha256.convert(utf8.encode(project))}');
+  String get key => jsonEncode([
+    1,
+    project,
+    base,
+    mode,
+    build.digest,
+    build.size,
+    build.version,
+    build.dev,
+    build.assetId,
+    build.sha,
+    build.deltaDigest,
+  ]);
+  bool get matches {
+    try {
+      return cache.resolveSymbolicLinksSync() == cache.absolute.path &&
+          FileSystemEntity.typeSync(file.path, followLinks: false) ==
+              FileSystemEntityType.file &&
+          file.lengthSync() < 2048 &&
+          file.readAsStringSync() == key;
+    } on FileSystemException {
+      return false;
+    }
+  }
+
+  void begin() {
+    try {
+      cache.createSync(recursive: true);
+      if (cache.resolveSymbolicLinksSync() != cache.absolute.path) return;
+      final temp = cache.createTempSync('.request-');
+      try {
+        File('${temp.path}/intent')
+          ..writeAsStringSync(key, flush: true)
+          ..renameSync(file.path);
+      } finally {
+        temp.deleteSync();
+      }
+    } on FileSystemException {
+      /* A cache without write access cannot resume after exit. */
+    }
+  }
+
+  void clear() {
+    try {
+      if (matches) file.deleteSync();
+    } on FileSystemException {
+      /* read-only cache */
+    }
+  }
+}
+
 class LinuxDownload {
   final WindowsApp? app;
-  LinuxDownload(this.github, this.cache, {this.app});
+  LinuxDownload(this.github, this.cache, {this.app, this.onWait});
+  final void Function(bool)? onWait;
+  int _waitSeconds = 0;
+  bool waiting = false;
+  static final _active = <String>{};
+  String? _etag;
+  static String? _strong(String? t) =>
+      t != null && t.length <= 512 && RegExp(r'^"[!#-~]*"$').hasMatch(t)
+      ? t
+      : null;
   final GitHub github;
   final Directory cache;
   final _cancel = Completer<void>();
@@ -431,6 +501,7 @@ class LinuxDownload {
         if (api) ...github.headers,
         'Accept': 'application/octet-stream',
         'Accept-Encoding': 'identity',
+        if (offset > 0 && _etag != null) 'If-Range': _etag!,
         if (offset > 0) 'Range': 'bytes=$offset-',
       });
     return github.client
@@ -501,6 +572,69 @@ class LinuxDownload {
     LinuxBuild build,
     void Function(int) progress,
   ) async {
+    if (onWait == null || build.local != null) {
+      return _once(project, build, progress);
+    }
+    if (!RegExp(r'^sha256:[0-9a-f]{64}$').hasMatch(build.digest)) {
+      throw const FormatException('Missing digest');
+    }
+    final key = '${cache.absolute.path}/${build.digest}';
+    if (!_active.add(key)) {
+      throw const FileSystemException('Download already active');
+    }
+    var failures = 0;
+    var restarted = false;
+    _etag = null;
+    try {
+      while (!cancelled) {
+        try {
+          return await _once(project, build, progress);
+        } catch (e) {
+          if (cancelled) rethrow;
+          if (e is HttpException &&
+              e.message == 'Invalid resume response.' &&
+              !restarted) {
+            restarted = true;
+            _etag = null;
+            progress(0);
+            continue;
+          }
+          if (!(e is TimeoutException ||
+              e is SocketException ||
+              e is http.ClientException ||
+              e is HttpException &&
+                  const {
+                    'Incomplete transfer.',
+                    'Temporary interruption.',
+                  }.contains(e.message))) {
+            rethrow;
+          }
+          waiting = true;
+          onWait!(true);
+          final ms = min(60000, 1000 << min(failures++, 6));
+          await _cancel.future.timeout(
+            Duration(
+              milliseconds:
+                  max(_waitSeconds * 1000, ms) + Random().nextInt(ms ~/ 4),
+            ),
+            onTimeout: () {},
+          );
+          _waitSeconds = 0;
+          waiting = false;
+          onWait!(false);
+        }
+      }
+      throw const HttpException('Cancelled.');
+    } finally {
+      _active.remove(key);
+    }
+  }
+
+  Future<File> _once(
+    Project project,
+    LinuxBuild build,
+    void Function(int) progress,
+  ) async {
     if (build.local != null) return build.local!;
     await cache.create(recursive: true);
     if (FileSystemEntity.typeSync(cache.path, followLinks: false) !=
@@ -522,17 +656,63 @@ class LinuxDownload {
         offset = 0;
       }
       if (offset < build.size) {
+        if (onWait != null) progress(offset);
         final response = await _open(project, build, offset);
+        if (onWait != null &&
+            const {
+              408,
+              429,
+              500,
+              502,
+              503,
+              504,
+            }.contains(response.statusCode)) {
+          final until = response.headers['retry-after'];
+          var seconds =
+              int.tryParse(until ?? '') ??
+              (response.statusCode == 429 ? 60 : 0);
+          if (until != null && int.tryParse(until) == null) {
+            try {
+              seconds =
+                  HttpDate.parse(until).difference(DateTime.now()).inSeconds +
+                  1;
+            } catch (_) {
+              seconds = 600;
+            }
+          }
+          _waitSeconds = seconds.clamp(0, 86400);
+          await response.stream.listen(null).cancel();
+          throw const HttpException('Temporary interruption.');
+        }
+        final tag = _strong(response.headers['etag']);
         final partial = response.statusCode == 206;
         if (response.statusCode == 200) {
+          if (response.headers.containsKey('content-range')) {
+            await response.stream.listen(null).cancel();
+            throw const FormatException('Invalid range.');
+          }
           await handle.truncate(0);
           offset = 0;
         } else if (!partial ||
+            (_etag != null && offset > 0 && tag != _etag) ||
             response.headers['content-range'] !=
                 'bytes $offset-${build.size - 1}/${build.size}') {
           await response.stream.listen(null).cancel();
-          if (response.statusCode == 416 || partial) await handle.truncate(0);
+          if (response.statusCode == 416 || partial) {
+            await handle.truncate(0);
+            if (offset > 0 && onWait != null) {
+              throw const HttpException('Invalid resume response.');
+            }
+          }
           throw const HttpException('Release download unavailable.');
+        }
+        if (onWait != null) _etag = tag;
+        if ((response.contentLength != null &&
+                response.contentLength! > build.size - offset) ||
+            (response.headers['content-encoding'] ?? 'identity') !=
+                'identity') {
+          await response.stream.listen(null).cancel();
+          throw const FormatException('Invalid response size or encoding.');
         }
         // Truncating a partial file does not rewind its open handle.
         await handle.setPosition(offset);

@@ -335,10 +335,47 @@ class LinuxGame extends ChangeNotifier {
     } finally {
       checking = false;
       _changed();
+      _recover();
     }
   }
 
-  void cancel() => _transfer?.cancel();
+  bool get waiting => _transfer?.waiting ?? false;
+  TransferIntent? _intent;
+  void cancel() {
+    _intent?.clear();
+    _transfer?.cancel();
+  }
+
+  TransferIntent _request(LinuxBuild build, String mode) => TransferIntent(
+    cache,
+    project.id,
+    build,
+    installed?['digest']?.toString() ?? 'absent',
+    mode,
+  );
+  void _recover() {
+    final b = offer;
+    if (_disposed ||
+        b == null ||
+        b.local != null ||
+        locked ||
+        !canInstall ||
+        needsAccess ||
+        isPrivate ||
+        problem != null) {
+      return;
+    }
+    final mode = _plan != null
+        ? 'patch'
+        : installed != null && b.deltaDigest != null
+        ? 'delta'
+        : 'archive';
+    if (_request(b, mode).matches) {
+      unawaited(_install(full: false, recover: true));
+    } else if (_request(b, 'full').matches) {
+      unawaited(_install(full: true, recover: true));
+    }
+  }
 
   Future<void> install() => _install(full: false);
 
@@ -349,7 +386,7 @@ class LinuxGame extends ChangeNotifier {
     }
   }
 
-  Future<void> _install({required bool full}) async {
+  Future<void> _install({required bool full, bool recover = false}) async {
     if (locked || !canInstall) return;
     final build = offer!;
     final plan = full ? null : _plan;
@@ -371,7 +408,19 @@ class LinuxGame extends ChangeNotifier {
     final transfer = _transfer = LinuxDownload(
       library.releaseSource(_source),
       cache,
+      onWait: (_) => _changed(),
     );
+    final intent = _intent = _request(
+      build,
+      full
+          ? 'full'
+          : plan != null
+          ? 'patch'
+          : installed != null && build.deltaDigest != null
+          ? 'delta'
+          : 'archive',
+    );
+    if (build.local == null && !isPrivate) intent.begin();
     action = build.local == null
         ? GameAction.downloading
         : GameAction.installing;
@@ -387,6 +436,12 @@ class LinuxGame extends ChangeNotifier {
           : null;
       Future<void> commit(File file, {LinuxDelta? delta}) async {
         if (transfer.cancelled) return;
+        if (recover) {
+          notice =
+              'Download complete. Select the update again to verify and install.';
+          _changed();
+          return;
+        }
         action = GameAction.installing;
         _changed();
         await store.install(
@@ -422,7 +477,10 @@ class LinuxGame extends ChangeNotifier {
           final update = await plan.download(_source, before!, transfer, (
             value,
           ) {
-            if (value - bytes >= 65536 || value == plan.bytes) {
+            if (value < bytes ||
+                bytes == 0 ||
+                value - bytes >= 65536 ||
+                value == plan.bytes) {
               bytes = value;
               _changed();
             }
@@ -432,7 +490,8 @@ class LinuxGame extends ChangeNotifier {
           if (transfer.cancelled) return;
           _failed = selection;
           problem = _failure = switch (e) {
-            FormatException() when action == GameAction.installing => 'Game files or patch failed verification. Your installation is unchanged.',
+            FormatException() when action == GameAction.installing =>
+              'Game files or patch failed verification. Your installation is unchanged.',
             FormatException() =>
               'Patch does not match the verified release or installed version.',
             _ when action == GameAction.installing =>
@@ -454,24 +513,33 @@ class LinuxGame extends ChangeNotifier {
             await commit(update.patch, delta: update.delta);
             return;
           }
-        } catch (_) {
+        } catch (e) {
           if (transfer.cancelled) return;
+          if (recover ||
+              e is IOException ||
+              e is TimeoutException ||
+              e is GitHubException) {
+            rethrow;
+          }
           action = GameAction.downloading;
         } finally {
           tryingDelta = false;
           _changed();
         }
       }
-      if (transfer.cancelled) return;
+      if (transfer.cancelled || (recover && intent.mode == "delta")) return;
       final file = await transfer.fetch(_source, build, (value) {
-        if (value - bytes >= 131072 || value == build.size) {
+        if (value < bytes ||
+            bytes == 0 ||
+            value - bytes >= 131072 ||
+            value == build.size) {
           bytes = value;
           _changed();
         }
       });
       await commit(file);
       if (transfer.cancelled) return;
-      if (build.local == null) {
+      if (!recover && build.local == null) {
         try {
           await file.delete();
         } on FileSystemException {
@@ -487,6 +555,8 @@ class LinuxGame extends ChangeNotifier {
     } finally {
       tryingDelta = false;
       _transfer = null;
+      if (!_disposed) intent.clear();
+      _intent = null;
       await _finish();
     }
   }
@@ -535,7 +605,7 @@ class LinuxGame extends ChangeNotifier {
     _disposed = true;
     library.gameFeedFor(project.id)?.removeListener(_catalogChanged);
     _busyRetry?.cancel();
-    cancel();
+    _transfer?.cancel();
     super.dispose();
   }
 }
