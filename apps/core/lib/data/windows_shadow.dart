@@ -5,6 +5,7 @@ const _shadowSources = {
   '0.6.1': 'df0337de3ce2011c0a738d605619437385d441a8',
   '0.6.2': '9ef0b5a7e0c039f405495678720a31a1e7eb9525',
   '0.6.3': '94add4dd7675a5783c217cd770082f48f5d2ee04',
+  '0.6.4': 'a741bc99cfcb211eb4a8daaebda8937036ec346d',
 };
 
 // These 14 files are byte-identical across all reviewed ZIPs. Each release
@@ -111,6 +112,17 @@ const _shadowInventories = <String, Map<String, (int, String)>>{
     'ShadowStrikeArena-Windows/ShadowStrikeArena.pck': (
       16781536,
       'ce93e61d87f0ec987b6d354531d80ae16cdf788ad8328d6f545ad4e5e624345f',
+    ),
+  },
+  '0.6.4': {
+    ..._sharedShadowFiles,
+    'ShadowStrikeArena-Windows/PLAY.md': (
+      3805,
+      'a95dc415bf84254973404c337bb0f7b3b7eb3ccfc083b9e8cc6efd57147df77f',
+    ),
+    'ShadowStrikeArena-Windows/ShadowStrikeArena.pck': (
+      16803132,
+      'fcd1bf19731c0824f3847ec300adc36d0c9fa966ed7f83dc4439eaa121047a4b',
     ),
   },
 };
