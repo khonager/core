@@ -1,37 +1,37 @@
 {
   "schema": 1,
   "channel": "development",
-  "revision": 45,
+  "revision": 46,
   "games": [
     {
       "id": "elemental",
-      "version": "0.66.0",
-      "tag": "elemental-0.66.0-dev.1",
-      "sha": "6236a3039a54552d32027b788d9d7ea521ec2a9d",
+      "version": "0.66.1",
+      "tag": "elemental-0.66.1-dev.1",
+      "sha": "3c6ad085430e61f3db7826a1e39488499ddb9b9b",
       "assets": [
         {
-          "name": "Elemental-Crossing-v0.65-to-v0.66.coredelta",
-          "id": 971764018,
-          "size": 2811195,
-          "digest": "sha256:dda77b5e8d39be71ab138b797894eb38ebcb8cac987e3ed85713c2eedeaf079d"
+          "name": "Elemental-Crossing-v0.66-to-v0.66.1.coredelta",
+          "id": 983477213,
+          "size": 251961,
+          "digest": "sha256:a910b705b048ebeafda2cf1e585e68d6025e5315d6699f4ca5a249ed30a36e95"
         },
         {
-          "name": "Elemental-Crossing-v0.66-LAB.md",
-          "id": 971764024,
-          "size": 81239,
-          "digest": "sha256:d3f471025783024e0016d5024781800c3e100553193faa89cbe3169a4271dbc4"
+          "name": "Elemental-Crossing-v0.66.1-LAB.md",
+          "id": 983477212,
+          "size": 81514,
+          "digest": "sha256:c29fee3fb63eb64d733fd14c716f2ca83975bf83266874fdfb7eb5d2f477a1ea"
         },
         {
-          "name": "Elemental-Crossing-v0.66-Linux.tar.gz",
-          "id": 971764001,
-          "size": 347125638,
-          "digest": "sha256:b544f9e04999b6be2b8039fd30218f9a5703a1e493ba6173e2d38cbdf751321f"
+          "name": "Elemental-Crossing-v0.66.1-Linux.tar.gz",
+          "id": 983477211,
+          "size": 347128132,
+          "digest": "sha256:d0fd714b596a35dbcc562c81594d4e6072deb7f29d85ead68d31f9f4a4456c03"
         },
         {
-          "name": "Elemental-Crossing-v0.66.delta.json",
-          "id": 971764000,
-          "size": 4153,
-          "digest": "sha256:65ef9981645dec5cece459e573b8137c0118b1bef4771f9c620f2f3d736784e9"
+          "name": "Elemental-Crossing-v0.66.1.delta.json",
+          "id": 983477214,
+          "size": 4158,
+          "digest": "sha256:b8a00964aca4484faf841acc43c997ed6534342c1cb47b41eab21bbf48293f7d"
         }
       ]
     },
@@ -502,6 +502,16 @@
       "size": 317476234,
       "digest": "sha256:ccbcf86b01ff98e1b07b9b8fc2ee0c19b733a8dcdaf0ccb66639537c9910100d",
       "pack": "sha256:e770b7d5ac78977229956f697372c14ffa106a910647667e4e8ec2f7ede4eae9"
+    },
+    {
+      "game": "elemental",
+      "version": "0.66.1",
+      "tag": "elemental-0.66.1-dev.1",
+      "name": "Elemental-Crossing-v0.66.1-Windows.zip",
+      "id": 983477210,
+      "size": 317478185,
+      "digest": "sha256:d95419e0bdabbb74a8a66aee3302d207c96abfd7b4f44fd6614e89f3290ca23e",
+      "pack": "sha256:c296ee96646e8a3f427af0b99784ed72b77c281653850ba95abcf15b17e4524e"
     }
   ]
 }
