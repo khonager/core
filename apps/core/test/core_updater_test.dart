@@ -98,8 +98,9 @@ void main() {
         downloads++;
         if (interrupt) {
           final cut = _bytes.length * 83 ~/ 100;
-          if (downloads == 1)
+          if (downloads == 1) {
             return http.Response.bytes(_bytes.take(cut).toList(), 200);
+          }
           expect(request.headers['Range'], 'bytes=$cut-');
           return http.Response.bytes(
             _bytes.sublist(cut),
