@@ -1,0 +1,30 @@
+name: Verify managed TipStroke upgrade
+on:
+  push:
+    branches: [qa/windows-tipstroke-220813904]
+permissions:
+  contents: read
+jobs:
+  managed:
+    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/qa/windows-tipstroke-220813904' && !github.event.deleted
+    runs-on: windows-2022
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/core
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Install Flutter 3.47.0
+        run: |
+          $zip = "$env:RUNNER_TEMP/sdk.zip"
+          curl.exe -fL --retry 3 https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_3.47.0-stable.zip -o $zip
+          if ((Get-FileHash $zip).Hash -ne '9f96d393cdfad05bea0b4b42c603ffda027af11adadc8e4cf3ac87e49110c1ca') { throw 'SDK checksum mismatch' }
+          7z x $zip -oD:\sdk -bso0
+          'D:\sdk\flutter\bin' >> $env:GITHUB_PATH
+      - run: flutter pub get --enforce-lockfile
+      - name: Check managed Windows development upgrade and native launch
+        env:
+          CORE_TEST_TIPSTROKE_UPGRADE: '1'
+        run: flutter test --no-pub --no-test-assets --reporter expanded --concurrency 1 test/windows_tipstroke_live.dart
