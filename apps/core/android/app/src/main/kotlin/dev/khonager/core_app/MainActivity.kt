@@ -290,7 +290,7 @@ class MainActivity : FlutterActivity() {
         if (downloadId != -1L) manager.remove(downloadId)
         apkFile(id).delete()
         val editor = prefs.edit().remove("$id.confirmed").remove("$id.installError").remove("$id.job").remove("$id.state").remove("$id.source")
-            .remove("$id.api").remove("$id.size").remove("$id.digest").remove("$id.etag").remove("$id.failures")
+            .remove("$id.api").remove("$id.size").remove("$id.digest").remove("$id.etag").remove("$id.failures").remove("$id.retryNetwork").remove("$id.retryAfter")
             .remove("$id.download").remove("$id.package")
             .remove("$id.installing").remove("$id.installedAt").remove("$id.releaseTag")
             .remove("$id.session").remove("$id.step").remove("$id.started").remove("$id.expectedVersion")
@@ -337,7 +337,8 @@ class MainActivity : FlutterActivity() {
             val pending = infos.filterNot { it.state.isFinished }
             // Older releases could leave hours of accumulated WorkManager
             // backoff. Only supersede a stale, queued job with no writer.
-            val replace = stalled && pending.singleOrNull()?.state == WorkInfo.State.ENQUEUED
+            val replace = stalled && pending.singleOrNull()?.state == WorkInfo.State.ENQUEUED &&
+                prefs.getBoolean("$id.retryNetwork", false)
             if (!replace && pending.isNotEmpty()) return@addListener
             synchronized(ApkWorker.lock) {
                 if (observations[job] !== observation || !online() ||
@@ -347,7 +348,7 @@ class MainActivity : FlutterActivity() {
                 observations.remove(job)
                 val failures = prefs.getInt("$id.failures", 0) + 1
                 val edit = prefs.edit().putInt("$id.failures", failures)
-                if (failures >= ApkRecovery.MAX_FAILURES) {
+                if (failures >= ApkRecovery.MAX_FAILURES && !prefs.getBoolean("$id.retryNetwork", false)) {
                     edit.putString("$id.state", "paused").apply()
                 } else {
                     edit.apply()

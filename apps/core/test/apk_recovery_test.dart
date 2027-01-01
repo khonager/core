@@ -151,6 +151,38 @@ Future<void> _beginAutomatic(Library lib) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('reconnect renews the same asset beyond three link outages', () async {
+    final phone = _Phone()..rows[_dev] = _partial('refresh');
+    var requests = 0;
+    final lib = await _library(
+      phone,
+      client: MockClient((request) async {
+        expect(request.url.toString(), _api);
+        if (++requests <= 4) throw http.ClientException('offline');
+        return http.Response('', 302, headers: {'location': _signed});
+      }),
+    );
+    lib.github.token = 'fixture';
+    for (var i = 0; i < 4; i++) {
+      await lib.pollDevice();
+      await Future<void>.delayed(Duration.zero);
+      await lib.pollDevice();
+      expect(requests, i + 1);
+      phone.rows[_dev] = _partial('offline');
+      await lib.pollDevice();
+      phone.rows[_dev] = _partial('refresh');
+    }
+    await lib.pollDevice();
+    await phone.renewed.future.timeout(const Duration(seconds: 2));
+    expect(requests, 5);
+    expect(phone.actions('renewDownload').single.arguments, {
+      'id': _dev,
+      'job': _job,
+      'url': _signed,
+    });
+    expect(phone.actions('download'), isEmpty);
+  });
+
   testWidgets('returning to the library re-polls a 35% offline transfer', (
     t,
   ) async {

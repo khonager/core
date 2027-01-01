@@ -32,7 +32,13 @@ class CoreUpdater extends ChangeNotifier {
   int bytes = 0;
   bool get downloading => _transfer != null;
   bool get busy => staging || downloading;
-  void cancel() => _transfer?.cancel();
+  bool get waiting => _transfer?.waiting ?? false;
+  TransferIntent? _intent;
+  void cancel() {
+    _intent?.clear();
+    _transfer?.cancel();
+  }
+
   void _changed() {
     if (!_disposed) notifyListeners();
   }
@@ -46,6 +52,11 @@ class CoreUpdater extends ChangeNotifier {
       pending = await installer.pending();
       _changed();
       if (!_disposed) await check();
+      final build = offer;
+      if (build != null &&
+          TransferIntent(cache, 'core', build, current!, 'self').matches) {
+        unawaited(_update(recover: true));
+      }
     } catch (_) {
       error = 'Core could not confirm this installation.';
       _changed();
@@ -77,40 +88,39 @@ class CoreUpdater extends ChangeNotifier {
     }
   }
 
-  Future<void> update() async {
+  Future<void> update() => _update(recover: false);
+
+  Future<void> _update({required bool recover}) async {
     final build = offer;
     if (build == null || pending || checking || busy || _disposed) return;
-    final download = _transfer = LinuxDownload(github, cache);
+    final download = _transfer = LinuxDownload(
+      github,
+      cache,
+      onWait: (_) => _changed(),
+    );
+    final intent = _intent = TransferIntent(
+      cache,
+      'core',
+      build,
+      current!,
+      'self',
+    );
+    intent.begin();
     bytes = 0;
     error = null;
     _changed();
     try {
-      var received = 0;
-      Future<File> fetch() => download.fetch(coreReleaseProject, build, (
-        value,
-      ) {
-        received = value;
-        if (value < bytes || value - bytes >= 131072 || value == build.size) {
+      final archive = await download.fetch(coreReleaseProject, build, (value) {
+        if (value != bytes) {
           bytes = value;
           _changed();
         }
       });
-      File archive;
-      try {
-        archive = await fetch();
-      } catch (e) {
-        // One resume only for an interrupted body. Never retry an HTTP
-        // refusal, corrupt package, storage error or owner cancellation.
-        final interrupted =
-            e is TimeoutException ||
-            e is SocketException ||
-            (e is HttpException && e.message == 'Incomplete transfer.');
-        if (!interrupted || received == 0 || download.cancelled || _disposed) {
-          rethrow;
-        }
-        archive = await fetch();
-      }
       if (_disposed || download.cancelled) return;
+      if (recover) {
+        error = 'Download verified. Select Update Core to finish.';
+        return;
+      }
       _transfer = null;
       staging = true;
       _changed();
@@ -149,6 +159,8 @@ class CoreUpdater extends ChangeNotifier {
       }
     } finally {
       _transfer = null;
+      if (!_disposed) intent.clear();
+      _intent = null;
       staging = false;
       _changed();
     }
@@ -157,7 +169,7 @@ class CoreUpdater extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    cancel();
+    _transfer?.cancel();
     github.client.close();
     super.dispose();
   }

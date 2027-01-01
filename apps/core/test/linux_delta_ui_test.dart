@@ -112,7 +112,7 @@ void main() {
       await open(tester, '0.30.0', (r) async {
         files.add(r.url.pathSegments.last);
         if (files.length == 1) return held.future;
-        return http.Response('unavailable', 503);
+        return http.Response('unavailable', 404);
       });
 
       // 15,382,981 patch bytes plus the manifest, release notes and credits.
@@ -125,7 +125,7 @@ void main() {
       expect(find.textContaining('Downloading small update'), findsOneWidget);
       expect(find.textContaining('326.5 MB'), findsNothing);
       expect(find.text('Cancel'), findsOneWidget);
-      held.complete(http.Response('offline', 503));
+      held.complete(http.Response('not found', 404));
 
       final retry = find.text('Retry small');
       final full = find.text('Download full · 326.5 MB');
@@ -171,7 +171,11 @@ void main() {
   testWidgets(
     'Deck controller moves between equally sized actions without approving',
     (tester) async {
-      await open(tester, '0.30.0', (r) async => http.Response('offline', 503));
+      await open(
+        tester,
+        '0.30.0',
+        (r) async => http.Response('not found', 404),
+      );
       await _waitFor(tester, () => find.text('Update').evaluate().isNotEmpty);
       await withVirtualController(tester, (button, _) async {
         Future<void> press(int code) async {
@@ -227,7 +231,7 @@ void main() {
     final lookup = Completer<http.Response>();
     await open(tester, '0.29.0', (r) async {
       files.add(r.url);
-      return http.Response('offline', 503);
+      return http.Response('not found', 404);
     }, history: lookup.future);
     expect(find.text('Checking for a smaller update…'), findsOneWidget);
     expect(find.text('Play'), findsOneWidget);

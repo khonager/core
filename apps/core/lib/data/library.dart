@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -1066,6 +1067,7 @@ class Library extends ChangeNotifier {
 
   final _renewAfter = <String, DateTime>{};
   final _renewFailures = <String, int>{};
+  final _blockedRenewals = <String>{};
   final _renewing = <String>{};
   final _resuming = <String>{};
 
@@ -1082,6 +1084,7 @@ class Library extends ChangeNotifier {
       if (row?['job'] == job && row?['api'] is String) {
         _renewAfter.remove(job);
         _renewFailures.remove(job);
+        _blockedRenewals.remove(job);
         unawaited(_renewDownload(key, job, row!['api'] as String));
       } else {
         await device.resumeDownload(key, job);
@@ -1103,7 +1106,7 @@ class Library extends ChangeNotifier {
     if (_disposed ||
         _changingAccount ||
         !github.connected ||
-        (_renewFailures[job] ?? 0) >= 3 ||
+        _blockedRenewals.contains(job) ||
         (_renewAfter[job]?.isAfter(now) ?? false) ||
         !_renewing.add(job)) {
       return;
@@ -1120,10 +1123,15 @@ class Library extends ChangeNotifier {
       }
       await device.renewDownload(key, job, url);
       _renewFailures.remove(job);
-    } catch (_) {
-      _renewFailures[job] = (_renewFailures[job] ?? 0) + 1;
+    } catch (e) {
+      if (e is TimeoutException || e is http.ClientException) {
+        _renewFailures[job] = ((_renewFailures[job] ?? 0) + 1).clamp(1, 5);
+      } else {
+        _blockedRenewals.add(job);
+      }
     } finally {
-      _renewAfter[job] = DateTime.now().add(const Duration(seconds: 15));
+      final delay = 15 << (_renewFailures[job] ?? 0);
+      _renewAfter[job] = DateTime.now().add(Duration(seconds: delay));
       _renewing.remove(job);
     }
   }
@@ -1259,12 +1267,20 @@ class Library extends ChangeNotifier {
           } else {
             _settling.remove(key);
           }
+          final last = downloads[key];
+          if (job is String &&
+              last?['transferId'] == job &&
+              last?['offline'] == true &&
+              data['offline'] == false &&
+              _renewFailures.containsKey(job)) {
+            _renewAfter.remove(job);
+          }
           downloads[key] = data;
           if (data['job'] case final String job) {
             final api = data['api'];
             if (!github.connected ||
                 api is! String ||
-                (_renewFailures[job] ?? 0) >= 3) {
+                _blockedRenewals.contains(job)) {
               data['recovery'] = 'paused';
               data['needsAccess'] = !github.connected;
             } else {

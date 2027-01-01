@@ -848,14 +848,25 @@ void main() {
           await t.pumpAndSettle();
         }
 
-        if (inList) await press('Updates');
+        if (inList) {
+          await press('Updates');
+        } else {
+          await t.ensureVisible(find.text('Core').last);
+          await t.tap(find.text('Core').last);
+          await t.pumpAndSettle();
+        }
         await press(inList ? 'Update' : 'Update Core');
         expect(find.textContaining('25%'), findsOneWidget);
         if (inList) {
           await t.sendKeyEvent(LogicalKeyboardKey.gameButtonB);
           await t.pumpAndSettle();
           expect(find.text('Steam library'), findsOneWidget);
+          await t.ensureVisible(find.text('Core').last);
+          await t.tap(find.text('Core').last);
+          await t.pumpAndSettle();
         } else {
+          await t.sendKeyEvent(LogicalKeyboardKey.gameButtonB);
+          await t.pumpAndSettle();
           await press('Updates');
         }
         expect(updater.starts, 1);
@@ -928,10 +939,14 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(
-      Theme.of(tester.element(find.text('Core'))).scaffoldBackgroundColor,
+      Theme.of(tester.element(find.text('Core').first)).scaffoldBackgroundColor,
       CoreColors.background,
     );
     expect(find.byType(VerticalDivider), findsOneWidget);
+    expect(find.text('Update Core'), findsNothing);
+    await tester.ensureVisible(find.text('Core').last);
+    await tester.tap(find.text('Core').last);
+    await tester.pumpAndSettle();
     expect(find.text('Update Core'), findsOneWidget);
     for (int i = 0; i < 18; i++) {
       final context = FocusManager.instance.primaryFocus!.context!;
@@ -952,6 +967,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(update.pending, isTrue);
     expect(find.text('Close to update'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.gameButtonB);
+    await tester.pumpAndSettle();
     expect(find.text('Play'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });

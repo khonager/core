@@ -141,7 +141,7 @@ class DeckUpdates extends UpdateSource {
               run.report('Verifying Core…');
             } else if (core.downloading) {
               run.report(
-                'Downloading…',
+                core.waiting ? 'Waiting for network…' : 'Downloading…',
                 progress: core.bytes / build.size,
                 cancel: core.cancel,
               );
@@ -240,7 +240,11 @@ class DeckUpdates extends UpdateSource {
         void report() {
           if (g.action == GameAction.downloading) {
             run.report(
-              g.tryingDelta ? 'Downloading small update…' : 'Downloading…',
+              g.waiting
+                  ? 'Waiting for network…'
+                  : g.tryingDelta
+                  ? 'Downloading small update…'
+                  : 'Downloading…',
               progress: g.tryingDelta && g.deltaBytes == null
                   ? null
                   : g.bytes / size,
