@@ -30,18 +30,7 @@ void main() {
     'Local Windows cards install public apps without pairing or a token',
     () async {
       final profile = await Directory.systemTemp.createTemp('core-windows-');
-      addTearDown(() async {
-        // Windows may briefly retain a sharing lock after the native run.
-        for (var attempt = 0; ; attempt++) {
-          try {
-            await profile.delete(recursive: true);
-            return;
-          } on FileSystemException catch (error) {
-            if (error.osError?.errorCode != 32 || attempt >= 10) rethrow;
-            await Future<void>.delayed(const Duration(milliseconds: 500));
-          }
-        }
-      });
+      addTearDown(() => profile.delete(recursive: true));
       SharedPreferences.setMockInitialValues({});
       final client = IOClient();
       final catalog = GameCatalog(
@@ -359,7 +348,7 @@ void main() {
         while (games.busy) {
           await Future<void>.delayed(const Duration(milliseconds: 100));
         }
-        final v = item == Item.odd ? '1.6.0' : '0.6.10';
+        final v = item == Item.odd ? '1.6.0' : '0.6.11';
         expect(await games.installed(item), v, reason: games.status);
         expect(sender.pending?.offer.item, item);
         final statusPort = Completer<int>();
