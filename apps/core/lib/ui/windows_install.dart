@@ -55,6 +55,56 @@ class _WindowsInstallState extends State<WindowsInstall> {
     if (mounted) setState(() => working = false);
   }
 
+  Future<void> uninstall() async {
+    final version = installed;
+    final item = WindowsGames.localItem(widget.project)!;
+    if (version == null || working || games.busy) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text('Uninstall ${widget.project.name}?'),
+        content: Text(
+          'Remove $version and any verified Core rollback copy. Your saves and settings outside the installation folder will stay. Core stops if it finds unrecognized files.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Uninstall'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted || working || games.busy || version != installed)
+      return;
+    setState(() => working = true);
+    String? failure;
+    try {
+      await games.uninstallManaged(item, version);
+    } on WindowsMoveFailure catch (e) {
+      failure = e.message;
+    } catch (_) {
+      failure =
+          'Removal could not be verified. Check the drive, close the app and try again.';
+    }
+    if (!mounted) return;
+    await inspect();
+    if (mounted)
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            failure ??
+                (installed == null && error == null
+                    ? 'Uninstalled.'
+                    : 'Check the installation folder.'),
+          ),
+        ),
+      );
+  }
+
   Future<void> folder({required bool move}) async {
     final version = installed;
     if (working || games.busy || version == null) return;
@@ -223,7 +273,33 @@ class _WindowsInstallState extends State<WindowsInstall> {
                   icon: const Icon(Icons.drive_file_move_outline),
                   label: const Text('Move installation'),
                 ),
+                if (Platform.isWindows)
+                  TextButton.icon(
+                    onPressed: working || games.busy ? null : uninstall,
+                    icon: const Icon(Icons.delete_outline),
+                    label: const Text('Uninstall'),
+                  ),
               ],
+            ),
+          if (Platform.isWindows && installed != null)
+            CheckboxListTile(
+              value: games.keepPrevious(
+                WindowsGames.localItem(widget.project)!,
+              ),
+              title: const Text('Keep one previous version after updates'),
+              onChanged: working || games.busy
+                  ? null
+                  : (v) async {
+                      await games.setKeepPrevious(
+                        WindowsGames.localItem(widget.project)!,
+                        v == true,
+                      );
+                      if (mounted) setState(() {});
+                    },
+            ),
+          if (games.cleanupDeferred)
+            const Text(
+              'Older files kept. Core could not confirm safe cleanup.',
             ),
           if (games.status.isNotEmpty) Text(games.status),
           if (games.busy)

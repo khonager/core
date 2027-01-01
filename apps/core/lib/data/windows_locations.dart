@@ -307,8 +307,32 @@ class _WindowsLocations {
         final now = e.key.statSync();
         require(now.size == e.value.size && now.modified == e.value.modified);
       }
+      // Only rebind versions with a valid original physical ownership seal.
+      final receipts = _Retention(owner, item);
+      final movedSeals = <String, String>{};
+      if (Platform.isWindows) {
+        final owned = receipts.read();
+        for (final version in versions.keys) {
+          if (!owned.containsKey(version)) continue;
+          final original = owner._release(item, version);
+          require(
+            _ReleaseTree(original).scan(checkIdle: true) == owned[version],
+          );
+          movedSeals[version] = _ReleaseTree(
+            Directory(copyPath(original)),
+          ).scan();
+        }
+      }
+      _checkCancelled();
       activate(item, source, dest);
       committed = true;
+      if (movedSeals.isNotEmpty) {
+        try {
+          receipts.commit(movedSeals);
+        } catch (_) {
+          return 'Moved. Cleanup deferred. Original files kept.';
+        }
+      }
       // Delete only the files inspected above. Never recursively delete a
       // previous installation that might now contain additional user files.
       try {
