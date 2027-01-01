@@ -1,8 +1,8 @@
-# Shadow Strike Arena • 0.6.7 • Linux x86_64 Development • Blade network build 0.6.0-dev3
+# Shadow Strike Arena • 0.6.8 • Windows x86_64 Development • Blade network build 0.6.0-dev3
 
-Install using a compatible Core Development build. For manual installs, unpack into a separate directory. Keep the executable, PCK, shared library, purr folder and notices together. Start ShadowStrikeArena.x86_64. On a Steam Deck you can add this executable to Steam as a non-Steam game. Physical Deck, Windows, macOS, Android and real wireless play have not been tested for this candidate.
+Install using a compatible Core Development build. For manual installs, unpack into a separate directory. Keep the executable, PCK, extension DLL, purr folder and notices together. Start ShadowStrikeArena.exe. Physical PCs and wireless networks have not been tested for this candidate.
 
-The normal game remains available. Every launch starts on Standard LAN. Local Duel shows each returning player's actual shadow to both people sharing the screen. Move left or right along the rail for three seconds. The game reads and saves ordinary loadouts in the existing user profile. The trial ignores those loadouts during its own fights. For a completely separate profile, run from a shell in the extracted folder with `XDG_DATA_HOME="$PWD/playtest-data" ./ShadowStrikeArena.x86_64`.
+The normal game remains available. Every launch starts on Standard LAN. Local Duel shows each returning player's actual shadow to both people sharing the screen. Move left or right along the rail for three seconds. The game reads and saves ordinary loadouts in the existing user profile. The trial ignores those loadouts during its own fights.
 
 ## Trying the Blade test
 
@@ -12,9 +12,16 @@ Cheetah predicts movement and ordinary impacts and can visibly correct them. A s
 
 ## Position lab in Training
 
-Pick Blade, Aegis, Bow or Whip. Each has 16 moves you can use in any order. Try Light (X on gamepad, H on keyboard 1) or Heavy (Y or J) with the stick centered, left or right, up or down. Repeat in the air. Watch where the opponent goes after contact and aim your next attack there.
+Pick any of the five weapons. Press View or C to start Position lab and cycle through the situations. Click the left stick or press R to retry. Each weapon has 16 moves you can use in any order. Try Light (X on gamepad, H on keyboard 1) or Heavy (Y or J) with the stick centered, left or right, up or down. Repeat in the air. Watch where the opponent goes after contact and aim your next attack there.
 
-Standard LAN starts by default. Both players need Standard LAN protocol 14. Use Standard for positional Blade, Aegis, Bow and Whip moves. The separate experimental Cheetah test retains its classic Blade moves and network build 0.6.0-dev3.
+Standard LAN starts by default. Both players need Standard LAN protocol 15. Use Standard for all five positional movesets. The separate experimental Cheetah test retains its classic Blade moves and network build 0.6.0-dev3.
+
+## Nunchucks attacks
+
+* On the ground, center the stick and press X for Tap up close. Press Left or Right + X to step in with Rush. Up + X lifts with Pop. Down + X retreats with Slip.
+* Center the stick and press Y for Double beat. The two swings have a gap between them. Watch whether the opponent stays in range for the second hit.
+* Hold Left or Right + Y to charge Drive, a longer lunge. Use Up + Y for Windmill against an opponent overhead. Down + Y starts Pivot behind you and finishes in front.
+* In the air, Down + X can bounce you back up on a hit. Bounce spends your aerial recovery when available. Save that recovery for Up + Y if you need Spiral to return to the stage.
 
 ## Whip attacks
 
@@ -44,8 +51,4 @@ After a throw, you can dodge once the throwing motion ends. You must catch the s
 
 ## Tap, hold or let go
 
-Tap X or Y for the normal timing. On most attacks, hold the button through startup to charge for up to 45 extra ticks (0.75 seconds). Release when the opponent comes into range or hold until the attack releases automatically. Airborne Up + Heavy recovery and the linked Nunchucks attacks keep their fixed timing.
-
-## Nunchucks
-
-Nunchucks keep the Combo drill. Land both steps shown and wait for both Twin spark hits. Release left and right and tap Down + Light to turn upward with Switchback. The opponent can dodge after Twin spark.
+Tap X or Y for the normal timing. On most attacks, hold the button through startup to charge for up to 45 extra ticks (0.75 seconds). Release when the opponent comes into range or hold until the attack releases automatically. Airborne Up + Heavy recovery keeps its fixed timing.
