@@ -103,10 +103,12 @@ return http.Response(jsonEncode(r.url.path.endsWith('/releases')?[release(app).j
     shadowGames: shadow,
   );
   runApp(CoreApp(library: library));
-  await library.init();
-await preferences.setBool("autoUpdate.sample.stable",true);
-await preferences.setBool("autoUpdate.pending.sample.stable",true);
-await preferences.setString("autoUpdate.job.sample.stable","existing");
+  await preferences.setBool('release.development.sample',true);
+await library.init();
+library.states['sample']!.releases=[release(app)];
+await preferences.setBool("autoUpdate.sample.dev",true);
+await preferences.setBool("autoUpdate.pending.sample.dev",true);
+await preferences.setString("autoUpdate.job.sample.dev","existing");
 await library.pollDevice(statusOnly:true);
 Future<void> page(String label)async{
 await Future<void>.delayed(const Duration(seconds:3));
@@ -129,7 +131,7 @@ GestureBinding.instance.handlePointerEvent(PointerDownEvent(position:pos!));
 GestureBinding.instance.handlePointerEvent(PointerUpEvent(position:pos!));
 }
 await page('Library'); tap('Updates');
-await page('Updates'); tap('Sample');
+await page('Updates'); tap('TipStroke');
 await page('Detail'); device.offline=true;
 await library.pollDevice(statusOnly:true);
 await WidgetsBinding.instance.handlePopRoute();
@@ -150,7 +152,7 @@ class CoreApp extends StatelessWidget {
 
 const app = Project(
   id: 'sample',
-  name: 'Sample',
+  name: 'TipStroke',
   description: '',
   repository: 'owner/sample',
   packageId: 'dev.khonager.core.dev',
@@ -168,8 +170,8 @@ final previous = 'sha256:${'b' * 64}';
 
 Release release(
   Project project, {
-  String version = '2.0.0',
-  bool dev = false,
+  String version = '2.0.0-dev.1',
+  bool dev = true,
   int id = 45,
   String name = 'Sample-universal.apk',
 }) {
@@ -202,7 +204,7 @@ class Probe extends Device {
  @override
  Future<Map<String,dynamic>> status(String id,String? pkg)async{
  final row=await super.status(id,pkg);
- if(id=='sample.stable')row.addAll({'phase':'downloading','transferId':'existing','targetDigest':digest,'assetApi':release(app).apks.single['url'],'releaseTag':'v2.0.0','progress':offline ? 0.53 : 0.28,if(offline)'recovery':'offline'});
+ if(id=='sample.dev')row.addAll({'phase':'downloading','transferId':'existing','targetDigest':digest,'assetApi':release(app).apks.single['url'],'releaseTag':'dev','progress':offline ? 0.53 : 0.28,if(offline)'recovery':'offline'});
  return row;
  }
  @override

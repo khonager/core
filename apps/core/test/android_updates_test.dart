@@ -461,7 +461,7 @@ void main() {
       final item = queue.rows.single.item;
       expect(item.development, isTrue);
       expect(source.live(item)?.transfer.progress, .28);
-      phone.transfers[key]!['targetDigest'] = previous;
+      phone.transfers[key]!['targetDigest'] = 'sha256:${'c' * 64}';
       await library.pollDevice(statusOnly: true);
       expect(source.live(item), isNull);
       phone.transfers['sample.stable'] = phone.transfers.remove(key)!
