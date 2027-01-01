@@ -27,10 +27,34 @@ class _UpdatesScreenState extends State<UpdatesScreen>
       widget.source is AndroidUpdates ? widget.source as AndroidUpdates : null;
   late final queue = widget.shared ?? UpdateQueue(widget.source, confirm);
 
+  late String previousJobs;
+  String get jobs =>
+      android?.library.downloads.entries
+          .where(
+            (e) => const {
+              'ready',
+              'downloading',
+              'installing',
+            }.contains(e.value['phase']),
+          )
+          .map((e) => '${e.key}:${e.value['transferId']}:${e.value['phase']}')
+          .join('|') ??
+      '';
+  void syncTransfers() {
+    final next = jobs;
+    if (next == previousJobs) return;
+    previousJobs = next;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !queue.busy) queue.scan(refresh: false);
+    });
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    previousJobs = jobs;
+    android?.library.addListener(syncTransfers);
     // A details page can still be listening while this route is built.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !queue.busy) queue.scan();
@@ -47,6 +71,7 @@ class _UpdatesScreenState extends State<UpdatesScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    android?.library.removeListener(syncTransfers);
     if (widget.shared == null) queue.dispose();
     super.dispose();
   }
@@ -288,9 +313,10 @@ class _UpdatesScreenState extends State<UpdatesScreen>
       );
     }
 
-    final live = phone?.live(item);
-    final external = live != null && !r.owned;
+    final live = r.owned ? null : phone?.live(item);
+    final external = live != null && !(live.phase == 'ready' && r.eligible);
     final status = live?.transfer.label ?? r.label;
+    final bytes = live?.transfer.progress;
     final active = identical(queue.active, r);
     final busy = live != null || active && r.stage != UpdateStage.review;
     final version = '${item.installed} to ${item.version}';
@@ -318,8 +344,9 @@ class _UpdatesScreenState extends State<UpdatesScreen>
           TextButton(
             style: buttonStyle,
             onPressed: () {
-              if (phone?.live(item)?.job == live.job)
+              if (phone?.live(item)?.job == live.job) {
                 phone!.library.resumeDownload(live.key);
+              }
             },
             child: Text(retry),
           ),
@@ -327,10 +354,10 @@ class _UpdatesScreenState extends State<UpdatesScreen>
           style: buttonStyle,
           onPressed: () async {
             if (phone?.live(item)?.job != live.job ||
-                phone?.live(item)?.phase != 'downloading')
+                phone?.live(item)?.phase != 'downloading') {
               return;
+            }
             await phone!.library.cancelDownload(live.key);
-            if (mounted && !queue.busy) await queue.scan(refresh: false);
           },
           child: const Text('Cancel'),
         ),
@@ -472,7 +499,12 @@ class _UpdatesScreenState extends State<UpdatesScreen>
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: Text(
-                      status,
+                      bytes != null &&
+                              size != null &&
+                              live?.phase == 'downloading'
+                          ? '$status · ${updateSize((size * bytes).round())} of ${updateSize(size)}'
+                          : status,
+                      semanticsLabel: status,
                       style: text.bodySmall?.copyWith(
                         color: r.stage == UpdateStage.failed
                             ? CoreColors.red

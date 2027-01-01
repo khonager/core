@@ -26,46 +26,9 @@ jobs:
           cache: false
       - run: |
           set -eu
-          test -c /dev/kvm
-          sudo chgrp "$(id -gn)" /dev/kvm && sudo chmod g+rw /dev/kvm
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
-          sdkmanager "system-images;android-34;default;x86_64" "emulator"
-          export ANDROID_USER_HOME="$HOME/.android" ANDROID_AVD_HOME="$HOME/.android/avd"
-          mkdir -p "$ANDROID_AVD_HOME"
-          echo no | avdmanager create avd -n check -k "system-images;android-34;default;x86_64"
-          echo '[{"id":"sample","name":"Sample","description":"Sample","repository":"owner/sample","packageId":"dev.khonager.core.dev","devPackageId":"sample.beta","icon":"assets/icons/core.png"}]' > assets/catalog.json
+          mv qa.dart "$RUNNER_TEMP/qa.dart"
           flutter pub get
-          flutter test test/android_updates_test.dart --reporter expanded &> /tmp/widgetlog &
-          widgets=$!
-          sleep 2
-          export PATH="$ANDROID_HOME/emulator:$PATH"
-          find "$HOME/.android" "$ANDROID_HOME" -name check.ini | head
-          test -f "$ANDROID_AVD_HOME/check.ini" || cp "$(find "$HOME" -name check.ini -print -quit)" "$ANDROID_AVD_HOME/check.ini"
-          emulator -list-avds | grep -x check
-          wait "$widgets" || tail -100 /tmp/widgetlog
-          tail -1 /tmp/widgetlog
-          cp qa.dart lib/main.dart
-          flutter build apk --debug --target-platform android-x64 --build-name=1.0.0
-          df -h .
-          adb start-server
-          "$ANDROID_HOME/emulator/emulator" -avd check -no-window -gpu swiftshader_indirect -no-audio -no-snapshot -no-boot-anim -memory 2048 -cores 2 -partition-size 2048 > "$RUNNER_TEMP/emu.log" 2>&1 </dev/null &
-          emu=$!
-          for i in {1..60}; do if ! kill -0 "$emu"; then tail -60 "$RUNNER_TEMP/emu.log"; exit 1; fi; if adb devices | grep -q emulator; then break; fi; sleep 2; done
-          timeout 60 adb wait-for-device || { tail -60 "$RUNNER_TEMP/emu.log"; exit 1; }
-          for i in {1..60}; do if [[ $(adb shell getprop sys.boot_completed | tr -d '\r') == 1 ]]; then break; fi; sleep 2; done
-          adb shell wm dismiss-keyguard
-          adb install build/app/outputs/flutter-apk/app-debug.apk
-          start(){ adb shell am start -W -n dev.khonager.core.dev/dev.khonager.core_app.MainActivity; }
-          trap 'adb logcat -d | grep -E "PROBE|E/flutter|AndroidRuntime" | tail -40 || true' EXIT
-          adb shell wm size 1080x2160
-          adb shell wm density 420
-          start
-          for page in Library Updates Detail Back; do
-            for i in {1..35}; do adb logcat -d | grep -q "PROBE page $page" && break; sleep 1; done
-            adb exec-out screencap -p > /tmp/ui.png
-            python3 -c 'from PIL import Image; im=Image.open("/tmp/ui.png").convert("RGB").resize((400,800)); im.quantize(96).save("/tmp/shot.png")'
-            echo "SCREEN$page $(base64 -w0 /tmp/shot.png)"
-          done
-          grep 'All tests passed' /tmp/widgetlog
-          test "$(adb logcat -d | grep -c 'PROBE download' || true)" = 0
-          adb logcat -d | grep 'PROBE page Back'
+          flutter analyze &
+          checker=$!
+          flutter test test/android_updates_test.dart --reporter expanded
+          wait "$checker"

@@ -396,6 +396,8 @@ void main() {
   testWidgets('automatic APK progress follows Updates to detail and back', (
     tester,
   ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 740));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     const key = 'sample.stable';
     phone.transfers[key] = {
       'phase': 'downloading',
@@ -413,12 +415,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Updates'));
     await tester.pumpAndSettle();
-    expect(find.text('Downloading · 28%'), findsOneWidget);
+    expect(find.textContaining('Downloading · 28%'), findsOneWidget);
     expect(find.text('Finish the current update in Android.'), findsNothing);
     final before = requests.length;
     await tester.tap(find.text('Sample').last);
     await tester.pumpAndSettle();
-    expect(find.text('Downloading · 28%'), findsWidgets);
+    expect(find.textContaining('Downloading · 28%'), findsWidgets);
     phone.transfers[key] = {
       ...phone.transfers[key]!,
       'progress': .53,
@@ -427,7 +429,10 @@ void main() {
     await library.pollDevice(statusOnly: true);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('Offline · Waiting for internet · 53%'), findsOneWidget);
+    expect(
+      find.textContaining('Offline · Waiting for internet · 53%'),
+      findsOneWidget,
+    );
     expect(requests.length, before);
     await tester.tap(find.text('Cancel').last);
     await tester.pumpAndSettle();
