@@ -41,11 +41,11 @@ class _Pin {
 }
 
 const _base = _Pin(
-  '0.6.7',
-  984856812,
-  52337171,
-  '4f557b9087b53668e7d36e232c10114235282b11d219251cd9c7c9bbf1682bb9',
-  'ec8f8e5476e44d22f6528d22d0b826fc7d44b3a99fb26d90a9c3f0db014a3c53',
+  '0.6.8',
+  984943372,
+  52343992,
+  '3fd26bc11dddfae1684589ee090506a21b5a7e3c4faed4bab49cb8f55f345f6d',
+  '26944f99a2a39cb5d5792180ab0fa1988f2435940200ab6ff40079ce48458cd5',
 );
 
 const _flat = _Pin(
@@ -102,14 +102,14 @@ const _item = Item.shadow;
 const _id = 'shadow-strike-arena';
 const _folder = 'ShadowStrikeArena-Windows';
 const _digest =
-    '3fd26bc11dddfae1684589ee090506a21b5a7e3c4faed4bab49cb8f55f345f6d';
+    '0dbeb15b97b401bb416f9f7876aab53810ee3c99fabee03e9a66316bb87c8781';
 const _pack =
-    '26944f99a2a39cb5d5792180ab0fa1988f2435940200ab6ff40079ce48458cd5';
+    '29f90b7a7b7c15982666b59eb8812cbc6fd8af2843a3b0beef850778ebed2f3c';
 
 // SHA-256 of sorted UTF-8 lines: archive path, length and raw SHA-256,
 // tab-delimited and LF terminated. Independently derived from publisher ZIP.
 const _inventory =
-    '66de6e00104561cfc5e794353c0f4915d3ad69e4f461abe5e1aa9e109a269cd6';
+    'f314cc718a8080ff3380754ba9d1b7bf5baf9fa6fb811024ca08dc773dc92a65';
 
 Future<void> _verifyFiles(File exe, {String inventory = _inventory}) async {
   final root = exe.parent.parent;
@@ -135,7 +135,7 @@ Future<void> _verifyFiles(File exe, {String inventory = _inventory}) async {
 Future<void> _native(File exe, Directory profile, String version) async {
   expect(exe.uri.pathSegments.last, 'ShadowStrikeArena.exe');
   final log = File('${profile.path}/boot-$version.log');
-  final verify = version == '0.6.8';
+  final verify = version == '0.6.9';
   final result = await Process.run(
     exe.path,
     [
@@ -184,7 +184,7 @@ Future<void> _rejectDamage(WindowsGames games, Project p, File exe) async {
     await dll.writeAsBytes([...original]..[0] ^= 1, flush: true);
     await reject();
     // The production Play path must fail before Process.start.
-    await expectLater(games.launchLocal(p, '0.6.8'), throwsA(anything));
+    await expectLater(games.launchLocal(p, '0.6.9'), throwsA(anything));
   } finally {
     await dll.writeAsBytes(original, flush: true);
   }
@@ -202,14 +202,14 @@ Future<void> _rejectDamage(WindowsGames games, Project p, File exe) async {
   } finally {
     await child.delete();
   }
-  expect(await games.installed(_item), '0.6.8');
+  expect(await games.installed(_item), '0.6.9');
   await _verifyFiles(games.verifiedExecutable!);
 }
 
 void main() {
   final env = Platform.environment;
   final step = env['CORE_TEST_SHADOW_STEP'];
-  test('Managed Windows ShadowStrike 0.6.8 ($step)', () async {
+  test('Managed Windows ShadowStrike 0.6.9 ($step)', () async {
     expect(Platform.isWindows, isTrue);
     expect(env['GITHUB_ACTIONS'], 'true');
     expect(env['RUNNER_ENVIRONMENT'], 'github-hosted');
@@ -230,7 +230,7 @@ void main() {
     } else {
       expect(profile.existsSync(), isTrue);
     }
-    const target = _Pin('0.6.8', 984943372, 52343992, _digest, _pack);
+    const target = _Pin('0.6.9', 985174633, 52349374, _digest, _pack);
     expect(target.id, greaterThan(_base.id));
     final client = _Public(GameCatalog.endpoint, {
       step == 'seed' ? _base.url : target.url,
@@ -298,13 +298,13 @@ void main() {
       await _verifyFiles(
         old,
         inventory:
-            '1d320bb61d721b0aa126d3d44712513cb8c2739b4da5d67fae0db07996586bde',
+            '66de6e00104561cfc5e794353c0f4915d3ad69e4f461abe5e1aa9e109a269cd6',
       );
       await _native(old, profile, _base.version);
       await marker().create(exclusive: true);
       await marker().writeAsString('preserve', flush: true);
       stdout.writeln(
-        'PASS preview.31 anonymous install 0.6.7, native 300-frame launch, save marker',
+        'PASS preview.32 anonymous install 0.6.8, native 300-frame launch, save marker',
       );
       return;
     }
@@ -319,17 +319,17 @@ void main() {
       expect(client.assets, isEmpty);
       await _verifyFiles(
         File(
-          '${profile.path}/CoreManagedGames/ShadowStrikeArena-0.6.8/$_folder/ShadowStrikeArena.exe',
+          '${profile.path}/CoreManagedGames/ShadowStrikeArena-0.6.9/$_folder/ShadowStrikeArena.exe',
         ),
       );
       stdout.writeln(
-        'PASS preview.31 refuses newer install without downgrade, launcher and 16 files intact',
+        'PASS preview.32 refuses newer install without downgrade, launcher and 16 files intact',
       );
       return;
     }
     expect(games.keepPrevious(_item), isFalse);
     target.verify(selected);
-    expect(selected.sha, '6f5b8bb4aae223d837be3d5c8bf41abe126888e7');
+    expect(selected.sha, 'a929a5078fe35e0d149bb2fa6cb33a3f0c182ab4');
     expect(games.localOffer(project, false)?.version, isNot(target.version));
     expect(await games.installed(_item), _base.version);
     final old = games.verifiedExecutable!;
@@ -409,7 +409,7 @@ void main() {
     await queue.scan(refresh: false);
     expect(queue.rows, isEmpty);
     stdout.writeln(
-      'PASS cancellation, queue retry 0.6.7 to 0.6.8, duplicate tap and single transfer, current only and retained profile',
+      'PASS cancellation, queue retry 0.6.8 to 0.6.9, duplicate tap and single transfer, current only and retained profile',
     );
     final clean = await profile.createTemp('fresh ');
     final fresh = WindowsGames(lib, profile: clean);
