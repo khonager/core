@@ -51,23 +51,12 @@ internal class ApkTransfer(
 
     private fun interrupted() = cancelled.get() || stopped()
 
-    var interruptedNetwork = false
-        private set
-
-    private fun interruptedRead(): Transfer {
-        interruptedNetwork = true
-        return Transfer.RETRY
-    }
-
     fun run(source: String): Transfer = try {
         download(URL(source))
     } catch (_: MalformedURLException) {
         Transfer.INVALID
-    } catch (e: IOException) {
-        if (e is javax.net.ssl.SSLException || e is java.net.ProtocolException) Transfer.INVALID
-        else if (e is java.net.SocketException || e is java.net.SocketTimeoutException ||
-            e is java.net.UnknownHostException || e is java.io.EOFException || e is java.net.NoRouteToHostException) interruptedRead()
-        else Transfer.RETRY
+    } catch (_: IOException) {
+        Transfer.RETRY
     }
 
     private fun download(source: URL): Transfer {
@@ -161,8 +150,7 @@ internal class ApkTransfer(
                 while (output.filePointer < size) {
                     if (interrupted()) return Transfer.RETRY
                     val count = input.read(buffer)
-                    if (interrupted()) return Transfer.RETRY
-                    if (count <= 0) return interruptedRead()
+                    if (count <= 0 || interrupted()) return Transfer.RETRY
                     val remaining = size - output.filePointer
                     if (count > remaining) return Transfer.INVALID
                     // With chunked framing, require EOF before committing the

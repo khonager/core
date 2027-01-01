@@ -6,29 +6,8 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 18
-    defaults:
-      run:
-        working-directory: apps/core
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.47.0'
-          channel: stable
-          cache: false
-      - run: |
-          set -eu
-          flutter pub get
-          flutter analyze > "$RUNNER_TEMP/analysis.log" 2>&1 || { tail -40 "$RUNNER_TEMP/analysis.log"; exit 1; }
-          flutter test --no-pub -r expanded test/apk_recovery_test.dart test/android_updates_test.dart test/core_updater_test.dart test/linux_download_test.dart test/linux_game_test.dart test/linux_updates_test.dart test/updates_screen_test.dart
-          flutter build apk --debug --target-platform android-x64
-          cd android
-          bash gradlew :app:testDebugUnitTest --tests 'dev.khonager.core_app.Apk*' --console=plain
+    uses: ./.github/workflows/flutter-quality.yml
+    with:
+      flutter-version: '3.47.0'
+      working-directory: apps/core
+      format-paths: 'lib/data/linux_download.dart lib/data/linux_game.dart lib/data/core_updater.dart lib/ui/linux_home.dart lib/data/deck_updates.dart test/linux_game_test.dart test/network_recovery_test.dart'

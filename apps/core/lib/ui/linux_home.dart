@@ -748,13 +748,20 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
         builder: (context) => LibraryScreen(
           library: widget.library,
           filter: filter,
-          linuxGames: () => games.map((g) => g.project),
+          linuxGames: () => [
+            for (final g in games) g.project,
+            for (final p in widget.library.projects)
+              if (p.id == 'core') p,
+          ],
           onGames: (p) => Navigator.pop(context, p),
         ),
       ),
     );
     if (!mounted) return;
-    if (project != null) {
+    if (project?.id == 'core') {
+      await showCore();
+      if (!mounted) return;
+    } else if (project != null) {
       final next = games.indexWhere((g) => g.project.id == project.id);
       if (next >= 0) {
         setState(() {
@@ -1333,7 +1340,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
           Text('Library', style: textTheme.headlineLarge),
           const SizedBox(height: 20),
           Text(
-            otherEntries.isEmpty
+            otherEntries.isEmpty && !showCoreEntry
                 ? 'No matching titles.'
                 : 'Choose a title to see its details.',
           ),
@@ -1343,7 +1350,6 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
             if (games.any((item) => item.needsAccess))
               button('GitHub access', Icons.key_rounded, access),
           ],
-          updateControls(),
         ],
       );
     }
@@ -1458,7 +1464,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
         const SizedBox(height: 24),
         const Divider(),
         const SizedBox(height: 16),
-        updateControls(),
+
         const SizedBox(height: 26),
         Wrap(
           spacing: 24,
@@ -1514,12 +1520,13 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
   late final filter = DesktopFilter(
     library: widget.library,
     linuxAvailable: (p) =>
+        p.id == 'core' ||
         games.any((g) => g.project.id == p.id && g.hasLocalRoute),
   );
   bool visible(Project p) =>
       filter.accepts(p, widget.library.device, deck: true);
   Iterable<Project> get otherEntries => widget.library.projects.where(
-    (p) => p.linuxX64?['schema'] != 1 && visible(p),
+    (p) => p.id != 'core' && p.linuxX64?['schema'] != 1 && visible(p),
   );
   Future<void> openEntry(Project p) async {
     await Navigator.push<void>(
@@ -1583,6 +1590,13 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
       const SizedBox(height: 12),
       for (var i = 0; i < games.length; i++)
         if (visible(games[i].project)) chooser(i),
+      if (showCoreEntry)
+        button(
+          'Core',
+          Icons.apps_rounded,
+          showCore,
+          leading: Image.asset('assets/icons/core.png', width: 30, height: 30),
+        ),
       for (final entry in otherEntries)
         button(
           '${entry.name} · ${filter.label(entry, widget.library.device, deck: true)}',
@@ -1591,7 +1605,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
               : Icons.language_rounded,
           () => openEntry(entry),
         ),
-      if (!visible(game.project) && otherEntries.isEmpty)
+      if (!visible(game.project) && otherEntries.isEmpty && !showCoreEntry)
         const Text(
           'No matching titles. Try All or turn off the device filter.',
         ),
@@ -1696,6 +1710,66 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     }
   }
 
+  bool get showCoreEntry =>
+      filter.group == CatalogGroup.all || filter.group == CatalogGroup.apps;
+  Future<void> showCore() async {
+    final current = core.installer.currentVersion();
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (route) => Scaffold(
+          appBar: AppBar(title: const Text('Library')),
+          body: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Image.asset(
+                            'assets/icons/core.png',
+                            width: 72,
+                            height: 72,
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Text('Core', style: textTheme.headlineLarge),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+                      FutureBuilder<String?>(
+                        future: current,
+                        builder: (_, snapshot) => Text(
+                          snapshot.hasData
+                              ? 'Installed ${snapshot.data} · Linux / Steam Deck'
+                              : 'Linux / Steam Deck',
+                          style: textTheme.titleMedium,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Manage your apps and games. Core updates take effect when you close and reopen Core.',
+                      ),
+                      const Divider(height: 40),
+                      ListenableBuilder(
+                        listenable: Listenable.merge([core, queue, ...games]),
+                        builder: (_, child) => updateControls(),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget updateControls() {
     final job = queue.operation('core');
     if (job != null) return SharedUpdate(queue, job);
@@ -1742,16 +1816,18 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
             'Update Core',
             Icons.system_update_alt_rounded,
             gameBusy || queue.busy ? null : updateCore,
+            auto: true,
           )
         : button(
             'Check for updates',
             Icons.refresh_rounded,
             core.busy || core.checking ? null : core.check,
+            auto: true,
           );
     final title = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Core & game catalog', style: textTheme.titleMedium),
+        Text('Core updates', style: textTheme.titleMedium),
         const SizedBox(height: 4),
         Text(status, style: textTheme.bodyMedium),
       ],

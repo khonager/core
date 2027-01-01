@@ -66,7 +66,9 @@ abstract final class ShadowRuntime {
   });
 
   static bool knownArchive(String digest) =>
-      digest == archiveDigest || digest == pixelArchive || digest == protocol9Archive;
+      digest == archiveDigest ||
+      digest == pixelArchive ||
+      digest == protocol9Archive;
 
   static bool _matches(String id, String version, String digest) {
     final release = id == _project && version == _version;
@@ -109,7 +111,11 @@ abstract final class ShadowRuntime {
     String entryPoint = executable,
   }) {
     if (!_matches(id, version, digest)) return;
-    final expected = digest == protocol9Archive ? protocol9Inventory : digest == pixelArchive ? pixelInventory : inventory;
+    final expected = digest == protocol9Archive
+        ? protocol9Inventory
+        : digest == pixelArchive
+        ? pixelInventory
+        : inventory;
     if (entryPoint != executable ||
         files.length != expected.length ||
         expected.entries.any((e) => files[e.key] != e.value)) {

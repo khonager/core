@@ -99,7 +99,7 @@ jobs:
 
   publish:
     needs: linux
-    if: github.event_name == 'push' && github.ref == 'refs/heads/unstable' && github.repository == 'khonager/core'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/unstable' && github.repository == 'khonager/core' && !startsWith(github.event.head_commit.message, '[android-only] ')
     runs-on: ubuntu-22.04
     timeout-minutes: 10
     permissions:
