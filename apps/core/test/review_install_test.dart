@@ -181,12 +181,15 @@ void main() {
     );
   }
   test(
-    'optional delta header timeout falls back or reports an error',
+    'delta header timeout retries the patch without switching to full',
     () async {
       final attempts = <String>[];
       final g = await game(tmp, store, 2, [1, 2, 3], (uri) async {
         attempts.add(uri.pathSegments.last);
-        if (uri.path.endsWith('.delta.json')) await Completer<void>().future;
+        if (uri.path.endsWith('.delta.json')) {
+          if (attempts.length == 1) await Completer<void>().future;
+          throw const HttpException('Release download unavailable.');
+        }
       }, delta: true);
       g.installed = {
         'dev': true,
@@ -194,9 +197,7 @@ void main() {
         'digest': digest([42]),
       };
       await g.install();
-      expect(attempts, ['$id.delta.json', '$id-2.0.0-Linux-x86_64.tar.gz']);
-      // The synthetic fallback archive cannot install. Even if the client
-      // declines to retry, losing both the error and fallback is incorrect.
+      expect(attempts, ['$id.delta.json', '$id.delta.json']);
       expect(
         g.problem,
         isNotNull,

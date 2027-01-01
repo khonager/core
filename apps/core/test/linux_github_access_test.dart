@@ -250,6 +250,7 @@ void main() {
         final saved = await deck.storage.readAll();
         expect(saved.keys, ['github.auth']);
         expect(jsonDecode(saved['github.auth']!)['token'], 'ghu_fixture');
+        await tester.ensureVisible(find.byTooltip('Refresh'));
         await tester.tap(find.byTooltip('Refresh'));
         await tester.pumpAndSettle();
         final public = deck.requests.where(

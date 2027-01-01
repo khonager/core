@@ -51,12 +51,25 @@ internal class ApkTransfer(
 
     private fun interrupted() = cancelled.get() || stopped()
 
+    var retryAfter = 0L
+        private set
+    var interruptedNetwork = false
+        private set
+
+    private fun interruptedRead(): Transfer {
+        interruptedNetwork = true
+        return Transfer.RETRY
+    }
+
     fun run(source: String): Transfer = try {
         download(URL(source))
     } catch (_: MalformedURLException) {
         Transfer.INVALID
-    } catch (_: IOException) {
-        Transfer.RETRY
+    } catch (e: IOException) {
+        if (e is javax.net.ssl.SSLException || e is java.net.ProtocolException) Transfer.INVALID
+        else if (e is java.net.SocketException || e is java.net.SocketTimeoutException ||
+            e is java.net.UnknownHostException || e is java.io.EOFException || e is java.net.NoRouteToHostException) interruptedRead()
+        else Transfer.RETRY
     }
 
     private fun download(source: URL): Transfer {
@@ -88,6 +101,19 @@ internal class ApkTransfer(
                 }
                 val code = http.responseCode
                 if (interrupted()) return Transfer.RETRY
+                if (code == 429 || code == 503 || code == 403) {
+                    val now = System.currentTimeMillis()
+                    val delay = http.getHeaderField("Retry-After")?.trim()
+                    if (delay != null || code == 429) {
+                        val seconds = delay?.toLongOrNull()
+                        retryAfter = if (seconds != null) {
+                            if (seconds !in 0L..86400L) return Transfer.INVALID
+                            now + seconds * 1000
+                        } else http.getHeaderFieldDate("Retry-After", now + 60_000L)
+                        if (retryAfter > now + 86_400_000L) return Transfer.INVALID
+                        return Transfer.RETRY
+                    }
+                }
                 when (code) {
                     301, 302, 303, 307, 308 -> {
                         if (++redirects > 4) return Transfer.INVALID
@@ -150,7 +176,8 @@ internal class ApkTransfer(
                 while (output.filePointer < size) {
                     if (interrupted()) return Transfer.RETRY
                     val count = input.read(buffer)
-                    if (count <= 0 || interrupted()) return Transfer.RETRY
+                    if (interrupted()) return Transfer.RETRY
+                    if (count <= 0) return interruptedRead()
                     val remaining = size - output.filePointer
                     if (count > remaining) return Transfer.INVALID
                     // With chunked framing, require EOF before committing the
