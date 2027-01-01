@@ -27,10 +27,12 @@ class DetailsScreen extends StatefulWidget {
     required this.project,
     required this.library,
     this.embedded = false,
+    this.initialDevelopment,
   });
   final Project project;
   final Library library;
   final bool embedded;
+  final bool? initialDevelopment;
   @override
   State<DetailsScreen> createState() => _DetailsScreenState();
 }
@@ -68,6 +70,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
     super.initState();
     dev =
         lib.updates?.operation(p.id)?.item.development ??
+        widget.initialDevelopment ??
         lib.prefersDevelopment(p);
     lib.addListener(loadVisibleBuilds);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -88,6 +91,10 @@ class _DetailsScreenState extends State<DetailsScreen> {
 
   Future<void> loadProject() async {
     checkInstallation();
+    if (widget.initialDevelopment != null &&
+        AndroidTransfer.read(lib.downloads[lib.updateKey(p, dev)]) != null) {
+      return;
+    }
     if (lib.updates?.operation(p.id) == null) {
       await lib.refreshProject(p, automatic: true);
     }

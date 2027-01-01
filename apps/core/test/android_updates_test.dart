@@ -393,6 +393,84 @@ void main() {
     },
   );
 
+  testWidgets('automatic APK progress follows Updates to detail and back', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 740));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    const key = 'sample.stable';
+    phone.transfers[key] = {
+      'phase': 'downloading',
+      'progress': .28,
+      'transferId': 'existing',
+      'targetDigest': digest,
+      'assetApi': release(app).apks.single['url'],
+      'releaseTag': 'v2.0.0',
+    };
+    await library.preferences.setBool('autoUpdate.$key', true);
+    await library.preferences.setBool('autoUpdate.pending.$key', true);
+    await library.preferences.setString('autoUpdate.job.$key', 'existing');
+    await library.pollDevice(statusOnly: true);
+    await tester.pumpWidget(CoreApp(library: library));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Updates'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Downloading · 28%'), findsOneWidget);
+    expect(find.text('Finish the current update in Android.'), findsNothing);
+    final before = requests.length;
+    await tester.tap(find.text('Sample').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Downloading · 28%'), findsWidgets);
+    phone.transfers[key] = {
+      ...phone.transfers[key]!,
+      'progress': .53,
+      'recovery': 'offline',
+    };
+    await library.pollDevice(statusOnly: true);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Offline · Waiting for internet · 53%'),
+      findsOneWidget,
+    );
+    expect(requests.length, before);
+    await tester.tap(find.text('Cancel').last);
+    await tester.pumpAndSettle();
+    expect(phone.calls('cancel'), hasLength(1));
+    expect(phone.calls('download'), isEmpty);
+    expect(phone.calls('install'), isEmpty);
+  });
+  test(
+    'Development transfer cannot attach to a different asset or channel',
+    () async {
+      phone.versions['sample.beta'] = '1.0.0';
+      final target = release(app, dev: true, version: '2.0.0-dev.2', id: 67);
+      library.states[app.id]!.releases = [target, release(app)];
+      await library.preferences.setBool('release.development.sample', true);
+      const key = 'sample.dev';
+      phone.transfers[key] = {
+        'phase': 'downloading',
+        'progress': .28,
+        'transferId': 'existing',
+        'targetDigest': digest,
+        'assetApi': target.apks.single['url'],
+        'releaseTag': 'dev',
+      };
+      await queue.scan(refresh: false);
+      final source = queue.source as AndroidUpdates;
+      final item = queue.rows.single.item;
+      expect(item.development, isTrue);
+      expect(source.live(item)?.transfer.progress, .28);
+      phone.transfers[key]!['targetDigest'] = 'sha256:${'c' * 64}';
+      await library.pollDevice(statusOnly: true);
+      expect(source.live(item), isNull);
+      phone.transfers['sample.stable'] = phone.transfers.remove(key)!
+        ..['targetDigest'] = digest;
+      await library.pollDevice(statusOnly: true);
+      expect(source.live(item), isNull);
+      expect(phone.calls('download'), isEmpty);
+    },
+  );
   test(
     'an existing automatic job is not dispatched by opening Updates',
     () async {
