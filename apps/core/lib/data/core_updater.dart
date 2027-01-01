@@ -85,9 +85,11 @@ class CoreUpdater extends ChangeNotifier {
     error = null;
     _changed();
     try {
+      var received = 0;
       Future<File> fetch() =>
           download.fetch(coreReleaseProject, build, (value) {
-            if (value - bytes >= 131072 || value == build.size) {
+            received = value;
+            if (value < bytes || value - bytes >= 131072 || value == build.size) {
               bytes = value;
               _changed();
             }
@@ -102,7 +104,7 @@ class CoreUpdater extends ChangeNotifier {
             e is TimeoutException ||
             e is SocketException ||
             (e is HttpException && e.message == 'Incomplete transfer.');
-        if (!interrupted || bytes == 0 || download.cancelled || _disposed) {
+        if (!interrupted || received == 0 || download.cancelled || _disposed) {
           rethrow;
         }
         archive = await fetch();
