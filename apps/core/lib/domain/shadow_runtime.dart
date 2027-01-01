@@ -65,21 +65,34 @@ abstract final class ShadowRuntime {
         'sha256:adf709745331b6bc3dc8687be772892e0f021443d35c387fbf9190cd27502bad',
   });
 
+  static const protocol10Archive =
+      'sha256:4a3c2a43a445babb56e2edca5cc2f2e117f0a697f8ea98031df479a13305ba93';
+  static final protocol10Inventory = Map<String, String>.unmodifiable({
+    ...inventory,
+    'ShadowStrikeArena-Linux/PLAY.md':
+        'sha256:4550d46d7bb877567f97862f571801c2fb8c4cf4e93ab4010c8315a22ef7369a',
+    'ShadowStrikeArena-Linux/ShadowStrikeArena.pck':
+        'sha256:ce93e61d87f0ec987b6d354531d80ae16cdf788ad8328d6f545ad4e5e624345f',
+  });
+
   static bool knownArchive(String digest) =>
       digest == archiveDigest ||
       digest == pixelArchive ||
-      digest == protocol9Archive;
+      digest == protocol9Archive ||
+      digest == protocol10Archive;
 
   static bool _matches(String id, String version, String digest) {
     final release = id == _project && version == _version;
     final pixel = id == _project && version == '0.6.1';
     final protocol9 = id == _project && version == '0.6.2';
-    if (protocol9 != (digest == protocol9Archive) ||
+    final protocol10 = id == _project && version == '0.6.3';
+    if (protocol10 != (digest == protocol10Archive) ||
+        protocol9 != (digest == protocol9Archive) ||
         release != (digest == archiveDigest) ||
         pixel != (digest == pixelArchive)) {
       throw const FormatException('Unexpected Shadow Strike release identity.');
     }
-    return release || pixel || protocol9;
+    return release || pixel || protocol9 || protocol10;
   }
 
   /// LinuxStore adds the runner separately. Other releases keep their
@@ -111,7 +124,9 @@ abstract final class ShadowRuntime {
     String entryPoint = executable,
   }) {
     if (!_matches(id, version, digest)) return;
-    final expected = digest == protocol9Archive
+    final expected = digest == protocol10Archive
+        ? protocol10Inventory
+        : digest == protocol9Archive
         ? protocol9Inventory
         : digest == pixelArchive
         ? pixelInventory

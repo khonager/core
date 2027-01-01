@@ -98,6 +98,8 @@ class LinuxSelfUpdate {
   // Previous public installers and their install.sh-stripped self-update
   // equivalents. Other historic versions without proof stay untouched.
   static const _known = {
+    '56b773b9e3a1455f7c228225934927ad759e10494523392afb2a99d8aa3a007e',
+    '27424f47ec0cc335baef592989c287d9faa97e281dd0cc6924a7f41ed105dff0',
     'e2ac8c2cc8667b476f5be6eccc75c4be2eb2e3c1373bf67fc6d75a03b560d255',
     'aab177667ea71a6dd58fd01eaf2b6346d67ed5550769d95ec6d29275aea301a8',
     '6edf3530dc3befac9766c271db525c03436df189c64103751a8c0e5919beda46',
