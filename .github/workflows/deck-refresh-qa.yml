@@ -36,4 +36,4 @@ jobs:
         run: |
           flutter pub get
           flutter analyze
-          CORE_TEST_TEMP_PROFILE=1 XDG_DATA_HOME="$RUNNER_TEMP/core-gamepad-data" flutter test --reporter expanded test/deck_entry_test.dart
+          CORE_TEST_TEMP_PROFILE=1 XDG_DATA_HOME="$RUNNER_TEMP/core-gamepad-data" flutter test --reporter expanded test/deck_entry_test.dart test/linux_game_test.dart

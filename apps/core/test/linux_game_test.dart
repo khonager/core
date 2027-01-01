@@ -152,10 +152,11 @@ void main() {
   var offline = false;
   var corrupt = false;
   var body = <int>[1];
-  Future<Library> library() async {
+  Future<Library> library({List<String>? paths}) async {
     SharedPreferences.setMockInitialValues({});
     final github = GitHub(
       client: MockClient((r) async {
+        paths?.add(r.url.path);
         if (offline) throw const SocketException('offline');
         if (r.url.path.endsWith('/releases')) {
           return http.Response(
@@ -605,6 +606,66 @@ void main() {
       expect(find.textContaining('Installed  1.6.0'), findsOneWidget);
       expect(find.text('Play'), findsOneWidget);
       expect(requests, hasLength(1));
+    },
+  );
+
+  testWidgets(
+    'Deck detail rechecks only the selected installed game without installing',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      version = '1.0.0';
+      addTearDown(() => version = '1.0.0');
+      final paths = <String>[];
+      final lib = await library(paths: paths);
+      addTearDown(lib.dispose);
+      final store = _Installed();
+      const other = Project(
+        id: 'second',
+        name: 'Z game',
+        description: 'Second installed fixture.',
+        repository: 'owner/other',
+        linuxX64: {
+          'schema': 1,
+          'asset': 'Game-{version}-Linux-x86_64.tar.gz',
+          'executable': 'Test/game',
+          'files': ['Test/game.pck'],
+          'private': true,
+        },
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: GameLibrary(
+            library: lib,
+            projects: const [project, other],
+            store: store,
+            updater: _Update(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Play'), findsOneWidget);
+      expect(paths, contains('/repos/owner/other/releases'));
+      for (final next in ['1.0.0', '2.0.0']) {
+        paths.clear();
+        version = next;
+        await tester.tap(find.text('Refresh'));
+        await tester.pumpAndSettle();
+        expect(paths, ['/repos/owner/game/releases']);
+        expect(
+          find.text(
+            next == '1.0.0'
+                ? 'Checked Stable. No newer version found.'
+                : 'Checked Stable. Update available.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Play'), findsOneWidget);
+        expect(store.plays, 0);
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
     },
   );
 
