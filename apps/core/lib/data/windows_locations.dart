@@ -48,7 +48,7 @@ class _WindowsLocations {
       } on FileSystemException {
         throw _inUse;
       }
-      return await body();
+      return await runZoned(body, zoneValues: {this: true});
     } finally {
       _held.remove(path.toLowerCase());
       lock?.closeSync();
@@ -103,6 +103,10 @@ class _WindowsLocations {
   Directory root(Item item) {
     final override = read()[item.name];
     if (override == null) return base;
+    return validateRoot(item, override);
+  }
+
+  Directory validateRoot(Item item, String override) {
     final dir = Directory(override);
     require(
       dir.isAbsolute &&
@@ -199,7 +203,7 @@ class _WindowsLocations {
       rethrow;
     } catch (_) {
       const e = WindowsMoveFailure(
-        'Move stopped. Check the drive, folder permissions and installed files. The original is unchanged.',
+        'Move interrupted. Reconnect both drives and reopen the installation to check recovery.',
       );
       owner._show(e.message);
       throw e;
@@ -306,6 +310,40 @@ class _WindowsLocations {
         checkWindowsPath(e.key.path);
         final now = e.key.statSync();
         require(now.size == e.value.size && now.modified == e.value.modified);
+      }
+      // Only rebind versions with a valid original physical ownership seal.
+      final receipts = _Retention(owner, item);
+      final movedSeals = <String, String>{};
+      if (Platform.isWindows) {
+        final owned = receipts.read();
+        for (final version in versions.keys) {
+          if (!owned.containsKey(version)) continue;
+          final original = owner._release(item, version);
+          require(
+            _ReleaseTree(original).scan(checkIdle: true) == owned[version],
+          );
+          movedSeals[version] = _ReleaseTree(
+            Directory(copyPath(original)),
+          ).scan();
+        }
+      }
+      _checkCancelled();
+      if (Platform.isWindows) {
+        final txn = _WindowsCleanup(owner, item);
+        final originals = receipts.read();
+        txn.begin(
+          {for (final v in movedSeals.keys) v: originals[v]!},
+          active: expected,
+          destination: dest,
+          next: movedSeals,
+        );
+        activate(item, source, dest);
+        committed = true;
+        owner.interruption?.call('moved');
+        await txn.recover();
+        return movedSeals.length == versions.length
+            ? 'Moved and verified.'
+            : 'Copied and verified. Unreceipted originals kept in the old folder.';
       }
       activate(item, source, dest);
       committed = true;

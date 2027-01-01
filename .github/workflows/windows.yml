@@ -1,7 +1,7 @@
 name: Core Windows
 on:
   push:
-    branches: [distribution/windows-v0.1.0-preview.24]
+    branches: [distribution/windows-v0.1.0-preview.25]
 permissions:
   contents: read
 jobs:
@@ -85,7 +85,7 @@ jobs:
       - name: Compile Core
         env:
           CLIENT_ID: ${{ vars.CORE_GITHUB_CLIENT_ID }}
-        run: flutter build windows --release --dart-define="CORE_WINDOWS_PREVIEW=24" --dart-define="GITHUB_CLIENT_ID=$env:CLIENT_ID"
+        run: flutter build windows --release --dart-define="CORE_WINDOWS_PREVIEW=25" --dart-define="GITHUB_CLIENT_ID=$env:CLIENT_ID"
       - name: Verify the extracted package
         run: |
           $zip = 'Core-Windows-x64.zip'
@@ -108,7 +108,7 @@ jobs:
   publish:
     needs: [layout, package]
     runs-on: ubuntu-latest
-    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/distribution/windows-v0.1.0-preview.24' && !github.event.deleted
+    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/distribution/windows-v0.1.0-preview.25' && !github.event.deleted
     permissions:
       contents: write
     steps:
@@ -121,11 +121,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=windows-v0.1.0-preview.24
+          tag=windows-v0.1.0-preview.25
           repo="repos/$GITHUB_REPOSITORY"
           test "$(gh api "$repo/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')" = "$GITHUB_SHA"
           gh api --silent -X POST "$repo/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "Core for Windows x64 ($tag)" \
-            --notes 'Extract the entire Core ZIP and run core.exe. Unsigned Windows x64 preview. In Games choose ShadowStrikeArena → Development to install or update to 0.6.1 with pixel fighters enabled by default. This update downloads the full Windows game package. Standard is the default. Both players can opt into experimental Cheetah in Settings → LAN on the matching 0.6.1 build. Choose Blade 5/5/5 and Sunfall Shrine, then use direct IP on UDP 32744. Windows and Linux have been tested separately. A live cross-platform match has not been verified. Core verifies and manages the game files. The Updates indicator checks only installed titles on their selected channel while Core is open. Core itself remains portable. If the C++ runtime is missing, install the [Microsoft x64 Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe).' \
+            --notes 'Extract the entire Core ZIP and run core.exe. Unsigned Windows x64 preview. Core now keeps the current verified managed installation by default. Enable Keep one previous version on an installed title to retain a fallback after future updates. Uninstall requires confirmation and leaves external saves and settings alone. Legacy copies without ownership records stay in place. Reconnect moved drives before reopening. Details reuse recent display information and recheck files before actions. Core itself remains portable. If needed install the [Microsoft x64 Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe).' \
             Core-Windows-x64.zip Core-Windows-x64.zip.sha256

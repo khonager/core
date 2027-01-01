@@ -1,3 +1,5 @@
+import 'paired_actions.dart';
+import '../data/windows_snapshot.dart';
 import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import '../domain/project.dart';
@@ -28,31 +30,133 @@ class WindowsInstall extends StatefulWidget {
 }
 
 class _WindowsInstallState extends State<WindowsInstall> {
-  late final games = widget.manager ?? WindowsGames(widget.library);
+  late WindowsGames games = widget.manager ?? WindowsGames(widget.library);
   String? installed, error;
   bool working = true;
   @override
   void initState() {
     super.initState();
-    inspect();
+    restore();
   }
 
-  Future<void> inspect() async {
+  int serial = 0;
+  WindowsSnapshot get snapshot =>
+      WindowsSnapshot.forProject(widget.library, widget.project.id);
+  void restore() {
+    final cached = snapshot;
+    last = cached;
+    installed = cached.version;
+    working = installed == null;
+    error = null;
+    if (!cached.fresh) {
+      inspect(force: false);
+    } else {
+      working = false;
+    }
+  }
+
+  @override
+  void didUpdateWidget(WindowsInstall old) {
+    super.didUpdateWidget(old);
+    if (old.library != widget.library || old.manager != widget.manager) {
+      if (old.manager == null) games.dispose();
+      games = widget.manager ?? WindowsGames(widget.library);
+      last = null;
+    }
+    if (old.dev != widget.dev ||
+        old.library != widget.library ||
+        old.project.id != widget.project.id ||
+        !identical(last, snapshot)) {
+      serial++;
+      restore();
+    }
+  }
+
+  WindowsSnapshot? last;
+  Future<void> inspect({bool force = true}) async {
+    if (force) WindowsSnapshot.invalidate(widget.library, widget.project.id);
+    final pending = snapshot;
+    last = pending;
+    final request = ++serial;
     try {
-      installed = await games.installed(
-        WindowsGames.localItem(widget.project)!,
-      );
+      final item = WindowsGames.localItem(widget.project)!;
+      final next = await pending.inspect(() => games.installed(item));
+      if (!mounted || request != serial) return;
+      if (!identical(pending, snapshot)) {
+        restore();
+        setState(() {});
+        return;
+      }
+      installed = next;
       error = null;
     } on WindowsCatalogBehind {
+      if (!mounted || request != serial) return;
       installed = null;
       error =
           'A newer Windows folder needs a newer catalog. Refresh the catalog or update Core, then check again. Your files have been kept.';
     } catch (_) {
+      if (!mounted || request != serial) return;
       installed = null;
       error =
           'Could not verify the local installation. Your files have been kept.';
     }
     if (mounted) setState(() => working = false);
+  }
+
+  Future<void> uninstall() async {
+    final version = installed;
+    final item = WindowsGames.localItem(widget.project)!;
+    if (version == null || working || games.busy) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => CoreActionDialog(
+        title: Text('Uninstall ${widget.project.name}?'),
+        content: Text(
+          'Remove $version and any verified Core rollback copy. Your saves and settings outside the installation folder will stay. Core stops if it finds unrecognized files.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Uninstall'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true ||
+        !mounted ||
+        working ||
+        games.busy ||
+        version != installed) {
+      return;
+    }
+    setState(() => working = true);
+    String? failure;
+    try {
+      await games.uninstallManaged(item, version);
+    } on WindowsMoveFailure catch (e) {
+      failure = e.message;
+    } catch (_) {
+      failure =
+          'Removal could not be verified. Check the drive, close the app and try again.';
+    }
+    if (!mounted) return;
+    await inspect();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            failure ??
+                (installed == null && error == null
+                    ? 'Uninstalled.'
+                    : 'Check the installation folder.'),
+          ),
+        ),
+      );
+    }
   }
 
   Future<void> folder({required bool move}) async {
@@ -223,7 +327,33 @@ class _WindowsInstallState extends State<WindowsInstall> {
                   icon: const Icon(Icons.drive_file_move_outline),
                   label: const Text('Move installation'),
                 ),
+                if (games.supportsManagedRemoval)
+                  TextButton.icon(
+                    onPressed: working || games.busy ? null : uninstall,
+                    icon: const Icon(Icons.delete_outline),
+                    label: const Text('Uninstall'),
+                  ),
               ],
+            ),
+          if (games.supportsManagedRemoval && installed != null)
+            CheckboxListTile(
+              value: games.keepPrevious(
+                WindowsGames.localItem(widget.project)!,
+              ),
+              title: const Text('Keep one previous version after updates'),
+              onChanged: working || games.busy
+                  ? null
+                  : (v) async {
+                      await games.setKeepPrevious(
+                        WindowsGames.localItem(widget.project)!,
+                        v == true,
+                      );
+                      if (mounted) setState(() {});
+                    },
+            ),
+          if (games.cleanupDeferred)
+            const Text(
+              'Older files kept. Use Open installation folder to inspect them. Core only removes copies with matching ownership records.',
             ),
           if (games.status.isNotEmpty) Text(games.status),
           if (games.busy)

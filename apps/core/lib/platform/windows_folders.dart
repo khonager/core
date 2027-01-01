@@ -270,3 +270,65 @@ void _reveal(String path) => _shell((arena) {
     CoTaskMemFree(id);
   }
 });
+
+/// Physical identity survives a same-volume rename, unlike the pathname.
+/// Fail closed on links, unreadable IDs and files with additional hard links.
+String windowsObjectId(FileSystemEntity entry, {String? deleteIdentity}) {
+  checkWindowsPath(entry.path);
+  if (!Platform.isWindows) _unsafe();
+  return using((arena) {
+    final handle = CreateFile(
+      arena.pcwstr(windowsLocalPath(entry.path)),
+      deleteIdentity == null
+          ? FILE_READ_ATTRIBUTES
+          : FILE_READ_ATTRIBUTES | DELETE,
+      deleteIdentity == null
+          ? FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE
+          : FILE_SHARE_NONE,
+      null,
+      OPEN_EXISTING,
+      FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
+      null,
+    ).value;
+    if (handle == INVALID_HANDLE_VALUE) _unsafe();
+    try {
+      final info = arena<BY_HANDLE_FILE_INFORMATION>();
+      if (!GetFileInformationByHandle(handle, info).value) _unsafe();
+      final v = info.ref;
+      if ((v.dwFileAttributes & 0x400) != 0 ||
+          (entry is File && v.nNumberOfLinks != 1) ||
+          v.dwVolumeSerialNumber == 0 ||
+          (v.nFileIndexHigh == 0 && v.nFileIndexLow == 0)) {
+        _unsafe();
+      }
+      final id = [
+        v.dwVolumeSerialNumber,
+        v.nFileIndexHigh,
+        v.nFileIndexLow,
+        v.ftCreationTime.dwHighDateTime,
+        v.ftCreationTime.dwLowDateTime,
+        if (entry is File) ...[
+          v.ftLastWriteTime.dwHighDateTime,
+          v.ftLastWriteTime.dwLowDateTime,
+          v.nFileSizeHigh,
+          v.nFileSizeLow,
+        ],
+      ].join('-');
+      if (deleteIdentity != null) {
+        if (id != deleteIdentity) _unsafe();
+        final disposition = arena<Int32>()..value = 1;
+        if (!SetFileInformationByHandle(
+          handle,
+          FileDispositionInfo,
+          disposition,
+          sizeOf<Int32>(),
+        ).value) {
+          _unsafe();
+        }
+      }
+      return id;
+    } finally {
+      CloseHandle(handle);
+    }
+  });
+}

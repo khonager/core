@@ -1,3 +1,4 @@
+import '../data/windows_snapshot.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi' show Abi;
@@ -16,6 +17,8 @@ import 'library.dart';
 import 'linux_download.dart';
 import '../platform/windows_folders.dart';
 part 'windows_locations.dart';
+part 'windows_retention.dart';
+part 'windows_cleanup.dart';
 part 'windows_shadow.dart';
 
 // Public, reviewed x64 releases only. The remote peer has no input into the
@@ -374,6 +377,21 @@ class WindowsGames extends ChangeNotifier {
   final bool Function(File) _idle;
   late final _locations = _WindowsLocations(this);
   bool _moving = false, _moveCancelled = false;
+  bool get supportsManagedRemoval => Platform.isWindows;
+  bool cleanupDeferred = false;
+  bool keepPrevious(Item item) =>
+      library.preferences.getBool('windows.keepPrevious.${item.name}') ?? false;
+  Future<bool> setKeepPrevious(Item item, bool keep) =>
+      library.preferences.setBool('windows.keepPrevious.${item.name}', keep);
+  Future<void> uninstallManaged(Item item, String expected) =>
+      _locations.locked(() async {
+        if (busy || library.updates?.busy == true) throw _inUse;
+        WindowsSnapshot.clear(library);
+        await _WindowsCleanup(this, item).recover();
+        await _Retention(this, item).uninstall(expected);
+        WindowsSnapshot.clear(library);
+        library.changed();
+      });
   String get defaultLocation => _locations.defaultLocation;
   Future<String?> pickLocation() async => (await pickWindowsFolder())?.path;
   Future<void> setDefaultLocation(String? path) => _locations.setDefault(path);
@@ -382,7 +400,9 @@ class WindowsGames extends ChangeNotifier {
     Item item,
     String path,
     String expectedVersion,
-  ) => _locations.move(item, path, expectedVersion);
+  ) => _locations
+      .move(item, path, expectedVersion)
+      .whenComplete(() => WindowsSnapshot.clear(library));
   Future<void> openFolder(Item item) => _locations.locked(() async {
     final version = await installed(item);
     require(version != null && !_disposed);
@@ -920,7 +940,23 @@ class WindowsGames extends ChangeNotifier {
     return exe;
   }
 
+  @visibleForTesting
+  void Function(String)? interruption;
   Future<String?> installed(Item item) async {
+    if (Platform.isWindows) {
+      final txn = _WindowsCleanup(this, item);
+      if (txn.pending) {
+        if (Zone.current[_locations] == true) {
+          await txn.recover();
+        } else {
+          await _locations.locked(txn.recover);
+        }
+      }
+    }
+    return _verifiedVersion(item);
+  }
+
+  Future<String?> _verifiedVersion(Item item) async {
     _verifiedExecutable = null;
     final known = _versions(item);
     require(known.isNotEmpty);
@@ -1085,8 +1121,26 @@ class WindowsGames extends ChangeNotifier {
               (updateGuard?.call(previous, _verifiedExecutable) ?? true) &&
               _type(finalDir.path) == FileSystemEntityType.notFound,
         );
+        cleanupDeferred = false;
+        String? seal;
+        if (Platform.isWindows) {
+          try {
+            seal = _ReleaseTree(stage).scan();
+          } catch (_) {
+            cleanupDeferred = true;
+          }
+        }
+        if (Platform.isWindows && seal != null) {
+          _WindowsCleanup(this, item).activation(dest, build.version, seal);
+        }
         stage.renameSync(finalDir.path);
+        interruption?.call('installed');
         _locations.activate(item, prior, dest);
+        WindowsSnapshot.clear(library);
+        if (Platform.isWindows && seal != null) {
+          await _WindowsCleanup(this, item).recover();
+        }
+        await _Retention(this, item).register(build.version, previous, seal);
         _show(
           local
               ? 'Installed ${build.version}.'

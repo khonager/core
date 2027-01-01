@@ -40,6 +40,8 @@ class _Catalog extends Fake implements Library {
 }
 
 class _Games extends WindowsGames {
+  @override
+  bool get supportsManagedRemoval => false;
   _Games() : super(_Catalog());
   final List<String> actions = [];
   final versions = {Item.tipstroke: '0.1.3-dev.220715342', Item.odd: '1.6.0'};

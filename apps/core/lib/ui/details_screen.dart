@@ -1,3 +1,4 @@
+import '../data/windows_snapshot.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -91,7 +92,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
 
   Future<void> loadProject() async {
     if (catalogOnly) {
-      await lib.windowsCatalog!.refresh();
+      await lib.windowsCatalog!.refreshQuietly();
       return;
     }
     checkInstallation();
@@ -127,6 +128,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
 
   Future<void> refreshDetails() async {
     if (refreshingDetails) return;
+    WindowsSnapshot.invalidate(lib, p.id);
     if (catalogOnly) {
       setState(() => refreshingDetails = true);
       try {
@@ -905,6 +907,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
         body: RefreshIndicator(
           onRefresh: refreshDetails,
           child: ListView(
+            key: PageStorageKey('details-${p.id}-$dev'),
             physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.fromLTRB(
               24,

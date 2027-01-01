@@ -26,6 +26,8 @@ class _Catalog extends Fake implements Library {
 }
 
 class _Games extends WindowsGames {
+  @override
+  bool get supportsManagedRemoval => false;
   _Games(this.version) : super(_Catalog());
   String? version;
   final actions = <String>[];

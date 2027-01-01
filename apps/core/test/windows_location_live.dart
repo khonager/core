@@ -307,7 +307,37 @@ void main() {
           await verifyFolder(source, _base, old);
         },
       );
-      await games.moveInstallation(Item.tipstroke, other.path, _base);
+      final phases = <String>[];
+      void stopAt(WindowsGames manager, String phase) {
+        manager.interruption = (value) {
+          if (value == phase) {
+            phases.add(value);
+            throw StateError('Injected interruption at $value');
+          }
+        };
+      }
+
+      WindowsGames restart() {
+        final manager = WindowsGames(lib, profile: profile);
+        addTearDown(manager.dispose);
+        return manager;
+      }
+
+      const title = Item.tipstroke;
+      for (final point in ['prepared', 'moved']) {
+        stopAt(games, point);
+        await expectLater(
+          games.moveInstallation(title, other.path, _base),
+          throwsA(isA<WindowsMoveFailure>()),
+        );
+        games.interruption = null;
+        expect(phases.last, point);
+        final restored = restart();
+        expect(await restored.installed(title), _base);
+        expect(await restored.installed(title), _base);
+        expect(old.existsSync(), point == 'prepared');
+      }
+
       expect(await games.installed(Item.tipstroke), _base);
       final moved = games.verifiedExecutable!;
 
@@ -371,6 +401,45 @@ void main() {
       await updates.scan(refresh: false);
       expect(updates.rows, isEmpty);
       expect(await games.installed(Item.tipstroke), _target);
+      final marker = File('${profile.path}/CoreManagedGames/Manual-copy.txt')
+        ..writeAsStringSync('keep');
+      final ledger = File(
+        '${profile.path}/CoreManagedGames/.owned-tipstroke-v1.json',
+      );
+      final missing = ledger.renameSync('${ledger.path}.test');
+      await expectLater(
+        games.uninstallManaged(title, _target),
+        throwsA(isA<WindowsMoveFailure>()),
+      );
+      expect(current.existsSync(), isTrue);
+      missing.renameSync(ledger.path);
+      for (final point in ['prepared', 'detached', 'committed']) {
+        final mgr = restart();
+        stopAt(mgr, point);
+        await expectLater(
+          mgr.uninstallManaged(title, _target),
+          throwsStateError,
+        );
+        expect(phases.last, point);
+        if (point != 'committed') {
+          expect(await restart().installed(title), _target);
+          expect(current.existsSync(), isTrue);
+        }
+      }
+      for (final point in ['deleted', 'recorded']) {
+        final mgr = restart();
+        stopAt(mgr, point);
+        await expectLater(mgr.installed(title), throwsStateError);
+        expect(phases.last, point);
+      }
+      expect(await restart().installed(title), isNull);
+      expect(await restart().installed(title), isNull);
+      expect(current.existsSync(), isFalse);
+      expect(marker.readAsStringSync(), 'keep');
+      expect(save.readAsStringSync(), 'untouched');
+      stdout.writeln(
+        'PASS cross-volume failure, switched root, receipt veto, idempotent restart $phases',
+      );
     },
     timeout: const Timeout(Duration(minutes: 8)),
   );

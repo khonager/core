@@ -1,3 +1,4 @@
+import '../data/windows_snapshot.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -95,18 +96,23 @@ class Library extends ChangeNotifier {
   Timer? _timer;
   // A commit can finish after Android reports cancellation or loses a callback.
   final _settling = <String, (String, int)>{};
+  void _catalogChanged() {
+    WindowsSnapshot.clear(this);
+    changed();
+  }
+
   void changed() {
     if (!_disposed) notifyListeners();
   }
 
   Future<void> init() async {
     if (device.windowsX64) {
-      gameCatalog?.addListener(changed);
-      extraGames?.addListener(changed);
+      gameCatalog?.addListener(_catalogChanged);
+      extraGames?.addListener(_catalogChanged);
       unawaited(extraGames?.refresh());
-      gramGames?.addListener(changed);
+      gramGames?.addListener(_catalogChanged);
       unawaited(gramGames?.refresh());
-      windowsCatalog?.addListener(changed);
+      windowsCatalog?.addListener(_catalogChanged);
       unawaited(windowsCatalog?.refresh());
       unawaited(gameCatalog?.refresh());
     }
@@ -797,7 +803,10 @@ class Library extends ChangeNotifier {
 
   Future<bool> rememberChannel(Project p, bool dev) async {
     final saved = await preferences.setBool('release.development.${p.id}', dev);
-    if (saved && device.windowsX64) changed();
+    if (saved && device.windowsX64) {
+      WindowsSnapshot.invalidate(this, p.id);
+      changed();
+    }
     return saved;
   }
 
@@ -1004,6 +1013,7 @@ class Library extends ChangeNotifier {
     } finally {
       _changingAccount = false;
     }
+    WindowsSnapshot.clear(this);
     await _clearAccountCache();
   }
 
