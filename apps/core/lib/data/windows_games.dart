@@ -1,3 +1,4 @@
+import '../data/windows_snapshot.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi' show Abi;
@@ -375,6 +376,7 @@ class WindowsGames extends ChangeNotifier {
   final bool Function(File) _idle;
   late final _locations = _WindowsLocations(this);
   bool _moving = false, _moveCancelled = false;
+  bool get supportsManagedRemoval => Platform.isWindows;
   bool cleanupDeferred = false;
   bool keepPrevious(Item item) =>
       library.preferences.getBool('windows.keepPrevious.${item.name}') ?? false;
@@ -383,7 +385,9 @@ class WindowsGames extends ChangeNotifier {
   Future<void> uninstallManaged(Item item, String expected) =>
       _locations.locked(() async {
         if (busy || library.updates?.busy == true) throw _inUse;
+        WindowsSnapshot.clear(library);
         await _Retention(this, item).uninstall(expected);
+        WindowsSnapshot.clear(library);
         library.changed();
       });
   String get defaultLocation => _locations.defaultLocation;
@@ -394,7 +398,9 @@ class WindowsGames extends ChangeNotifier {
     Item item,
     String path,
     String expectedVersion,
-  ) => _locations.move(item, path, expectedVersion);
+  ) => _locations
+      .move(item, path, expectedVersion)
+      .whenComplete(() => WindowsSnapshot.clear(library));
   Future<void> openFolder(Item item) => _locations.locked(() async {
     final version = await installed(item);
     require(version != null && !_disposed);
@@ -1108,6 +1114,7 @@ class WindowsGames extends ChangeNotifier {
         }
         stage.renameSync(finalDir.path);
         _locations.activate(item, prior, dest);
+        WindowsSnapshot.clear(library);
         await _Retention(this, item).register(build.version, previous, seal);
         _show(
           local

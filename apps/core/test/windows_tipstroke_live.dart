@@ -65,6 +65,7 @@ class _Public extends http.BaseClient {
   final assets = <Uri>[];
   int checks = 0;
   bool offline = false;
+  bool fail=false;
   List<int>? _candidate;
   @override
   Future<http.StreamedResponse> send(http.BaseRequest r) {
@@ -95,6 +96,7 @@ class _Public extends http.BaseClient {
         );
       }
     } else if (allowed.contains(u)) {
+      if(fail)return Future.value(http.StreamedResponse(const Stream.empty(),404));
       assets.add(u);
     } else if (!const {
       'release-assets.githubusercontent.com',
@@ -244,7 +246,8 @@ void main() {
       final profile = await Directory(env['LOCALAPPDATA']!)
           .createTemp('Core QA ');
       addTearDown(() => profile.delete(recursive: true));
-      final client = _Public(WindowsCatalog.endpoint, {base.url, next.url});
+      final earlier=Uri.parse('https://github.com/khonager/TipStroke/releases/download/windows-v0.1.4-dev.220807497/TipStroke-Windows-x64.zip');
+      final client = _Public(WindowsCatalog.endpoint, {earlier,base.url, next.url});
       final previous = await client.previous(base, next);
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
@@ -254,11 +257,14 @@ void main() {
               .map(Project.fromJson)
               .singleWhere((p) => p.id == id)
               .windowsReleaseProject;
+      final start=jsonDecode(previous) as Map;
+      (start['releases'] as List).removeLast();
+      start['revision']=15;
       final lib = Library(
         preferences: prefs,
         github: GitHub(client: client),
         device: Device(),
-        windowsCatalog: WindowsCatalog(prefs, client, previous),
+        windowsCatalog: WindowsCatalog(prefs,client,jsonEncode(start)),
       )..projects = [project];
       addTearDown(lib.dispose);
       expect(lib.github.connected, isFalse);
@@ -276,15 +282,36 @@ void main() {
       await save.create(exclusive: true);
       addTearDown(() => save.delete());
       await save.writeAsString('preserve');
+      expect(games.keepPrevious(item),false);
+      await games.setKeepPrevious(item,true);
+      final earliest=games.localOffer(project,true)!;
+      expect(earliest.version,'0.1.4-dev.220807497');
+      await games.installLocal(project,approved:earliest);
+      expect(await games.installed(item),earliest.version,reason:games.status);
+      final oldest=games.verifiedExecutable!;
+      expect(client.assets,[earlier]);
+      client.assets.clear();
+      client._candidate=utf8.encode(previous);
+      await lib.windowsCatalog!.refresh(force:true);
+      client._candidate=null;
+      expect(client.checks,2);
+      
       final first = games.localOffer(project, true)!;
+      client.fail=true;
+      await games.installLocal(project,approved:first);
+      expect(await games.installed(item),earliest.version);
+      expect(oldest.existsSync(),true);
+      client.fail=false;
+      final manualCopy=File('${profile.path}/Manual.txt')..writeAsStringSync('manual');
+      
       base.verify(first);
-      expect(await games.installed(item), isNull);
+      expect(await games.installed(item), earliest.version);
       await games.installLocal(project, approved: first);
       expect(await games.installed(item), base.version, reason: games.status);
-      final old = games.verifiedExecutable!;
+      final old = games.verifiedExecutable!;expect(oldest.existsSync(),isTrue);
       expect(client.assets, [base.url]);
       await queue.scan();
-      expect(client.checks, 2);
+      expect(client.checks, 3);
       expect(lib.windowsCatalog!.recentlyVerified, isTrue);
       next.verify(games.localOffer(project, true)!);
       expect(queue.rows.single.item.version, next.version);
@@ -330,7 +357,8 @@ void main() {
       expect(await games.installed(item), next.version, reason: games.status);
       final current = games.verifiedExecutable!;
       expect(current.path, isNot(old.path));
-      expect(old.existsSync(), isFalse,reason:'Ownership pruning deferred: ${games.cleanupDeferred}');
+      expect(oldest.existsSync(), isFalse);
+      expect(old.existsSync(), isTrue,reason:'Ownership pruning deferred: ${games.cleanupDeferred}');
       await launch(current, next.version);
       expect(await save.readAsString(), 'preserve');
       await queue.scan(refresh: false);
@@ -348,14 +376,14 @@ void main() {
       expect(cached.current.revision, 17);
       expect(cached.current.offer(id, true)?.id, next.id);
       await cached.refreshQuietly();
-      expect(client.checks, 2);
+      expect(client.checks, 3);
       client.offline = true;
       await cached.refresh(force: true);
       expect(cached.stale, isTrue);
       expect(cached.current.offer(id, true)?.id, next.id);
       expect(cached.current.offer(id, false)?.version, '0.1.3');
       await cached.refreshQuietly();
-      expect(client.checks, 3);
+      expect(client.checks, 4);
       final manual=File('${current.parent.path}/unknown-save.txt')..writeAsStringSync('keep');
       await expectLater(reopened.uninstallManaged(item,next.version),throwsA(anything));
       expect(manual.readAsStringSync(),'keep');
@@ -366,7 +394,15 @@ void main() {
       await reopened.moveInstallation(item,destination.path,next.version);
       expect(await reopened.installed(item),next.version);
       expect(reopened.verifiedExecutable!.path,startsWith(destination.path));
+      final activeRoot=Directory(reopened.location(item,next.version)).parent;
+      final missing=activeRoot.renameSync('${activeRoot.path}-offline');
+      try{
+        await expectLater(reopened.uninstallManaged(item,next.version),throwsA(anything));
+      }finally{missing.renameSync(activeRoot.path);}
+      expect(await reopened.installed(item),next.version);
       await reopened.uninstallManaged(item,next.version);
+      expect(manualCopy.readAsStringSync(),'manual');
+      stdout.writeln('PASS three releases, one previous, failed transfer, missing drive simulation, manual sentinel');
       expect(await reopened.installed(item),isNull);
       expect(await save.readAsString(),'preserve');
       stdout.writeln('PASS prune, reject unknown, move, uninstall, save');

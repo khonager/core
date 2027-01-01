@@ -1,12 +1,12 @@
 name: Verify Windows retention and uninstall
 on:
   push:
-    branches: [qa/windows-storage-r17]
+    branches: [qa/windows-retained-r17]
 permissions:
   contents: read
 jobs:
   managed:
-    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/qa/windows-storage-r17' && !github.event.deleted
+    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/qa/windows-retained-r17' && !github.event.deleted
     runs-on: windows-2022
     timeout-minutes: 15
     defaults:
@@ -28,3 +28,4 @@ jobs:
         env:
           CORE_TEST_TIPSTROKE_UPGRADE: '1'
         run: flutter test --no-pub --no-test-assets --reporter expanded --concurrency 1 test/windows_tipstroke_live.dart
+      - run: flutter test --no-pub --reporter expanded test/windows_warm_test.dart
