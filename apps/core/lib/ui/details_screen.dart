@@ -187,7 +187,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
     yield buildCard(primary, state);
     if (runs.length > 1) {
       yield ExpansionTile(
-        key: ValueKey(p.id),
+        key: PageStorageKey('workflows-${p.id}-$dev'),
         tilePadding: EdgeInsets.zero,
         title: Text('Other workflows (${runs.length - 1})'),
         children: [
@@ -337,6 +337,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
           ),
         if (steps.isNotEmpty)
           ExpansionTile(
+            key: PageStorageKey('steps-${p.id}-$dev-${run.id}'),
             tilePadding: EdgeInsets.zero,
             title: const Text('View build steps'),
             children: [

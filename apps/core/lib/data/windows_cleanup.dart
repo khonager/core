@@ -143,7 +143,19 @@ class _WindowsCleanup {
     final after = moving
         ? Map<String, String>.from(body['next'])
         : ({...before}..removeWhere((k, _) => trees.containsKey(k)));
-    require(mapEquals(owned, before) || mapEquals(owned, after));
+    if (!mapEquals(owned, before)) {
+      // A crash after receipt replacement can only leave journal removal.
+      // Never delete anything without the original ownership receipt.
+      require(phase != 'prepare' && mapEquals(owned, after));
+      for (final v in trees.keys.cast<String>()) {
+        require(
+          !exists(folder(source, v, hidden: true)) &&
+              !exists(folder(source, v)),
+        );
+      }
+      finish();
+      return;
+    }
     if (phase == 'prepare') {
       for (final v in trees.keys.cast<String>()) {
         final live = folder(source, v);

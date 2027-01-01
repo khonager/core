@@ -98,7 +98,7 @@ class _WindowsInstallState extends State<WindowsInstall> {
       if (!mounted || request != serial) return;
       installed = null;
       error =
-          'Could not verify the local installation. Your files have been kept.';
+          'Could not verify the installation. Reconnect any previous and current drives, close the app and retry.';
     }
     if (mounted) setState(() => working = false);
   }
