@@ -1,4 +1,4 @@
-# Shadow Strike Arena • 0.6.2 • Linux x86_64 Development • Blade network build 0.6.0-dev3
+# Shadow Strike Arena • 0.6.3 • Linux x86_64 Development • Blade network build 0.6.0-dev3
 
 Install using a compatible Core Development build. For manual installs, unpack into a separate directory. Keep the executable, PCK, shared library, purr folder and notices together. Start ShadowStrikeArena.x86_64. On a Steam Deck you can add this executable to Steam as a non-Steam game. Physical Deck, Windows, macOS, Android and real wireless play have not been tested for this candidate.
 
@@ -18,4 +18,14 @@ Development 0.6.2 keeps the pixel fighter, defense and movement. The CPU reads v
 * Bow — Tap down + light to land Grassline at 96 units or farther, then light and heavy on contact. A closer hit launches the opponent away instead.
 * Training — Open the combo drill for gap feedback. The familiar routes, including the Aegis return hit, keep their existing timing.
 
-Both players need Standard protocol 9 to play together. Standard is the default. The optional Cheetah test still uses Blade network build 0.6.0-dev3.
+## Attack animation and branching finishers
+
+Development 0.6.3 brings individual throws, pulls, pivots, sweeps and shooting stances to all five weapons. The original editable Draw cut and personalized pixel body remain intact. In Training, open Combo drill. Land the first two steps shown, release the horizontal direction and tap DOWN + LIGHT for a different finish. For Nunchucks, wait for both hits of Twin spark. On a controller use down + X, on keyboard S + H. Blocked hits and misses never unlock a branch.
+
+* Blade — Slipcut exits sideways instead of launching upward.
+* Aegis — Rebuff slides back and keeps the shield in hand. The heavy throw still hits on return.
+* Bow — Skimmer shot releases a low arrow and steps back.
+* Nunchucks — Switchback turns upward. The opponent can dodge after Twin spark.
+* Whip — Sling sends airborne opponents on a shallow downward path.
+
+Both players need Standard LAN protocol 10. Standard is the default. Cheetah is still the experimental classic Blade 0.6.0-dev3 network test. It uses the new poses for existing attacks and keeps the classic moveset without branching finishers.
