@@ -55,7 +55,7 @@ class CoreUpdater extends ChangeNotifier {
       final build = offer;
       if (build != null &&
           TransferIntent(cache, 'core', build, current!, 'self').matches) {
-        unawaited(update(recover: true));
+        unawaited(_update(recover: true));
       }
     } catch (_) {
       error = 'Core could not confirm this installation.';
@@ -88,7 +88,9 @@ class CoreUpdater extends ChangeNotifier {
     }
   }
 
-  Future<void> update({bool recover = false}) async {
+  Future<void> update() => _update(recover: false);
+
+  Future<void> _update({required bool recover}) async {
     final build = offer;
     if (build == null || pending || checking || busy || _disposed) return;
     final download = _transfer = LinuxDownload(
