@@ -105,9 +105,9 @@ class Library extends ChangeNotifier {
       unawaited(gameCatalog?.refresh());
     }
     try {
-      final data = jsonDecode(
-        await rootBundle.loadString('assets/catalog.json'),
-      ) as List;
+      final data =
+          jsonDecode(await rootBundle.loadString('assets/catalog.json'))
+              as List;
       projects = data
           .cast<Map<String, dynamic>>()
           .map(Project.fromJson)
@@ -140,9 +140,9 @@ class Library extends ChangeNotifier {
         }
       }
       try {
-        final saved = jsonDecode(
-          preferences.getString('commits.cache.v2') ?? '{}',
-        ) as Map<String, dynamic>;
+        final saved =
+            jsonDecode(preferences.getString('commits.cache.v2') ?? '{}')
+                as Map<String, dynamic>;
         final byId = {for (final p in projects) p.id: p};
         commits = (saved['entries'] as List? ?? [])
             .cast<Map<String, dynamic>>()
@@ -174,7 +174,8 @@ class Library extends ChangeNotifier {
           github.token = await device.readToken();
         }
       } catch (_) {
-        deviceError = 'Saved GitHub access could not be read. Reconnect from project details.';
+        deviceError =
+            'Saved GitHub access could not be read. Reconnect from project details.';
       }
       final retryAt = preferences.getInt('github.rateLimitUntil');
       if (retryAt != null) {
@@ -284,7 +285,8 @@ class Library extends ChangeNotifier {
         continue;
       }
       if (github.lowBudget) {
-        refreshNotice = 'GitHub requests are running low. Open an app to update its details.';
+        refreshNotice =
+            'GitHub requests are running low. Open an app to update its details.';
         break;
       }
       await refreshProject(project, automatic: automatic);
@@ -722,9 +724,9 @@ class Library extends ChangeNotifier {
           .where((b) => b.release.policy.project == p.id)
           .lastOrNull;
       if (app != null) return 'Latest ${app.release.version}';
-      final live = gameFeedFor(p.id)?.current.windows
-          .where((w) => w.game == p.id)
-          .lastOrNull;
+      final live = gameFeedFor(
+        p.id,
+      )?.current.windows.where((w) => w.game == p.id).lastOrNull;
       if (live != null) return 'Latest ${live.version}';
     }
     if (target == TargetPlatform.windows &&

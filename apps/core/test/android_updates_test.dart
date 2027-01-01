@@ -204,28 +204,31 @@ void main() {
       expect(phone.calls('install'), isEmpty);
     },
   );
-  test('foreground check joins concurrent calls and respects disabled, absent and paused', () async {
-    phone.afterDownload = 'downloading';
-    await library.pollDevice();
-    await library.checkEnabledUpdates();
-    expect(requests, isEmpty);
-    await library.preferences.setBool('autoUpdate.sample.stable', true);
-    await library.preferences.setBool('autoUpdate.core.dev', true);
-    library.autoForeground = false;
-    await library.checkEnabledUpdates();
-    expect(requests, isEmpty);
-    library.autoForeground = true;
-    await Future.wait([
-      library.checkEnabledUpdates(),
-      library.checkEnabledUpdates(),
-    ]);
-    expect(requests.single.path, '/repos/owner/sample/releases');
-    expect(phone.calls('download'), hasLength(1));
-    await library.cancelDownload('sample.stable');
-    await library.checkEnabledUpdates();
-    await queue.scan();
-    expect(phone.calls('download'), hasLength(1));
-  });
+  test(
+    'foreground check joins concurrent calls and respects disabled, absent and paused',
+    () async {
+      phone.afterDownload = 'downloading';
+      await library.pollDevice();
+      await library.checkEnabledUpdates();
+      expect(requests, isEmpty);
+      await library.preferences.setBool('autoUpdate.sample.stable', true);
+      await library.preferences.setBool('autoUpdate.core.dev', true);
+      library.autoForeground = false;
+      await library.checkEnabledUpdates();
+      expect(requests, isEmpty);
+      library.autoForeground = true;
+      await Future.wait([
+        library.checkEnabledUpdates(),
+        library.checkEnabledUpdates(),
+      ]);
+      expect(requests.single.path, '/repos/owner/sample/releases');
+      expect(phone.calls('download'), hasLength(1));
+      await library.cancelDownload('sample.stable');
+      await library.checkEnabledUpdates();
+      await queue.scan();
+      expect(phone.calls('download'), hasLength(1));
+    },
+  );
 
   test(
     'refresh only queries installed packages and never downloads on render',
@@ -275,93 +278,108 @@ void main() {
     },
   );
 
-  test('refuses a changed rolling asset, channel or installed identity before dispatch', () async {
-    await library.rememberChannel(app, true);
-    phone.versions['sample.beta'] = '1.0.0';
-    final state = library.states[app.id]!;
-    state.releases = [release(app, dev: true)];
-    await queue.scan(refresh: false);
-    state.releases = [release(app, dev: true, id: 23)];
-    await queue.start();
-    expect(queue.rows.single.stage, UpdateStage.failed);
-    await queue.scan(refresh: false);
-    await library.rememberChannel(app, false);
-    await queue.start();
-    expect(queue.rows.single.stage, UpdateStage.failed);
-    await library.rememberChannel(app, true);
-    phone.versions.remove('sample.beta');
-    await queue.start();
-    expect(phone.calls('download'), isEmpty);
-    expect(phone.calls('install'), isEmpty);
-  });
+  test(
+    'refuses a changed rolling asset, channel or installed identity before dispatch',
+    () async {
+      await library.rememberChannel(app, true);
+      phone.versions['sample.beta'] = '1.0.0';
+      final state = library.states[app.id]!;
+      state.releases = [release(app, dev: true)];
+      await queue.scan(refresh: false);
+      state.releases = [release(app, dev: true, id: 23)];
+      await queue.start();
+      expect(queue.rows.single.stage, UpdateStage.failed);
+      await queue.scan(refresh: false);
+      await library.rememberChannel(app, false);
+      await queue.start();
+      expect(queue.rows.single.stage, UpdateStage.failed);
+      await library.rememberChannel(app, true);
+      phone.versions.remove('sample.beta');
+      await queue.start();
+      expect(phone.calls('download'), isEmpty);
+      expect(phone.calls('install'), isEmpty);
+    },
+  );
 
-  test('verified transfer is passed to native installer exactly once, then reconciled', () async {
-    await queue.scan(refresh: false);
-    await Future.wait([queue.start(), queue.start()]);
-    expect(queue.rows.single.stage, UpdateStage.done);
-    final download = phone.calls('download').single.arguments as Map;
-    expect(download['package'], 'sample.app');
-    expect(download['size'], 1024);
-    expect(download['digest'], digest);
-    expect(download['api'], release(app).apks.single['url']);
-    expect(phone.calls('install').single.arguments, {
-      'id': 'sample.stable',
-      'job': 'job-sample.stable',
-    });
-    await queue.scan(refresh: false);
-    expect(queue.rows, isEmpty);
-  });
+  test(
+    'verified transfer is passed to native installer exactly once, then reconciled',
+    () async {
+      await queue.scan(refresh: false);
+      await Future.wait([queue.start(), queue.start()]);
+      expect(queue.rows.single.stage, UpdateStage.done);
+      final download = phone.calls('download').single.arguments as Map;
+      expect(download['package'], 'sample.app');
+      expect(download['size'], 1024);
+      expect(download['digest'], digest);
+      expect(download['api'], release(app).apks.single['url']);
+      expect(phone.calls('install').single.arguments, {
+        'id': 'sample.stable',
+        'job': 'job-sample.stable',
+      });
+      await queue.scan(refresh: false);
+      expect(queue.rows, isEmpty);
+    },
+  );
 
-  test('progress and cancel preserve installed app. Retry resumes an exact paused transfer', () async {
-    phone.afterDownload = 'downloading';
-    await queue.scan(refresh: false);
-    void cancel() {
-      if (queue.active?.progress == 0.25 && queue.current!.canCancel) {
-        queue.cancel(queue.active!);
+  test(
+    'progress and cancel preserve installed app. Retry resumes an exact paused transfer',
+    () async {
+      phone.afterDownload = 'downloading';
+      await queue.scan(refresh: false);
+      void cancel() {
+        if (queue.active?.progress == 0.25 && queue.current!.canCancel) {
+          queue.cancel(queue.active!);
+        }
       }
-    }
 
-    queue.addListener(cancel);
-    await queue.start();
-    queue.removeListener(cancel);
-    expect(queue.rows.single.stage, UpdateStage.cancelled);
-    expect(phone.calls('cancel'), hasLength(1));
-    expect(phone.calls('install'), isEmpty);
-    expect(phone.versions['sample.app'], '1.0.0');
-    phone.transfers['sample.stable'] = {
-      'phase': 'downloading',
-      'transferId': 'resumable',
-      'targetDigest': digest,
-      'assetApi': release(app).apks.single['url'],
-      'releaseTag': 'v2.0.0',
-      'recovery': 'paused',
-    };
-    await queue.start();
-    expect(queue.rows.single.stage, UpdateStage.done);
-    expect(phone.calls('download'), hasLength(1));
-    expect(phone.calls('resumeDownload').single.arguments['job'], 'resumable');
-    expect(phone.calls('install').single.arguments['job'], 'resumable');
-  });
+      queue.addListener(cancel);
+      await queue.start();
+      queue.removeListener(cancel);
+      expect(queue.rows.single.stage, UpdateStage.cancelled);
+      expect(phone.calls('cancel'), hasLength(1));
+      expect(phone.calls('install'), isEmpty);
+      expect(phone.versions['sample.app'], '1.0.0');
+      phone.transfers['sample.stable'] = {
+        'phase': 'downloading',
+        'transferId': 'resumable',
+        'targetDigest': digest,
+        'assetApi': release(app).apks.single['url'],
+        'releaseTag': 'v2.0.0',
+        'recovery': 'paused',
+      };
+      await queue.start();
+      expect(queue.rows.single.stage, UpdateStage.done);
+      expect(phone.calls('download'), hasLength(1));
+      expect(
+        phone.calls('resumeDownload').single.arguments['job'],
+        'resumable',
+      );
+      expect(phone.calls('install').single.arguments['job'], 'resumable');
+    },
+  );
 
-  test('signer rejection and denied OS prompt require explicit retry and defer Core', () async {
-    phone.versions[core.packageId!] = '0.1.0-dev.79';
-    phone.error = 'signing';
-    await queue.scan(refresh: false);
-    await queue.start();
-    expect(queue.rows.first.stage, UpdateStage.failed);
-    expect(queue.rows.last.stage, UpdateStage.ready);
-    expect(phone.calls('install'), hasLength(1));
-    expect(phone.calls('uninstall'), isEmpty);
-    phone.error = null;
-    phone.afterInstall = 'denied';
-    await queue.start(queue.rows.first);
-    expect(queue.rows.first.stage, UpdateStage.failed);
-    expect(phone.calls('install'), hasLength(2));
-    expect(phone.calls('download'), hasLength(1));
-    expect(phone.versions['sample.app'], '1.0.0');
-    await queue.scan(refresh: false);
-    expect(queue.rows.last.eligible, isFalse);
-  });
+  test(
+    'signer rejection and denied OS prompt require explicit retry and defer Core',
+    () async {
+      phone.versions[core.packageId!] = '0.1.0-dev.79';
+      phone.error = 'signing';
+      await queue.scan(refresh: false);
+      await queue.start();
+      expect(queue.rows.first.stage, UpdateStage.failed);
+      expect(queue.rows.last.stage, UpdateStage.ready);
+      expect(phone.calls('install'), hasLength(1));
+      expect(phone.calls('uninstall'), isEmpty);
+      phone.error = null;
+      phone.afterInstall = 'denied';
+      await queue.start(queue.rows.first);
+      expect(queue.rows.first.stage, UpdateStage.failed);
+      expect(phone.calls('install'), hasLength(2));
+      expect(phone.calls('download'), hasLength(1));
+      expect(phone.versions['sample.app'], '1.0.0');
+      await queue.scan(refresh: false);
+      expect(queue.rows.last.eligible, isFalse);
+    },
+  );
 
   test(
     'matching version alone is not proof the approved APK was installed',

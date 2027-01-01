@@ -176,9 +176,9 @@ class _LibraryScreenState extends State<LibraryScreen>
                               Expanded(
                                 child: Text(
                                   'Core',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .headlineLarge,
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.headlineLarge,
                                 ),
                               ),
                               if (widget.onGames != null)
