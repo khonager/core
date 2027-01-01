@@ -305,16 +305,16 @@ class GameFeed {
         !extra &&
             !gram &&
             !data.containsKey('windows') &&
-            data['revision'] >= 12 &&
+            data['revision'] >= 13 &&
             entries.length == 1 &&
             game != null &&
-            game.version == '0.6.11' &&
+            game.version == '0.6.12' &&
             game.release.json['target_commitish'] ==
-                'ac6f2a55d92e309980886ffd358ba6e97e5f4555' &&
+                'f63014dc95efb99b10d6aeeb84e266c5d41cd2d6' &&
             (game.release.json['assets'] as List).length == 1 &&
-            game.archive['id'] == 985876200 &&
-            game.archive['size'] == 45583625 &&
-            game.archive['digest'] == ShadowRuntime.release611Archive,
+            game.archive['id'] == 986378488 &&
+            game.archive['size'] == 45622035 &&
+            game.archive['digest'] == ShadowRuntime.release612Archive,
       );
     } else {
       _check(
