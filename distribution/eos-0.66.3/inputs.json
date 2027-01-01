@@ -1,0 +1,125 @@
+{
+  "schema": "core-delta-1",
+  "format": "COREDEL1+gzip",
+  "game": "Element of Survival",
+  "base_tag": "elemental-0.66.2-dev.1",
+  "target_tag": "elemental-0.66.3-dev.1",
+  "base_version": "0.66.2",
+  "target_version": "0.66.3",
+  "patch": {
+    "asset": "Elemental-Crossing-v0.66.2-to-v0.66.3.coredelta",
+    "size": 315329,
+    "digest": "sha256:51d7130991ec4c594235cb42c7424d6a9320dead34bce12bba05ebdf9f26afaa"
+  },
+  "base_pck": {
+    "path": "elemental.pck",
+    "size": 354590972,
+    "digest": "sha256:8e2edc49b4e807025a3bfe30541bc6c15e5e7b4ad01bc94588b8c53c37210911"
+  },
+  "target_pck": {
+    "path": "elemental.pck",
+    "size": 354597212,
+    "digest": "sha256:4f164ee71837cef2a099daf04c295d0dd0afaafa4ff1af6cce98843a29af4841"
+  },
+  "readme": {
+    "path": "ELEMENTAL-LAB.md",
+    "size": 82451,
+    "digest": "sha256:ff67791bf4e22661b8e0fcb4c67b93aca61786b4e632532f955f901ee748f378",
+    "asset": "Elemental-Crossing-v0.66.3-LAB.md"
+  },
+  "platforms": {
+    "linux": {
+      "unchanged": [
+        {
+          "size": 3851,
+          "digest": "sha256:30abe3839440566b923e327bd16a16374ebcd3a63de64150afc46935c67c795d",
+          "path": "Asset Credits.txt"
+        },
+        {
+          "size": 1619,
+          "digest": "sha256:d7f6decc49ba1aa4ee85452b7626284ffb4b9af3c4d0f76c933b684356f95f3a",
+          "path": "Audio-Credits.txt"
+        },
+        {
+          "size": 1715,
+          "digest": "sha256:812f99f16bcfe9ddcb474522ebde44ebff8d0a22084e401542fb4312f51b7370",
+          "path": "BOSS-DESIGN-NOTES.md"
+        },
+        {
+          "size": 1065,
+          "digest": "sha256:9ee895fa8a09b5fb8f096ce46f2b3002f7a1e560e3bbd9233eec51d9e656841b",
+          "path": "LICENSE"
+        },
+        {
+          "size": 2745,
+          "digest": "sha256:07d9b6dc0577ec86014d1829c13b1ded50ee75ec871faabdb0f05da1cc6cd594",
+          "path": "TRAVELER-CREDITS.txt"
+        },
+        {
+          "size": 138918352,
+          "digest": "sha256:282e94c68452b889e85f8ce42bc08ddc3bab8fce0633c567ddd4856c02e1942a",
+          "path": "elemental"
+        },
+        {
+          "size": 96,
+          "digest": "sha256:a35add62d11239069d682dd0cc7df13e00244dc57993a5b784875d7d953f490f",
+          "path": "launch.sh"
+        }
+      ],
+      "base_readme": {
+        "path": "ELEMENTAL-LAB.md",
+        "size": 81902,
+        "digest": "sha256:d9619f8810995ae34cb49bd2049cf05c16b2f37b3cfcb67c920509ed4b699bdb"
+      },
+      "base_archive": {
+        "path": "Elemental-Crossing-v0.66.2-Linux.tar.gz",
+        "size": 347129298,
+        "digest": "sha256:aee2ff1c20b1298093762fd21f67282cb530e3717afe276946d1692c8a697b66"
+      },
+      "target_archive": {
+        "path": "Elemental-Crossing-v0.66.3-Linux.tar.gz",
+        "size": 347134759,
+        "digest": "sha256:ac7f72b70b107d940af4e5d4a6ecc7392494249910997289b87f581dd69193e1"
+      }
+    },
+    "windows": {
+      "unchanged": [
+        {
+          "size": 3851,
+          "digest": "sha256:30abe3839440566b923e327bd16a16374ebcd3a63de64150afc46935c67c795d",
+          "path": "Asset Credits.txt"
+        },
+        {
+          "size": 1619,
+          "digest": "sha256:d7f6decc49ba1aa4ee85452b7626284ffb4b9af3c4d0f76c933b684356f95f3a",
+          "path": "Audio-Credits.txt"
+        },
+        {
+          "size": 1715,
+          "digest": "sha256:812f99f16bcfe9ddcb474522ebde44ebff8d0a22084e401542fb4312f51b7370",
+          "path": "BOSS-DESIGN-NOTES.md"
+        },
+        {
+          "size": 1065,
+          "digest": "sha256:9ee895fa8a09b5fb8f096ce46f2b3002f7a1e560e3bbd9233eec51d9e656841b",
+          "path": "LICENSE"
+        },
+        {
+          "size": 2745,
+          "digest": "sha256:07d9b6dc0577ec86014d1829c13b1ded50ee75ec871faabdb0f05da1cc6cd594",
+          "path": "TRAVELER-CREDITS.txt"
+        },
+        {
+          "size": 104544768,
+          "digest": "sha256:582330ed96d4981bc408e6db5cf2c46033c5e46c43254f229a6ab1ee1711f9eb",
+          "path": "elemental.exe"
+        }
+      ],
+      "base_readme": {
+        "path": "ELEMENTAL-LAB.md",
+        "size": 81902,
+        "digest": "sha256:d9619f8810995ae34cb49bd2049cf05c16b2f37b3cfcb67c920509ed4b699bdb"
+      }
+    }
+  }
+}
