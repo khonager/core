@@ -1,7 +1,7 @@
 name: Core Windows
 on:
   push:
-    branches: [distribution/windows-v0.1.0-preview.36]
+    branches: [distribution/windows-v0.1.0-preview.37]
 permissions:
   contents: read
 jobs:
@@ -38,14 +38,46 @@ jobs:
       # Windows x64 GitHub-hosted job after candidate flutter pub get.
       - uses: actions/checkout@v5
         with:
-          ref: 8f090c0f0e168b1267db87912c1884c4cc109bb1
-          path: preview35
+          ref: ad934a954c698ef9f7ceda5dd35e712deb2f6b0a
+          path: preview36
           persist-credentials: false
           fetch-depth: 1
       - name: Verify managed Windows ShadowStrike with two Core versions
         shell: pwsh
         working-directory: apps/core
         env:
+          CORE_TEST_SHADOW_UPGRADE: '1'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $old = Join-Path $env:GITHUB_WORKSPACE 'preview36/apps/core'
+          $testPath = 'test/windows_shadow_live.dart'
+          $candidate = Join-Path $env:GITHUB_WORKSPACE 'apps/core'
+          Copy-Item -LiteralPath $testPath -Destination (Join-Path $old $testPath)
+          Push-Location $old
+          try {
+            flutter pub get --enforce-lockfile
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot restore Core preview.36' }
+          } finally { Pop-Location }
+          foreach ($phase in @('seed','upgrade','legacy')) {
+            $env:CORE_TEST_SHADOW_STEP = $phase
+            $source = if ($phase -eq 'upgrade') { $candidate } else { $old }
+            Push-Location $source
+            try {
+              flutter test --no-pub --concurrency=1 --reporter expanded $testPath
+              if ($LASTEXITCODE -ne 0) { throw "Core managed Windows check failed in $phase" }
+            } finally { Pop-Location }
+          }
+      - uses: actions/checkout@v5
+        with:
+          ref: 8f090c0f0e168b1267db87912c1884c4cc109bb1
+          path: preview35
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Verify managed Windows ShadowStrike skipping 0.6.12
+        shell: pwsh
+        working-directory: apps/core
+        env:
+          CORE_TEST_PREVIEW35: '1'
           CORE_TEST_SHADOW_UPGRADE: '1'
         run: |
           $ErrorActionPreference = 'Stop'
@@ -86,7 +118,7 @@ jobs:
       - name: Compile Core
         env:
           CLIENT_ID: ${{ vars.CORE_GITHUB_CLIENT_ID }}
-        run: flutter build windows --release --dart-define="CORE_WINDOWS_PREVIEW=36" --dart-define="GITHUB_CLIENT_ID=$env:CLIENT_ID"
+        run: flutter build windows --release --dart-define="CORE_WINDOWS_PREVIEW=37" --dart-define="GITHUB_CLIENT_ID=$env:CLIENT_ID"
       - name: Verify the extracted package
         run: |
           $zip = 'Core-Windows-x64.zip'
@@ -109,7 +141,7 @@ jobs:
   publish:
     needs: [layout, package]
     runs-on: ubuntu-latest
-    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/distribution/windows-v0.1.0-preview.36' && !github.event.deleted
+    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/distribution/windows-v0.1.0-preview.37' && !github.event.deleted
     permissions:
       contents: write
     steps:
@@ -122,11 +154,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=windows-v0.1.0-preview.36
+          tag=windows-v0.1.0-preview.37
           repo="repos/$GITHUB_REPOSITORY"
           test "$(gh api "$repo/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')" = "$GITHUB_SHA"
           gh api --silent -X POST "$repo/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "Core for Windows x64 ($tag)" \
-            --notes 'Extract the entire Core ZIP and run core.exe. Unsigned Windows x64 preview. ShadowStrike Arena 0.6.12 is available in Development. Update both LAN peers for protocol 16. Core now keeps the current verified managed installation by default. Enable Keep one previous version on an installed title to retain a fallback after future updates. Uninstall requires confirmation and leaves external saves and settings alone. Legacy copies without ownership records stay in place. Reconnect moved drives before reopening. Details reuse recent display information and recheck files before actions. Core itself remains portable. If needed install the [Microsoft x64 Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe).' \
+            --notes 'Extract the entire Core ZIP and run core.exe. Unsigned Windows x64 preview. ShadowStrike Arena 0.6.13 is available in Development. Update both LAN peers for protocol 16. Core now keeps the current verified managed installation by default. Enable Keep one previous version on an installed title to retain a fallback after future updates. Uninstall requires confirmation and leaves external saves and settings alone. Legacy copies without ownership records stay in place. Reconnect moved drives before reopening. Details reuse recent display information and recheck files before actions. Core itself remains portable. If needed install the [Microsoft x64 Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe).' \
             Core-Windows-x64.zip Core-Windows-x64.zip.sha256
