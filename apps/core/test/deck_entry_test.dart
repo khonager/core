@@ -269,6 +269,65 @@ void main() {
           expect(FocusManager.instance.primaryFocus?.debugLabel, 'Game 1');
           await tap(11);
           expect(FocusManager.instance.primaryFocus?.debugLabel, 'Game 0');
+
+          final exitButton = find.text('Exit Core');
+          await tester.ensureVisible(exitButton);
+          Focus.of(tester.element(exitButton)).requestFocus();
+          await tester.pumpAndSettle();
+          button(0, 1);
+          await tester.pump(const Duration(milliseconds: 30));
+          await tester.pump(const Duration(milliseconds: 800));
+          expect(find.text('Exit Core?'), findsOneWidget);
+          expect(Focus.of(tester.element(find.text('Exit'))).hasFocus, isTrue);
+          button(0, 0);
+          await tester.pumpAndSettle();
+          expect(find.text('Exit Core?'), findsOneWidget);
+          await tap(1);
+          expect(find.text('Exit Core?'), findsNothing);
+          await tester.pump(const Duration(milliseconds: 150));
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+          await tester.pumpAndSettle();
+          await tester.sendKeyRepeatEvent(LogicalKeyboardKey.enter);
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+          await tester.pumpAndSettle();
+          expect(find.text('Exit Core?'), findsOneWidget);
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await tester.pumpAndSettle();
+          expect(find.text('Exit Core?'), findsNothing);
+
+          // Stage only the UI state, never write a real update or exit the test host.
+          final dynamic deck = tester.state(find.byType(GameLibrary));
+          final review =
+              deck.confirm('Remove data?', 'Test only', 'Remove')
+                  as Future<bool>;
+          await tester.pumpAndSettle();
+          expect(
+            Focus.of(tester.element(find.text('Cancel'))).hasFocus,
+            isTrue,
+          );
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await tester.pumpAndSettle();
+          expect(await review, isFalse);
+          deck.core.current = '0.1.0-dev.76';
+          deck.core.pending = true;
+          await tester.tap(find.text('Apps'));
+          await tester.pumpAndSettle();
+          final coreButton = find.widgetWithText(FilledButton, 'Core');
+          await tester.ensureVisible(coreButton);
+          await tester.tap(coreButton);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Close to update'));
+          await tester.pumpAndSettle();
+          expect(find.text('Close Core?'), findsOneWidget);
+          expect(Focus.of(tester.element(find.text('Close'))).hasFocus, isTrue);
+          await tester.tap(find.text('Cancel'));
+          await tester.pumpAndSettle();
+          expect(find.text('Close Core?'), findsNothing);
+          await tester.pageBack();
+          await tester.pumpAndSettle();
+          deck.core.pending = false;
+          await tester.tap(find.text('All'));
+          await tester.pumpAndSettle();
         });
         await tester.ensureVisible(find.text('Devices'));
         await tester.tap(find.text('Devices'));
