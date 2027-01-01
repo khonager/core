@@ -300,8 +300,11 @@ class _UpdatesScreenState extends State<UpdatesScreen>
     final phone = android;
     final project = phone?.projectFor(item);
     void open() {
-      if (phone == null || project == null || phone.projectFor(item) != project)
+      if (phone == null ||
+          project == null ||
+          phone.projectFor(item) != project) {
         return;
+      }
       Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => DetailsScreen(

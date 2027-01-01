@@ -441,6 +441,37 @@ void main() {
     expect(phone.calls('install'), isEmpty);
   });
   test(
+    'Development transfer cannot attach to a different asset or channel',
+    () async {
+      phone.versions['sample.beta'] = '1.0.0';
+      final target = release(app, dev: true, version: '2.0.0-dev.2', id: 67);
+      library.states[app.id]!.releases = [target, release(app)];
+      await library.preferences.setBool('release.development.sample', true);
+      const key = 'sample.dev';
+      phone.transfers[key] = {
+        'phase': 'downloading',
+        'progress': .28,
+        'transferId': 'existing',
+        'targetDigest': digest,
+        'assetApi': target.apks.single['url'],
+        'releaseTag': 'dev',
+      };
+      await queue.scan(refresh: false);
+      final source = queue.source as AndroidUpdates;
+      final item = queue.rows.single.item;
+      expect(item.development, isTrue);
+      expect(source.live(item)?.transfer.progress, .28);
+      phone.transfers[key]!['targetDigest'] = previous;
+      await library.pollDevice(statusOnly: true);
+      expect(source.live(item), isNull);
+      phone.transfers['sample.stable'] = phone.transfers.remove(key)!
+        ..['targetDigest'] = digest;
+      await library.pollDevice(statusOnly: true);
+      expect(source.live(item), isNull);
+      expect(phone.calls('download'), isEmpty);
+    },
+  );
+  test(
     'an existing automatic job is not dispatched by opening Updates',
     () async {
       phone.transfers['sample.stable'] = {

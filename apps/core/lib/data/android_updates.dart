@@ -29,8 +29,9 @@ class AndroidUpdates extends UpdateSource {
         job is! String ||
         job.isEmpty ||
         transfer == null ||
-        !apk.matches(row))
+        !apk.matches(row)) {
       return null;
+    }
     return (
       key: apk.key,
       job: job,
@@ -44,8 +45,9 @@ class AndroidUpdates extends UpdateSource {
       if (AndroidTransfer.read(
             library.downloads[library.updateKey(p, _channel(p))],
           ) ==
-          null)
+          null) {
         continue;
+      }
       final apk = _pick(p);
       if (apk == null) continue;
       final item = _item(apk);

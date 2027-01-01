@@ -92,8 +92,9 @@ class _DetailsScreenState extends State<DetailsScreen> {
   Future<void> loadProject() async {
     checkInstallation();
     if (widget.initialDevelopment != null &&
-        AndroidTransfer.read(lib.downloads[lib.updateKey(p, dev)]) != null)
+        AndroidTransfer.read(lib.downloads[lib.updateKey(p, dev)]) != null) {
       return;
+    }
     if (lib.updates?.operation(p.id) == null) {
       await lib.refreshProject(p, automatic: true);
     }
