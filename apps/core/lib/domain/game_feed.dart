@@ -409,6 +409,18 @@ class GameFeed {
       'pack':
           'sha256:29f90b7a7b7c15982666b59eb8812cbc6fd8af2843a3b0beef850778ebed2f3c',
     }),
+    WindowsRecord._(const {
+      'game': 'shadow-strike-arena',
+      'version': '0.6.10',
+      'tag': 'shadow-strike-arena-0.6.10',
+      'name': 'ShadowStrikeArena-0.6.10-Windows-x86_64.zip',
+      'id': 985572304,
+      'size': 52349909,
+      'digest':
+          'sha256:700c4b2e85d06790f297645d7630d2794d5dd05f0ccd98914ad0b284913a396b',
+      'pack':
+          'sha256:dc92849ad6b5c34022c2fd59c6b75148678e32c2d57c8cd9abaabb96317c1f72',
+    }),
   ]);
   late final List<WindowsRecord> windowsInstallers = _installers();
   List<WindowsRecord> _installers() {
