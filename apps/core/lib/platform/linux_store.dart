@@ -9,13 +9,16 @@ import 'package:crypto/crypto.dart';
 import '../domain/project.dart' show compareAvailableVersion;
 import '../domain/shadow_runtime.dart';
 import 'linux_archive.dart';
+import 'linux_retention.dart';
 
 /// Each game has an exclusive lock shared by Core and desktop launches.
 /// Only a single symlink changes when a verified release becomes current.
 class LinuxStore {
-  LinuxStore({String? dataHome}) : _data = dataHome ?? _defaultHome();
+  LinuxStore({String? dataHome, this.keepPrevious})
+    : _data = dataHome ?? _defaultHome();
 
   final String _data;
+  final bool Function()? keepPrevious;
   static bool get supported =>
       Platform.isLinux && Abi.current() == Abi.linuxX64;
 
@@ -531,7 +534,51 @@ class LinuxStore {
         await stage.delete(recursive: true);
         rethrow;
       }
-      if (previous != null && !retainPrevious) await _retire(previous);
+      // Only retire verified Core payloads after the atomic switch. A failed
+      // cleanup must never change the outcome of an already committed update.
+      try {
+        if (_active(root)?.path != stage.path || retainPrevious) return;
+        final active = await _verified(stage);
+        final keep = keepPrevious?.call() ?? false;
+        for (final dir in root.listSync(followLinks: false)) {
+          if (dir is! Directory ||
+              dir.path == stage.path ||
+              !RegExp(r'^release-[A-Za-z0-9]+$').hasMatch(
+                dir.uri.pathSegments.where((s) => s.isNotEmpty).last,
+              ) ||
+              (keep && dir.path == previous?.path)) {
+            continue;
+          }
+          try {
+            final old = await _receipt(dir);
+            if (old['name'] != active['name'] ||
+                old['executable'] != active['executable']) {
+              continue;
+            }
+            if (dir.path != previous?.path &&
+                (compareAvailableVersion(old['version'], active['version']) ??
+                        0) <=
+                    0) {
+              continue;
+            }
+            final raw = _file(dir, 'receipt.json').readAsBytesSync();
+            if (jsonEncode(jsonDecode(utf8.decode(raw))) != jsonEncode(old)) {
+              continue;
+            }
+            await retireVerified(dir, {
+              for (final e in (old['files'] as Map).entries)
+                'files/${e.key}': e.value as String,
+              'launch':
+                  'sha256:${sha256.convert(utf8.encode(_launcher(root, old['executable'])))}',
+              'receipt.json': 'sha256:${sha256.convert(raw)}',
+            }, () => _active(root)?.path == stage.path);
+          } catch (_) {
+            // Preserve any unrecognized or busy folder.
+          }
+        }
+      } catch (_) {
+        // Retry on a later successful update.
+      }
     });
   }
 

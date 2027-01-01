@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart';
 
 import '../domain/project.dart';
 import 'linux_archive.dart';
+import 'linux_retention.dart';
 
 const _mib = 1024 * 1024;
 const _libraries = {
@@ -94,6 +95,108 @@ class LinuxSelfUpdate {
     }
   }
 
+  // Previous public installers and their install.sh-stripped self-update
+  // equivalents. Other historic versions without proof stay untouched.
+  static const _known = {
+    'e2ac8c2cc8667b476f5be6eccc75c4be2eb2e3c1373bf67fc6d75a03b560d255',
+    'aab177667ea71a6dd58fd01eaf2b6346d67ed5550769d95ec6d29275aea301a8',
+    '6edf3530dc3befac9766c271db525c03436df189c64103751a8c0e5919beda46',
+    '32c00af12c1d55f64211d63cf60a2014122d5fa62c61f7f4ebfff0669cc92b3f',
+    '9b9646eafb498f7011fff1b3dd7ad2e0b72915beb7fbb9b713adfc663f273e8a',
+    '4dfe9aee1ee3c9c69f61a3a557a7097524af194a6e507a9f031511c36c516ec5',
+    '636a093555c7a968f5678151f943b90f7cd1db964fdc16d04443538e3848ed8b',
+    'fe8ad65da6506dc22bce40b6b0a81e3f8ee77407484b131b0315a716fb0d0551',
+    '32384ea274a4eeccb5e06585748e86bfd2dbcedc7f07e0045989b2df7b769d30',
+    '6a3da064ca4fc39c036a6fd1a406716a4ef037145f4475541e460c9f0df9bc38',
+  };
+
+  Future<void> cleanOldVersions(bool keepPrevious) async {
+    try {
+      final active = _running('current');
+      if (active == null || !_dev.hasMatch(active.version)) return;
+      bool safe() =>
+          _running('current') == active &&
+          _type('$_base/trial') == FileSystemEntityType.notFound &&
+          _type('$_base/pending') == FileSystemEntityType.notFound;
+      if (!safe()) return;
+      final currentSums = File('${active.path}/SHA256SUMS');
+      if (_type(currentSums.path) != FileSystemEntityType.file ||
+          currentSums.lengthSync() > _mib) {
+        return;
+      }
+      final missing = {..._required}..remove('SHA256SUMS');
+      for (final line in currentSums.readAsLinesSync()) {
+        if (line.length <= 68 || line.substring(64, 68) != '  ./') return;
+        final relative = line.substring(68);
+        checkGamePath(relative);
+        missing.remove(relative);
+        final target = File('${active.path}/$relative');
+        if (target.resolveSymbolicLinksSync() != target.path ||
+            line.substring(0, 64) !=
+                (await sha256.bind(target.openRead()).single).toString()) {
+          return;
+        }
+      }
+      if (missing.isNotEmpty) return;
+      final folder = Directory('$_base/versions');
+      if (folder.resolveSymbolicLinksSync() != folder.path) return;
+      final rows = <(Directory, String, Map<String, String>)>[];
+      for (final dir in folder.listSync(followLinks: false)) {
+        if (dir is! Directory || dir.path == active.path) continue;
+        final leaf = dir.path.split('/').last;
+        if (!RegExp(r'^[a-f0-9]{64}$').hasMatch(leaf)) continue;
+        final sums = File('${dir.path}/SHA256SUMS');
+        if (_type(sums.path) != FileSystemEntityType.file ||
+            sums.lengthSync() > _mib) {
+          continue;
+        }
+        final bytes = sums.readAsBytesSync();
+        final hash = sha256.convert(bytes).toString();
+        final proof = File('$_base/.managed-$leaf');
+        if (!_known.contains(hash) &&
+            !(_type(proof.path) == FileSystemEntityType.file &&
+                proof.lengthSync() == 64 &&
+                proof.readAsStringSync() == hash)) {
+          continue;
+        }
+        final info = File('${dir.path}/VERSION');
+        if (_type(info.path) != FileSystemEntityType.file ||
+            info.lengthSync() > 256) {
+          continue;
+        }
+        final version = _version.firstMatch(info.readAsStringSync())?.group(1);
+        if (version == null ||
+            !_dev.hasMatch(version) ||
+            (compareAvailableVersion(version, active.version) ?? 0) <= 0) {
+          continue;
+        }
+        final files = <String, String>{};
+        for (final line in const LineSplitter().convert(utf8.decode(bytes))) {
+          if (line.length <= 68 || line.substring(64, 68) != '  ./') return;
+          final name = line.substring(68);
+          if (!_required.contains(name) &&
+              name != 'install.sh' &&
+              name != 'lib/native_assets.json' &&
+              !name.startsWith('data/flutter_assets/')) {
+            return;
+          }
+          files[name] = 'sha256:${line.substring(0, 64)}';
+        }
+        files['SHA256SUMS'] = 'sha256:$hash';
+        if (files.keys.toSet().containsAll(_required)) {
+          rows.add((dir, version, files));
+        }
+      }
+      rows.sort((a, b) => compareAvailableVersion(a.$2, b.$2) ?? 0);
+      for (final row in rows.skip(keepPrevious ? 1 : 0)) {
+        if (!safe()) return;
+        await retireVerified(row.$1, row.$3, safe);
+      }
+    } catch (_) {
+      // Storage unavailable, unknown or busy. Never interfere with startup.
+    }
+  }
+
   Future<void> stage({
     required File archive,
     required String digest,
@@ -133,6 +236,14 @@ class LinuxSelfUpdate {
       final target = 'versions/$id';
       final staged = await app.rename('$_base/$target');
       try {
+        final seal = File('$_base/.managed-$id');
+        await seal.create(exclusive: true);
+        await seal.writeAsString(
+          sha256
+              .convert(await File('${staged.path}/SHA256SUMS').readAsBytes())
+              .toString(),
+          flush: true,
+        );
         await Link('$_base/pending').create(target);
       } catch (_) {
         await staged.delete(recursive: true);

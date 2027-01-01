@@ -134,5 +134,5 @@ jobs:
           gh release create "$tag" "$file" "$file.sha256" \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Core Linux $VERSION" \
-            --notes "Core Linux x86_64 from unstable at $GITHUB_SHA. Resume interrupted Core transfers once and distinguish storage, download and verification errors. Includes ShadowStrike Arena 0.6.2 support." \
+            --notes "Core Linux x86_64 from unstable at $GITHUB_SHA. Keep one current verified game by default after updates. Choose Keep previous version to retain one backup. Unrecognized data and offline packages stay intact. Includes interrupted Core download recovery." \
             --prerelease --latest=false

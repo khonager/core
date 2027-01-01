@@ -383,4 +383,31 @@ int main(void) {
       expect(await store.running(id), false);
     }
   });
+  test('sequential releases, opt-in backup and protected leftovers', () async {
+    var keep = false;
+    store = LinuxStore(dataHome: home, keepPrevious: () => keep);
+    List<Directory> releases() => Directory(
+      root,
+    ).listSync(followLinks: false).whereType<Directory>().toList();
+    for (var i = 0; i < 4; i++) {
+      await install(version: '1.0.$i');
+      expect(releases(), hasLength(1));
+    }
+    keep = true;
+    await install(version: '1.0.4');
+    await install(version: '1.0.5');
+    expect(releases(), hasLength(2));
+    keep = false;
+    await install(version: '1.0.6');
+    expect(releases(), hasLength(1));
+    final save = File('${releases().single.path}/files/Demo/slot.dat');
+    await save.writeAsString('preserve');
+    final link = Link('$root/release-Manual');
+    await link.create(game.path);
+    await install(version: '1.0.7');
+    expect(await save.readAsString(), 'preserve');
+    expect(await link.target(), game.path);
+    expect(await store.launch(id, binary), 0);
+    expect(releases(), hasLength(2));
+  });
 }

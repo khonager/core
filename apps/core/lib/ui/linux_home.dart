@@ -5,6 +5,7 @@ import 'dart:ui' show AppExitType, PointerDeviceKind;
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+
 import 'paired_actions.dart';
 
 import '../data/android_updates.dart';
@@ -235,7 +236,15 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
       // Wait for the outgoing view's focus listeners to detach.
       oldHighlight = manager.highlightStrategy;
       manager.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
-      unawaited(core.start());
+      unawaited(
+        core.start().then((_) async {
+          if (mounted) {
+            await core.installer.cleanOldVersions(
+              widget.library.preferences.getBool('linux.keepPrevious') ?? false,
+            );
+          }
+        }),
+      );
       unawaited(syncSteam(quiet: true));
     });
   }
@@ -625,8 +634,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
             child: Text(
               [
                 'Core updates and public games work without signing in.',
-                if (connected)
-                  'Disconnect to remove stored access on this device. To revoke access on GitHub, go to Settings → Applications → Authorized GitHub Apps.',
+                if (connected) 'Disconnect to remove stored access on this device. To revoke access on GitHub, go to Settings → Applications → Authorized GitHub Apps.',
                 if (configured)
                   'Approve on your phone. Core saves access in the system keyring and can retry limited Core and EOS checks with your GitHub allowance.'
                 else
@@ -886,9 +894,8 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     if (active) gamepad.start();
     focusAction();
     try {
-      await const MethodChannel(
-        'dev.khonager.core/window',
-      ).invokeMethod<void>('present');
+      await const MethodChannel('dev.khonager.core/window')
+          .invokeMethod<void>('present');
     } on MissingPluginException {
       // The widget test host has no desktop window.
     } on PlatformException {
@@ -1135,8 +1142,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
       _ when g.checking => 'Checking releases…',
       _ when !g.dev && g.project.hasNativePreview =>
         'Select Development to check the native preview.',
-      _ when g.project.developmentFeed =>
-        'No published preview found. Save Elemental-Crossing-v0.3-Linux.tar.gz in Downloads and select Check again.',
+      _ when g.project.developmentFeed => 'No published preview found. Save Elemental-Crossing-v0.3-Linux.tar.gz in Downloads and select Check again.',
       _ when g.needsAccess => 'Connect to check for compatible private builds.',
       _ => 'No compatible ${g.dev ? 'development' : 'stable'} build available',
     };
@@ -1156,12 +1162,12 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
         ),
         if (g.dev &&
             g.project.id == 'shadow-strike-arena' &&
-            build?.version == '0.6.2' &&
+            build?.version == '0.6.1' &&
             busy == null) ...[
           const SizedBox(height: 6),
           Text(
             'Standard is the default. Settings → LAN → Cheetah (Experimental) '
-            'requires two players on 0.6.2, Blade 5/5/5, Sunfall Shrine '
+            'requires two players on 0.6.1, Blade 5/5/5, Sunfall Shrine '
             'and direct IP on UDP 32744.',
             style: textTheme.bodyMedium,
           ),
@@ -1585,6 +1591,28 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
           'No matching titles. Try All or turn off the device filter.',
         ),
       button('Search library', Icons.search_rounded, apps),
+      button(
+        widget.library.preferences.getBool('linux.keepPrevious') == true
+            ? 'Keep previous version: On'
+            : 'Keep previous version: Off',
+        Icons.history,
+        () async {
+          final prefs = widget.library.preferences;
+          final keep = prefs.getBool('linux.keepPrevious') != true;
+          if (await confirm(
+            keep
+                ? 'Keep one previous version?'
+                : 'Keep only the current version?',
+            keep
+                ? 'Keep one verified previous copy for recovery after updates. This uses more disk space.'
+                : 'Remove verified old copies after successful updates. Personal files stay in place.',
+            keep ? 'Keep previous' : 'Keep current only',
+          )) {
+            await prefs.setBool('linux.keepPrevious', keep);
+            if (mounted) setState(() {});
+          }
+        },
+      ),
       const SizedBox(height: 16),
       button(
         steamSaving ? 'Syncing shortcuts…' : 'Steam library',

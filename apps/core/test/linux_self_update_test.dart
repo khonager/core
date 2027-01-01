@@ -131,6 +131,40 @@ void main() {
   tearDown(() => root.deleteSync(recursive: true));
 
   test(
+    'cleanup protects pending, unowned, private and modified payloads',
+    () async {
+      final leaf = '1' * 64;
+      final path = '$base/versions/$leaf';
+      bundle(path, personal: false);
+      write('$path/VERSION', 'Core 0.1.0-dev.7\nSource $_old\n');
+      seal(path);
+      await updater.cleanOldVersions(false);
+      expect(Directory(path).existsSync(), isTrue);
+      write(
+        '$base/.managed-$leaf',
+        sha256.convert(File('$path/SHA256SUMS').readAsBytesSync()).toString(),
+      );
+      await updater.cleanOldVersions(true);
+      expect(Directory(path).existsSync(), isTrue);
+      final marker = write('$path/user.cfg', 'keep');
+      await updater.cleanOldVersions(false);
+      expect(marker.readAsStringSync(), 'keep');
+      marker.deleteSync();
+      await stage();
+      await updater.cleanOldVersions(false);
+      expect(Directory(path).existsSync(), isTrue);
+      Link('$base/pending').deleteSync();
+      await updater.cleanOldVersions(false);
+      expect(Directory(path).existsSync(), isFalse);
+      expect(active(), old);
+      expect(
+        File('$base/current/offline/game.png').readAsStringSync(),
+        'private icon',
+      );
+    },
+  );
+
+  test(
     'pending build becomes current only on first frame, keeping shortcuts, saves and private assets',
     () async {
       final save = write(
