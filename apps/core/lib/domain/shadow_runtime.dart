@@ -75,24 +75,37 @@ abstract final class ShadowRuntime {
         'sha256:ce93e61d87f0ec987b6d354531d80ae16cdf788ad8328d6f545ad4e5e624345f',
   });
 
+  static const protocol11Archive =
+      'sha256:3e2b370136d1079b3c16c0e9845f85945bae5acaa50d933e95281fcc9a0b2f49';
+  static final protocol11Inventory = Map<String, String>.unmodifiable({
+    ...inventory,
+    'ShadowStrikeArena-Linux/PLAY.md':
+        'sha256:0dd3203d6d3fe08594921107550583e06143057923c39ed070c3c914a3a4437e',
+    'ShadowStrikeArena-Linux/ShadowStrikeArena.pck':
+        'sha256:fcd1bf19731c0824f3847ec300adc36d0c9fa966ed7f83dc4439eaa121047a4b',
+  });
+
   static bool knownArchive(String digest) =>
       digest == archiveDigest ||
       digest == pixelArchive ||
       digest == protocol9Archive ||
-      digest == protocol10Archive;
+      digest == protocol10Archive ||
+      digest == protocol11Archive;
 
   static bool _matches(String id, String version, String digest) {
     final release = id == _project && version == _version;
     final pixel = id == _project && version == '0.6.1';
     final protocol9 = id == _project && version == '0.6.2';
     final protocol10 = id == _project && version == '0.6.3';
-    if (protocol10 != (digest == protocol10Archive) ||
+    final protocol11 = id == _project && version == '0.6.4';
+    if (protocol11 != (digest == protocol11Archive) ||
+        protocol10 != (digest == protocol10Archive) ||
         protocol9 != (digest == protocol9Archive) ||
         release != (digest == archiveDigest) ||
         pixel != (digest == pixelArchive)) {
       throw const FormatException('Unexpected Shadow Strike release identity.');
     }
-    return release || pixel || protocol9 || protocol10;
+    return release || pixel || protocol9 || protocol10 || protocol11;
   }
 
   /// LinuxStore adds the runner separately. Other releases keep their
@@ -124,7 +137,9 @@ abstract final class ShadowRuntime {
     String entryPoint = executable,
   }) {
     if (!_matches(id, version, digest)) return;
-    final expected = digest == protocol10Archive
+    final expected = digest == protocol11Archive
+        ? protocol11Inventory
+        : digest == protocol10Archive
         ? protocol10Inventory
         : digest == protocol9Archive
         ? protocol9Inventory
