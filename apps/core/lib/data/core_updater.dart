@@ -85,12 +85,28 @@ class CoreUpdater extends ChangeNotifier {
     error = null;
     _changed();
     try {
-      final archive = await download.fetch(coreReleaseProject, build, (value) {
-        if (value - bytes >= 131072 || value == build.size) {
-          bytes = value;
-          _changed();
+      Future<File> fetch() =>
+          download.fetch(coreReleaseProject, build, (value) {
+            if (value - bytes >= 131072 || value == build.size) {
+              bytes = value;
+              _changed();
+            }
+          });
+      File archive;
+      try {
+        archive = await fetch();
+      } catch (e) {
+        // One resume only for an interrupted body. Never retry an HTTP
+        // refusal, corrupt package, storage error or owner cancellation.
+        final interrupted =
+            e is TimeoutException ||
+            e is SocketException ||
+            (e is HttpException && e.message == 'Incomplete transfer.');
+        if (!interrupted || bytes == 0 || download.cancelled || _disposed) {
+          rethrow;
         }
-      });
+        archive = await fetch();
+      }
       if (_disposed || download.cancelled) return;
       _transfer = null;
       staging = true;
@@ -111,7 +127,20 @@ class CoreUpdater extends ChangeNotifier {
       }
     } catch (e) {
       if (!download.cancelled || e is TimeoutException) {
-        error = 'Update failed. The current version is still available.';
+        error = switch (e) {
+          FileSystemException(osError: OSError(errorCode: 28 || 122)) =>
+            'Core storage is full. Free space on the home drive and retry.',
+          FileSystemException(osError: OSError(errorCode: 13 || 30 || 1)) => 'Core cannot write to its storage. Check permissions or a read-only drive.',
+          FileSystemException() => 'Core storage is unavailable or busy. Close other copies and retry.',
+          FormatException() =>
+            'Core verification failed. The installed version was kept.',
+          _ when staging =>
+            'Core could not prepare the update. Restart Core and check again.',
+          TimeoutException() || SocketException() =>
+            'Core download interrupted. Check the connection and retry.',
+          _ =>
+            'Core download failed at ${bytes * 100 ~/ build.size}%. Check the connection and retry.',
+        };
       }
     } finally {
       _transfer = null;

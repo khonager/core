@@ -152,8 +152,8 @@ class DeckUpdates extends UpdateSource {
           try {
             await core.update();
             if (core.pending) return UpdateResult.restart;
-            throw const UpdateFailure(
-              'Core could not be updated. Retry when online.',
+            throw UpdateFailure(
+              core.error ?? 'Core could not be updated. Retry when online.',
             );
           } finally {
             core.removeListener(report);

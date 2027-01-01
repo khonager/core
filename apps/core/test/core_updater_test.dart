@@ -76,11 +76,12 @@ void main() {
   late _Installer installer;
   late Directory cache;
   int downloads = 0;
-  bool corrupt = false;
+  bool corrupt = false, interrupt = false;
 
   setUp(() async {
     downloads = 0;
     corrupt = false;
+    interrupt = false;
     cache = await Directory.systemTemp.createTemp('core-update-');
     installer = _Installer();
     final github = GitHub(
@@ -95,6 +96,20 @@ void main() {
         expect(request.url.toString(), '$_web/download/$_tag/$_name');
         expect(request.headers['Authorization'], isNull);
         downloads++;
+        if (interrupt) {
+          final cut = _bytes.length * 83 ~/ 100;
+          if (downloads == 1)
+            return http.Response.bytes(_bytes.take(cut).toList(), 200);
+          expect(request.headers['Range'], 'bytes=$cut-');
+          return http.Response.bytes(
+            _bytes.sublist(cut),
+            206,
+            headers: {
+              'content-range':
+                  'bytes $cut-${_bytes.length - 1}/${_bytes.length}',
+            },
+          );
+        }
         return http.Response.bytes(
           corrupt ? List.filled(_bytes.length, 0) : _bytes,
           200,
@@ -107,6 +122,18 @@ void main() {
       publicGitHub: github,
     );
   });
+
+  test(
+    'interrupted Core body resumes once and stages only verified bytes',
+    () async {
+      await updater.start();
+      interrupt = true;
+      await updater.update();
+      expect(downloads, 2);
+      expect(installer.attempts, 1);
+      expect(updater.pending, isTrue);
+    },
+  );
 
   tearDown(() async {
     updater.dispose();
@@ -142,7 +169,7 @@ void main() {
       corrupt = true;
       await updater.update();
       expect(installer.attempts, 0);
-      expect(updater.error, isNotNull);
+      expect(updater.error, contains('verification failed'));
       expect(updater.current, _old);
       expect(updater.pending, false);
       expect(updater.busy, false);
