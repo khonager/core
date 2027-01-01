@@ -3,9 +3,10 @@ part of 'windows_games.dart';
 const _shadowSources = {
   '0.6.0': '1e6202b3a5f2193d713d038198a15fd4a8ed914e',
   '0.6.1': 'df0337de3ce2011c0a738d605619437385d441a8',
+  '0.6.2': '9ef0b5a7e0c039f405495678720a31a1e7eb9525',
 };
 
-// These 14 files are byte-identical across both reviewed ZIPs. Each release
+// These 14 files are byte-identical across all reviewed ZIPs. Each release
 // also requires its own matching game pack and guide.
 const _sharedShadowFiles = <String, (int, String)>{
   'ShadowStrikeArena-Windows/AUDIO.md': (
@@ -87,6 +88,17 @@ const _shadowInventories = <String, Map<String, (int, String)>>{
     'ShadowStrikeArena-Windows/ShadowStrikeArena.pck': (
       13895748,
       '6aa577e86ae0a635a3c84659082fbf8c307120347858a44cd9759db637d3899f',
+    ),
+  },
+  '0.6.2': {
+    ..._sharedShadowFiles,
+    'ShadowStrikeArena-Windows/PLAY.md': (
+      2879,
+      'a6765cc66e90ab85bbcfb28e8dab717bba7ef7d679352b0cfd529acf5cc9392f',
+    ),
+    'ShadowStrikeArena-Windows/ShadowStrikeArena.pck': (
+      13897572,
+      'adf709745331b6bc3dc8687be772892e0f021443d35c387fbf9190cd27502bad',
     ),
   },
 };
