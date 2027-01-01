@@ -145,6 +145,16 @@ abstract final class ShadowRuntime {
         'sha256:dc92849ad6b5c34022c2fd59c6b75148678e32c2d57c8cd9abaabb96317c1f72',
   });
 
+  static const release611Archive =
+      'sha256:c3fe10b4bfd1b10a6a9b750f4685c1c8533c37128e012ae02dc994c5a0151bf5';
+  static final release611Inventory = Map<String, String>.unmodifiable({
+    ...inventory,
+    'ShadowStrikeArena-Linux/PLAY.md':
+        'sha256:fc614051bc79e918a9fbb71bdaa54bb37e7c79d7926eb7351106d7e6c94afe09',
+    'ShadowStrikeArena-Linux/ShadowStrikeArena.pck':
+        'sha256:abc5efd60eb21d7f7ea81c2dd178690c8d8e5468af88f0dd6fd0a85e4b222f5f',
+  });
+
   static bool knownArchive(String digest) =>
       digest == archiveDigest ||
       digest == pixelArchive ||
@@ -156,7 +166,8 @@ abstract final class ShadowRuntime {
       digest == protocol14Archive ||
       digest == protocol15Archive ||
       digest == protocol16Archive ||
-      digest == release610Archive;
+      digest == release610Archive ||
+      digest == release611Archive;
 
   static bool _matches(String id, String version, String digest) {
     final release = id == _project && version == _version;
@@ -170,7 +181,9 @@ abstract final class ShadowRuntime {
     final protocol15 = id == _project && version == '0.6.8';
     final protocol16 = id == _project && version == '0.6.9';
     final release610 = id == _project && version == '0.6.10';
-    if (release610 != (digest == release610Archive) ||
+    final release611 = id == _project && version == '0.6.11';
+    if (release611 != (digest == release611Archive) ||
+        release610 != (digest == release610Archive) ||
         protocol16 != (digest == protocol16Archive) ||
         protocol15 != (digest == protocol15Archive) ||
         protocol14 != (digest == protocol14Archive) ||
@@ -183,7 +196,7 @@ abstract final class ShadowRuntime {
         pixel != (digest == pixelArchive)) {
       throw const FormatException('Unexpected Shadow Strike release identity.');
     }
-    return release || pixel || protocol9 || protocol10 || protocol11 || protocol12 || protocol13 || protocol14 || protocol15 || protocol16 || release610;
+    return release || pixel || protocol9 || protocol10 || protocol11 || protocol12 || protocol13 || protocol14 || protocol15 || protocol16 || release610 || release611;
   }
 
   /// LinuxStore adds the runner separately. Other releases keep their
@@ -215,7 +228,9 @@ abstract final class ShadowRuntime {
     String entryPoint = executable,
   }) {
     if (!_matches(id, version, digest)) return;
-    final expected = digest == release610Archive
+    final expected = digest == release611Archive
+        ? release611Inventory
+        : digest == release610Archive
         ? release610Inventory
         : digest == protocol16Archive
         ? protocol16Inventory
