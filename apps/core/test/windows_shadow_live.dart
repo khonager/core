@@ -41,19 +41,21 @@ class _Pin {
 }
 
 final _jump = Platform.environment['CORE_TEST_PREVIEW35'] == '1';
-final _base = _jump ? const _Pin(
-  '0.6.11',
-  985876208,
-  52478597,
-  '88847af3ee4ed0a9438c4b765ee17513b93ee30a3f857cdc42a78acf4949c7d2',
-  'abc5efd60eb21d7f7ea81c2dd178690c8d8e5468af88f0dd6fd0a85e4b222f5f',
-) : const _Pin(
-  '0.6.12',
-  986378491,
-  52512797,
-  '57736f75887e284bebaa1626f36b4a6a6933963b0e3f772bee92f7fe827e0674',
-  'e07b5929042789f04176afc6af83bf79168b6ac7c3aa3a845051b23d59429aa2',
-);
+final _base = _jump
+    ? const _Pin(
+        '0.6.11',
+        985876208,
+        52478597,
+        '88847af3ee4ed0a9438c4b765ee17513b93ee30a3f857cdc42a78acf4949c7d2',
+        'abc5efd60eb21d7f7ea81c2dd178690c8d8e5468af88f0dd6fd0a85e4b222f5f',
+      )
+    : const _Pin(
+        '0.6.12',
+        986378491,
+        52512797,
+        '57736f75887e284bebaa1626f36b4a6a6933963b0e3f772bee92f7fe827e0674',
+        'e07b5929042789f04176afc6af83bf79168b6ac7c3aa3a845051b23d59429aa2',
+      );
 
 const _flat = _Pin(
   '0.5.10',
@@ -228,7 +230,8 @@ void main() {
     addTearDown(() => debugDefaultTargetPlatformOverride = prior);
     expect(Device().windowsX64, isTrue);
 
-    final run = "${_base.version}-${env['GITHUB_RUN_ID']}-${env['GITHUB_RUN_ATTEMPT']}";
+    final run =
+        "${_base.version}-${env['GITHUB_RUN_ID']}-${env['GITHUB_RUN_ATTEMPT']}";
     expect(run, matches(RegExp(r'^\d+-\d+$')));
     final profile = Directory("${env['LOCALAPPDATA']}/Core QA 061 $run");
     if (step == 'seed') {
@@ -304,8 +307,9 @@ void main() {
       expect(client.assets, [_base.url]);
       await _verifyFiles(
         old,
-        inventory: _jump ? '09d8e0360fbebd02509533279c99c7161543a314dc9f41d24f582c7831a5c24a' :
-            '10ae72e9e0290126b99d2ad138b7e3f2dca503dd3bfff5a8067f7747934876f0',
+        inventory: _jump
+            ? '09d8e0360fbebd02509533279c99c7161543a314dc9f41d24f582c7831a5c24a'
+            : '10ae72e9e0290126b99d2ad138b7e3f2dca503dd3bfff5a8067f7747934876f0',
       );
       await _native(old, profile, _base.version);
       await marker().create(exclusive: true);
