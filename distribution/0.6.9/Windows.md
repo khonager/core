@@ -1,4 +1,4 @@
-# Shadow Strike Arena • 0.6.8 • Windows x86_64 Development • Blade network build 0.6.0-dev3
+# Shadow Strike Arena • 0.6.9 • Windows x86_64 Development • Blade network build 0.6.0-dev3
 
 Install using a compatible Core Development build. For manual installs, unpack into a separate directory. Keep the executable, PCK, extension DLL, purr folder and notices together. Start ShadowStrikeArena.exe. Physical PCs and wireless networks have not been tested for this candidate.
 
@@ -14,7 +14,9 @@ Cheetah predicts movement and ordinary impacts and can visibly correct them. A s
 
 Pick any of the five weapons. Press View or C to start Position lab and cycle through the situations. Click the left stick or press R to retry. Each weapon has 16 moves you can use in any order. Try Light (X on gamepad, H on keyboard 1) or Heavy (Y or J) with the stick centered, left or right, up or down. Repeat in the air. Watch where the opponent goes after contact and aim your next attack there.
 
-Standard LAN starts by default. Both players need Standard LAN protocol 15. Use Standard for all five positional movesets. The separate experimental Cheetah test retains its classic Blade moves and network build 0.6.0-dev3.
+Time a guard just before impact to recover sooner and answer pressure. An early guard still protects you and gives the opponent time to step away.
+
+Standard LAN starts by default. Both players need Standard LAN protocol 16. Use Standard for all five positional movesets. The separate experimental Cheetah test retains its classic Blade moves and network build 0.6.0-dev3.
 
 ## Nunchucks attacks
 
