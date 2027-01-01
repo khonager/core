@@ -359,6 +359,8 @@ void main() {
         reopened.dispose();
       }
       await launch(_base, moved);
+      expect(await games.setKeepPrevious(title, true), isTrue);
+      expect(restart().keepPrevious(title), isTrue);
       await updates.scan(refresh: false);
       final job = updates.rows.single;
       expect(job.eligible, isTrue, reason: job.item.disabledReason);
@@ -391,6 +393,7 @@ void main() {
           isEmpty,
         );
       }
+      expect(moved.existsSync(), isTrue);
       await launch(_target, current);
       await lib.rememberChannel(p, false);
       await expectLater(
@@ -435,6 +438,7 @@ void main() {
       expect(await restart().installed(title), isNull);
       expect(await restart().installed(title), isNull);
       expect(current.existsSync(), isFalse);
+      expect(moved.existsSync(), isFalse);
       expect(marker.readAsStringSync(), 'keep');
       expect(save.readAsStringSync(), 'untouched');
       stdout.writeln(

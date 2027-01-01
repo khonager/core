@@ -243,7 +243,23 @@ void main() {
             ),
             isTrue,
           );
-          expect(previous.existsSync(), isFalse);
+          // This fixture was manually extracted, before ownership receipts.
+          // Moving it may copy the verified tree but must keep the original.
+          final original = File(
+            '${previous.path}/OddShift-Windows/OddShift.exe',
+          );
+          final copy = File('${moved.path}/OddShift-Windows/OddShift.exe');
+          expect(original.existsSync(), isTrue);
+          expect(
+            FileSystemEntity.identicalSync(original.path, copy.path),
+            isFalse,
+          );
+          expect(original.lengthSync(), copy.lengthSync());
+          await expectLater(
+            games.uninstallManaged(Item.odd, '1.5.0'),
+            throwsA(isA<WindowsMoveFailure>()),
+          );
+          expect(original.existsSync() && copy.existsSync(), isTrue);
           expect(save.readAsStringSync(), 'keep');
         }
       } else {

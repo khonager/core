@@ -295,7 +295,10 @@ void main() {
       expect(await native.installed(Item.odd), '1.7.0-dev.1');
       final image = native.verifiedExecutable!;
       expect(image.path, isNot(stableExe.path));
-      expect(stableExe.existsSync(), isTrue);
+      expect(native.keepPrevious(Item.odd), isFalse);
+      expect(stableExe.parent.parent.existsSync(), isFalse);
+      expect(File('${old.path}/$exe').existsSync(), isTrue);
+      expect(save.readAsStringSync(), 'keep');
       final readme = File('${image.parent.path}/README.md');
       final text = await readme.readAsBytes();
       await readme.writeAsString('unexpected');
