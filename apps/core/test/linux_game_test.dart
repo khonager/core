@@ -878,6 +878,162 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pumpWidget(const SizedBox.shrink());
   });
+  testWidgets(
+    'Running Core at 26 percent lets the Deck queue EOS and Update all',
+    (t) async {
+      t.view.physicalSize = const Size(1280, 800);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      final lib = await library();
+      addTearDown(lib.dispose);
+      version = '1.0.0';
+      await t.pumpWidget(
+        MaterialApp(
+          theme: coreTheme(),
+          home: GameLibrary(
+            projects: const [project],
+            library: lib,
+            store: _Installed(),
+            updater: _DeckCore(),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      final dynamic home = t.state(find.byType(GameLibrary));
+      final UpdateQueue q = home.queue;
+      final gate = Completer<void>();
+      final order = <String>[];
+      UpdateRow fixture(String id, String title, {bool self = false}) =>
+          UpdateRow(
+            UpdateItem(
+              id: id,
+              title: title,
+              installed: self ? '0.1.0-dev.79' : '0.66.3',
+              version: self ? '0.1.0-dev.82' : '0.66.6',
+              development: true,
+              binding: id,
+              self: self,
+              apply: (run) async {
+                order.add(id);
+                if (self) {
+                  run.report(
+                    'Downloading…',
+                    progress: 0.26,
+                    cancel: gate.complete,
+                  );
+                  await gate.future;
+                  return UpdateResult.restart;
+                }
+                return UpdateResult.installed;
+              },
+            ),
+          );
+      final eos = fixture('elemental', 'Elements of Survival');
+      final core = fixture('core', 'Core', self: true);
+      final other = fixture('odd', 'Odd Shift');
+      q.rows = [eos, other, core];
+      final done = q.start(core);
+      await t.tap(find.text('Updates'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('26%'), findsOneWidget);
+      final action = find.widgetWithText(FilledButton, 'Update').first;
+      expect(t.widget<FilledButton>(action).onPressed, isNotNull);
+      expect(find.text('Update all'), findsOneWidget);
+      await withVirtualController(t, (button, _) async {
+        Future<void> press(int index) async {
+          button(index, 1);
+          await t.pump(const Duration(milliseconds: 35));
+          button(index, 0);
+          await t.pumpAndSettle();
+        }
+
+        expect(Focus.of(t.element(find.text('Update').first)).hasFocus, isTrue);
+        await press(0);
+        expect(eos.stage, UpdateStage.queued);
+        expect(other.stage, UpdateStage.ready);
+        expect(find.text('Queued'), findsOneWidget);
+        expect(Focus.of(t.element(find.text('Update'))).hasFocus, isTrue);
+        await press(11);
+        await press(11);
+        expect(Focus.of(t.element(find.text('Update all'))).hasFocus, isTrue);
+        await press(0);
+        expect(other.stage, UpdateStage.queued);
+        expect(find.text('Update all'), findsOneWidget);
+        await q.start();
+        expect(order, ['core']);
+        await press(1);
+        await t.pumpAndSettle();
+        expect(find.text('Steam library'), findsOneWidget);
+      });
+      gate.complete();
+      await done;
+      expect(order, ['core', 'elemental', 'odd']);
+      expect(core.stage, UpdateStage.restart);
+      await t.pumpWidget(const SizedBox.shrink());
+    },
+  );
+  test(
+    'Deck queues once, respects cancel while waiting, retries and stages Core last',
+    () async {
+      final updater = _DeckCore();
+      final q = UpdateQueue(
+        DeckUpdates([], updater),
+        (_, _, _) async => false,
+        allowAppend: true,
+      );
+      addTearDown(q.dispose);
+      addTearDown(updater.dispose);
+      final gate = Completer<void>();
+      final order = <String>[];
+      var fail = true;
+      UpdateRow job(String id) => UpdateRow(
+        UpdateItem(
+          id: id,
+          title: id,
+          installed: '1',
+          version: '2',
+          binding: id,
+          development: true,
+          self: id == 'core',
+          apply: (run) async {
+            order.add(id);
+            if (id == 'a') {
+              run.report(
+                'Waiting for network…',
+                progress: 0.26,
+                cancel: gate.complete,
+              );
+              await gate.future;
+            }
+            if (id == 'b' && fail) throw const UpdateFailure('Offline');
+            return id == 'core' ? UpdateResult.restart : UpdateResult.installed;
+          },
+        ),
+      );
+      final a = job('a'), b = job('b'), c = job('c'), core = job('core');
+      q.rows = [a, b, c, core];
+      final done = q.start(a);
+      await q.start(core);
+      await q.start(c);
+      q.cancel(c);
+      await q.start();
+      await q.start();
+      expect(order, ['a']);
+      expect(a.label, contains('26%'));
+      expect(c.stage, UpdateStage.cancelled);
+      gate.complete();
+      await done;
+      expect(order, ['a', 'b']);
+      expect(b.stage, UpdateStage.failed);
+      expect(core.stage, UpdateStage.ready);
+      fail = false;
+      await q.start();
+      expect(order, ['a', 'b', 'b', 'c', 'core']);
+      expect(core.stage, UpdateStage.restart);
+      expect(q.count, 0);
+    },
+  );
   for (final inList in [true, false]) {
     testWidgets(
       'Deck Core download remains shared across gamepad Back and Updates (list first $inList)',

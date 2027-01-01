@@ -151,7 +151,13 @@ class UpdateRun {
 }
 
 class UpdateQueue extends ChangeNotifier {
-  UpdateQueue(this.source, this.review);
+  UpdateQueue(this.source, this.review, {this.allowAppend = false});
+  final bool allowAppend;
+  bool get canSchedule => !_closed && !scanning && (!running || allowAppend);
+  bool get canStartAll => canSchedule && rows.any(_forAll);
+  bool _forAll(UpdateRow row) =>
+      row.eligible && (!running || row.stage == UpdateStage.ready);
+  final Set<UpdateRow> _batch = {};
   final UpdateSource source;
   final Review review;
   List<UpdateRow> rows = [];
@@ -166,7 +172,10 @@ class UpdateQueue extends ChangeNotifier {
 
   // A detail page supplies the exact offer it displayed. The source must
   // revalidate its binding again before accessing the native installer.
-  Future<void> submit(UpdateItem item) async {
+  Future<void> submit(
+    UpdateItem item, {
+    Iterable<UpdateItem> available = const [],
+  }) async {
     if (busy || _closed || item.disabledReason != null) return;
     final row = UpdateRow(item);
     rows = [
@@ -174,6 +183,19 @@ class UpdateQueue extends ChangeNotifier {
         if (r.item.id != item.id) r,
       row,
     ];
+    if (allowAppend) {
+      final ids = rows.map((r) => r.item.id).toSet();
+      for (final other in available) {
+        if (ids.add(other.id)) rows.add(UpdateRow(other));
+      }
+      rows.sort(
+        (a, b) => a.item.self == b.item.self
+            ? a.item.title.compareTo(b.item.title)
+            : a.item.self
+            ? 1
+            : -1,
+      );
+    }
     await start(row);
   }
 
@@ -235,24 +257,34 @@ class UpdateQueue extends ChangeNotifier {
   }
 
   Future<void> start([UpdateRow? only]) async {
-    if (busy || _closed) return;
+    if (!canSchedule) return;
     final jobs = rows
-        .where((r) => r.eligible && (only == null || identical(r, only)))
+        .where(
+          (r) => only == null ? _forAll(r) : r.eligible && identical(r, only),
+        )
         .toList();
     if (jobs.isEmpty) return;
+    final joining = running;
     running = true;
+    _batch.addAll(jobs);
     for (final row in jobs) {
       row.stage = UpdateStage.queued;
       row.message = 'Queued';
       row.progress = null;
     }
     _changed();
+    if (joining) return;
     try {
-      for (final row in jobs) {
-        if (_closed) break;
-        if (row.stage != UpdateStage.queued) continue;
+      // Re-evaluate after every await. A staged Core update activates only
+      // on restart, so approved games can safely follow it in this process.
+      while (!_closed) {
+        final waiting = _batch.where((r) => r.stage == UpdateStage.queued);
+        final row =
+            waiting.where((r) => !r.item.self).firstOrNull ??
+            waiting.firstOrNull;
+        if (row == null) break;
         if (row.item.self &&
-            jobs.any((r) => !r.item.self && r.stage != UpdateStage.done)) {
+            _batch.any((r) => !r.item.self && r.stage != UpdateStage.done)) {
           row.stage = UpdateStage.ready;
           row.message = 'Finish the other updates first.';
           continue;
@@ -308,6 +340,7 @@ class UpdateQueue extends ChangeNotifier {
         }
       }
     } finally {
+      _batch.clear();
       running = false;
       _changed();
     }
