@@ -432,7 +432,8 @@ class LinuxGame extends ChangeNotifier {
           if (transfer.cancelled) return;
           _failed = selection;
           problem = _failure = switch (e) {
-            FormatException() when action == GameAction.installing => 'Game files or patch failed verification. Your installation is unchanged.',
+            FormatException() when action == GameAction.installing =>
+              'Game files or patch failed verification. Your installation is unchanged.',
             FormatException() =>
               'Patch does not match the verified release or installed version.',
             _ when action == GameAction.installing =>

@@ -125,8 +125,20 @@ void main() {
   test('Protocol 9 rejects the previous inventory and archive', () {
     const pin = ShadowRuntime.protocol9Archive;
     ShadowRuntime.verify(id, '0.6.2', pin, ShadowRuntime.protocol9Inventory);
-    expect(() => ShadowRuntime.verify(id, '0.6.2', pin, ShadowRuntime.pixelInventory), throwsFormatException);
-    expect(() => ShadowRuntime.verify(id, '0.6.2', ShadowRuntime.pixelArchive, ShadowRuntime.pixelInventory), throwsFormatException);
+    expect(
+      () =>
+          ShadowRuntime.verify(id, '0.6.2', pin, ShadowRuntime.pixelInventory),
+      throwsFormatException,
+    );
+    expect(
+      () => ShadowRuntime.verify(
+        id,
+        '0.6.2',
+        ShadowRuntime.pixelArchive,
+        ShadowRuntime.pixelInventory,
+      ),
+      throwsFormatException,
+    );
   });
 
   test('Earlier Shadow Strike and unrelated games keep their requirements', () {

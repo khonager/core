@@ -86,14 +86,15 @@ class CoreUpdater extends ChangeNotifier {
     _changed();
     try {
       var received = 0;
-      Future<File> fetch() =>
-          download.fetch(coreReleaseProject, build, (value) {
-            received = value;
-            if (value < bytes || value - bytes >= 131072 || value == build.size) {
-              bytes = value;
-              _changed();
-            }
-          });
+      Future<File> fetch() => download.fetch(coreReleaseProject, build, (
+        value,
+      ) {
+        received = value;
+        if (value < bytes || value - bytes >= 131072 || value == build.size) {
+          bytes = value;
+          _changed();
+        }
+      });
       File archive;
       try {
         archive = await fetch();
@@ -132,8 +133,10 @@ class CoreUpdater extends ChangeNotifier {
         error = switch (e) {
           FileSystemException(osError: OSError(errorCode: 28 || 122)) =>
             'Core storage is full. Free space on the home drive and retry.',
-          FileSystemException(osError: OSError(errorCode: 13 || 30 || 1)) => 'Core cannot write to its storage. Check permissions or a read-only drive.',
-          FileSystemException() => 'Core storage is unavailable or busy. Close other copies and retry.',
+          FileSystemException(osError: OSError(errorCode: 13 || 30 || 1)) =>
+            'Core cannot write to its storage. Check permissions or a read-only drive.',
+          FileSystemException() =>
+            'Core storage is unavailable or busy. Close other copies and retry.',
           FormatException() =>
             'Core verification failed. The installed version was kept.',
           _ when staging =>
