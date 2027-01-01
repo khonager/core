@@ -3,3 +3,5 @@
 *.zip -text
 *.py text eol=lf
 *.sh text eol=lf
+SHA256SUMS text eol=lf
+*.json text eol=lf

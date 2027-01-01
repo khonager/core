@@ -1,12 +1,12 @@
-name: Shadow Strike Arena 0.6.1 Development
+name: Shadow Strike Arena 0.6.2 Development
 on:
   push:
-    branches: [distribution/shadow-strike-arena-0.6.1]
+    branches: [distribution/shadow-strike-arena-0.6.2]
 permissions:
   contents: read
 jobs:
   windows:
-    if: github.repository == 'khonager/core' && !github.event.repository.private && github.ref == 'refs/heads/distribution/shadow-strike-arena-0.6.1' && github.event.before == '9815e2cf06e77a2b438ba577f6683354abddaf1d' && !github.event.deleted
+    if: github.repository == 'khonager/core' && !github.event.repository.private && github.ref == 'refs/heads/distribution/shadow-strike-arena-0.6.2' && github.event.before == 'df0337de3ce2011c0a738d605619437385d441a8' && !github.event.deleted
     runs-on: windows-2025
     timeout-minutes: 6
     steps:
@@ -18,11 +18,11 @@ jobs:
         run: |
           $ErrorActionPreference='Stop'
           $base='https://github.com/khonager/core/releases/download'
-          curl.exe --proto '=https' --proto-redir '=https' -fLsS --retry 2 -o old.zip "$base/shadow-strike-arena-0.5.10/ShadowStrikeArena-0.5.10-Windows-x86_64.zip"
+          curl.exe --proto '=https' --proto-redir '=https' -fLsS --retry 2 -o old.zip "$base/shadow-strike-arena-0.6.1/ShadowStrikeArena-0.6.1-Windows-x86_64.zip"
           if ($LASTEXITCODE -ne 0) {throw 'Missing Windows runner'}
-          curl.exe --proto '=https' --proto-redir '=https' -fLsS --retry 2 -o linux.tar.gz "$base/shadow-strike-arena-0.6.0/ShadowStrikeArena-0.6.0-Linux-x86_64.tar.gz"
+          curl.exe --proto '=https' --proto-redir '=https' -fLsS --retry 2 -o linux.tar.gz "$base/shadow-strike-arena-0.6.1/ShadowStrikeArena-0.6.1-Linux-x86_64.tar.gz"
           if ($LASTEXITCODE -ne 0) {throw 'Missing shared base pack'}
-          python -B distribution/0.6.1/rebuild.py Windows linux.tar.gz old.zip out
+          python -B distribution/0.6.2/rebuild.py Windows linux.tar.gz old.zip out
           if ($LASTEXITCODE -ne 0) {throw 'Windows file verification failed'}
           $exe=Join-Path $pwd 'out/ShadowStrikeArena-Windows/ShadowStrikeArena.exe'
           $log=Join-Path $env:RUNNER_TEMP 'boot.log'
@@ -30,7 +30,7 @@ jobs:
           if (Test-Path $log) {Get-Content -LiteralPath $log}
           if ($p.ExitCode -ne 0 -or !(Test-Path $log) -or !(Select-String -Quiet -Path $log -Pattern 'SSA_VERIFY PASS tick=300') -or (Select-String -Quiet -Path $log -Pattern 'ERROR|SCRIPT ERROR|Could not load')) {throw 'Windows launch failed'}
   linux:
-    if: github.repository == 'khonager/core' && !github.event.repository.private && github.ref == 'refs/heads/distribution/shadow-strike-arena-0.6.1' && github.event.before == '9815e2cf06e77a2b438ba577f6683354abddaf1d' && !github.event.deleted
+    if: github.repository == 'khonager/core' && !github.event.repository.private && github.ref == 'refs/heads/distribution/shadow-strike-arena-0.6.2' && github.event.before == 'df0337de3ce2011c0a738d605619437385d441a8' && !github.event.deleted
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
@@ -39,7 +39,7 @@ jobs:
           persist-credentials: false
       - name: Verify both archives and boot Linux
         run: |
-          bash distribution/0.6.1/prepare.sh
+          bash distribution/0.6.2/prepare.sh
           cd out/ShadowStrikeArena-Linux
           timeout 30 ./ShadowStrikeArena.x86_64 --headless -- --verify > "$RUNNER_TEMP/boot.log" 2>&1
           cat "$RUNNER_TEMP/boot.log"
@@ -56,20 +56,23 @@ jobs:
         with:
           persist-credentials: false
       - name: Repeat the hash-locked assembly
-        run: bash distribution/0.6.1/prepare.sh
+        run: bash distribution/0.6.2/prepare.sh
       - name: Create only the new Development prerelease
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           repo="repos/$GITHUB_REPOSITORY"
-          tag=shadow-strike-arena-0.6.1
+          tag=shadow-strike-arena-0.6.2
           test "$GITHUB_REPOSITORY" = khonager/core
           test "$GITHUB_REF_NAME" = "distribution/$tag"
           test "$(gh api "$repo/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')" = "$GITHUB_SHA"
           test "$(gh api "$repo" --jq .visibility)" = public
           gh api --silent -X POST "$repo/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
-          gh release create "$tag" out/ShadowStrikeArena-0.6.1-{Linux-x86_64.tar.gz,Windows-x86_64.zip} --repo "$GITHUB_REPOSITORY" --verify-tag --target "$GITHUB_SHA" --prerelease --latest=false --title 'Shadow Strike Arena 0.6.1 · Development' --notes 'The Ribbon pixel fighter is now the default. Strength shapes shoulders and hips. Speed changes leg length and inversely affects arms. Height, head, torso length and feet keep their size. All 75 moves retain their existing timing and collision. Standard LAN still starts by default (protocol 8). The optional Cheetah setting remains a Blade-only duel on Sunfall Shrine with 5/5/5 stats and network build 0.6.0-dev3. Keep all 16 files together. Development only.'
-          gh api "$repo/releases/tags/$tag" --jq '.assets[] | [.name,.size,.digest,.id,.state] | @tsv' |tee result.tsv
-          grep -F 'sha256:df28c8365a6865f5238765da1e5417c2e22b62cdb5a1f5a94f1a7d19aa0dec6b' result.tsv
-          grep -F 'sha256:82b673e3719459fa250a31c0bd0b5dbd57e3f78851f236502766dc8621288411' result.tsv
+          gh release create "$tag" out/ShadowStrikeArena-0.6.2-{Linux-x86_64.tar.gz,Windows-x86_64.zip} --repo "$GITHUB_REPOSITORY" --verify-tag --target "$GITHUB_SHA" --prerelease --latest=false --title 'Shadow Strike Arena 0.6.2 · Development' --notes 'Whip and Bow reward spacing. The CPU reads approaches more carefully. Standard LAN is the default and now uses protocol 9. Update both peers for Standard. Cheetah remains an experimental Blade duel on Sunfall Shrine with 5/5/5 stats and network build 0.6.0-dev3. Keep all 16 files together.'
+          gh api "$repo/releases/tags/$tag" --jq '.assets[] | [.name,.size,.digest,.id,.state] | @tsv' | tee result.tsv
+          test "$(wc -l < result.tsv)" = 2
+          while read -r digest name; do
+            size=$(stat -c %s "out/$name")
+            awk -v name="$name" -v size="$size" -v digest="sha256:$digest" '$1==name && $2==size && $3==digest && $5=="uploaded" {ok=1} END {exit !ok}' result.tsv
+          done < distribution/0.6.2/SHA256SUMS

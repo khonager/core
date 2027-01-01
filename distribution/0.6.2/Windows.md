@@ -1,4 +1,4 @@
-# Shadow Strike Arena • 0.6.1 • Windows x86_64 Development • Blade network build 0.6.0-dev3
+# Shadow Strike Arena • 0.6.2 • Windows x86_64 Development • Blade network build 0.6.0-dev3
 
 Install using a compatible Core Development build. For manual installs, unpack into a separate directory. Keep the executable, PCK, extension DLL, purr folder and notices together. Start ShadowStrikeArena.exe. Physical PCs and wireless networks have not been tested for this candidate.
 
@@ -10,6 +10,12 @@ Use two copies of this exact build on a trusted local network. Both players open
 
 Cheetah predicts movement and ordinary impacts and can visibly correct them. A short press can arrive late, especially over a poor link. Scores, knockouts and wins use confirmed results. If updates stop, watch for WAITING FOR LINK, SYNCING and a brief RESUME countdown. The host pauses the fight on a sustained gap. Both players reconnect to the same paused position before control resumes. This covers brief interruptions during a live session. After a timeout, return to the menu and host a new match. A disconnect can still interrupt a match. Prefer Standard for normal play while testing is underway.
 
-## Ribbon update
+## Spacing and counters
 
-Development 0.6.1 shows the new pixel fighter for every build. Strength affects shoulders and hips. Speed affects leg length and inversely affects arm length. The visual ranges stop at 9 while stat 10 still receives full gameplay scaling. The simulation, controls and network modes are unchanged. Both platforms retain Blade network build 0.6.0-dev3.
+Development 0.6.2 keeps the pixel fighter, defense and movement. The CPU reads visible speed to intercept a run or punish a missed swing. Try approaching, then reversing before the first active frame.
+
+* Whip — Grounded Snap and Reel connect from 60 units. Only the bright length of the lash strikes. Use Brush (down + light) to push away from a close opponent.
+* Bow — Tap down + light to land Grassline at 96 units or farther, then light and heavy on contact. A closer hit launches the opponent away instead.
+* Training — Open the combo drill for gap feedback. The familiar routes, including the Aegis return hit, keep their existing timing.
+
+Both players need Standard protocol 9 to play together. Standard is the default. The optional Cheetah test still uses Blade network build 0.6.0-dev3.
