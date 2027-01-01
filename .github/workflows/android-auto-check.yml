@@ -6,8 +6,44 @@ permissions:
   contents: read
 jobs:
   test:
-    uses: ./.github/workflows/flutter-quality.yml
-    with:
-      flutter-version: '3.47.0'
-      working-directory: apps/core
-      format-paths: 'lib/data/library.dart lib/ui/library_screen.dart test/android_updates_test.dart'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    defaults:
+      run:
+        working-directory: apps/core
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.0'
+          channel: stable
+          cache: false
+      - run: |
+          set -eu
+          test -c /dev/kvm
+          sudo chgrp "$(id -gn)" /dev/kvm && sudo chmod g+rw /dev/kvm
+          sdkmanager "system-images;android-34;default;x86_64" "emulator"
+          echo no | avdmanager create avd -n check -k "system-images;android-34;default;x86_64"
+          "$ANDROID_HOME/emulator/emulator" -avd check -no-window -gpu swiftshader_indirect -no-audio -no-snapshot -no-boot-anim > "$RUNNER_TEMP/emu.log" 2>&1 &
+          echo '[{"id":"sample","name":"Sample","description":"Sample","repository":"owner/sample","packageId":"dev.khonager.core.dev","devPackageId":"sample.beta","icon":"assets/icons/core.png"}]' > assets/catalog.json
+          cp qa.dart lib/main.dart
+          flutter build apk --debug --target-platform android-x64 --build-name=1.0.0
+          timeout 100 adb wait-for-device
+          for i in {1..60}; do if [[ $(adb shell getprop sys.boot_completed | tr -d '\r') == 1 ]]; then break; fi; sleep 2; done
+          adb shell wm dismiss-keyguard
+          adb install build/app/outputs/flutter-apk/app-debug.apk
+          start(){ adb shell am start -W -n dev.khonager.core.dev/dev.khonager.core_app.MainActivity; }
+          trap 'adb logcat -d | grep -E "PROBE|E/flutter|AndroidRuntime" | tail -40 || true' EXIT
+          start
+          sleep 16
+          adb logcat -d | grep 'PROBE disabled 1.0.0'
+          test "$(adb logcat -d | grep -c 'PROBE download' || true)" = 0
+          for i in 1 2; do adb shell input keyevent HOME; sleep 2; start; sleep 6; done
+          test "$(adb logcat -d | grep -c 'PROBE download sample.stable dev.khonager.core.dev')" = 1
+          test "$(adb logcat -d | grep -c 'PROBE query /repos/owner/sample/releases')" = 1
