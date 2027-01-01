@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'android_transfer.dart';
 import 'desktop_filter.dart';
 import 'windows_install_stub.dart' if (dart.library.io) 'windows_install.dart';
+
 import 'package:material_ui/material_ui.dart';
+
 import '../data/library.dart';
 import '../domain/project.dart';
 import 'details_screen.dart';
@@ -44,6 +48,25 @@ class _LibraryScreenState extends State<LibraryScreen>
     if (mounted && scanned) setState(() => filter.installedWindows = installed);
   }
 
+  Timer? _enabledCheck;
+  Future<void> _resumeChecks() async {
+    final lib = widget.library;
+    await lib.pollDevice();
+    if (mounted && lib.autoForeground) await lib.checkEnabledUpdates();
+  }
+
+  void _schedule(bool active) {
+    if (!widget.library.device.android) return;
+    widget.library.autoForeground = active;
+    _enabledCheck?.cancel();
+    if (active) {
+      _enabledCheck = Timer.periodic(
+        const Duration(minutes: 15),
+        (_) => unawaited(_resumeChecks()),
+      );
+    }
+  }
+
   Project? selected;
   AppSort sort = AppSort.lastUpdate;
   @override
@@ -51,11 +74,15 @@ class _LibraryScreenState extends State<LibraryScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     widget.library.addListener(checkOffline);
+    _schedule(
+      WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed,
+    );
     checkOffline();
   }
 
   @override
   void dispose() {
+    _enabledCheck?.cancel();
     widget.library.removeListener(checkOffline);
     search.dispose();
     WidgetsBinding.instance.removeObserver(this);
@@ -64,10 +91,11 @@ class _LibraryScreenState extends State<LibraryScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    _schedule(state == AppLifecycleState.resumed);
     if (state == AppLifecycleState.resumed) {
       scanned = false;
       checkOffline();
-      widget.library.pollDevice();
+      unawaited(_resumeChecks());
     }
   }
 
@@ -148,9 +176,9 @@ class _LibraryScreenState extends State<LibraryScreen>
                               Expanded(
                                 child: Text(
                                   'Core',
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.headlineLarge,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineLarge,
                                 ),
                               ),
                               if (widget.onGames != null)

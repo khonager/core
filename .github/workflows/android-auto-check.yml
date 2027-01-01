@@ -1,0 +1,13 @@
+name: Check opted-in Android discovery
+on:
+  push:
+    branches: [qa/android-auto-check-7e381e5]
+permissions:
+  contents: read
+jobs:
+  test:
+    uses: ./.github/workflows/flutter-quality.yml
+    with:
+      flutter-version: '3.47.0'
+      working-directory: apps/core
+      format-paths: 'lib/data/library.dart lib/ui/library_screen.dart test/android_updates_test.dart'
