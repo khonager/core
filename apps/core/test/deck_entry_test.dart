@@ -284,16 +284,16 @@ void main() {
           }
 
           minor = 16;
-          final before = queries;
+          final queryBase = queries;
           await tap(0);
           await settleCheck();
-          expect(queries, before + 1);
+          expect(queries, queryBase + 1);
           expect(find.textContaining('Available 0.16.0'), findsOneWidget);
           await tester.pump(const Duration(milliseconds: 200));
           await tester.sendKeyEvent(LogicalKeyboardKey.enter);
           await tester.sendKeyEvent(LogicalKeyboardKey.enter);
           await settleCheck();
-          expect(queries, before + 2);
+          expect(queries, queryBase + 2);
           offline = true;
           await tester.tap(refresh);
           await settleCheck();

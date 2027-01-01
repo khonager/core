@@ -1345,15 +1345,17 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
   Future<void> refreshTitle(LinuxGame target) async {
     if (target.checking ||
         target.action != null ||
-        queue.operation(target.project.id) != null)
+        queue.operation(target.project.id) != null) {
       return;
+    }
     final dev = target.dev;
     await target.refresh(force: true);
     if (!mounted ||
         game != target ||
         target.dev != dev ||
-        target.action != null)
+        target.action != null) {
       return;
+    }
     setState(
       () => lastCheck = (
         target: target,
@@ -1365,14 +1367,21 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
   }
 
   String checkHint(LinuxGame target) {
-    if (target.checking) return 'Checking installed files and releases…';
-    if (target.notice case final notice?) return notice;
-    if (target.cachedCatalog)
+    if (target.checking) {
+      return 'Checking installed files and releases…';
+    }
+    if (target.notice case final notice?) {
+      return notice;
+    }
+    if (target.cachedCatalog) {
       return 'Showing the last verified catalog. Installed games work offline.';
-    if (target.needsAccess)
+    }
+    if (target.needsAccess) {
       return 'Connect GitHub to check private releases. Installed games work offline.';
-    if (target.problem != null || target.action != null)
+    }
+    if (target.problem != null || target.action != null) {
       return 'Refresh after the current operation finishes or retry when online.';
+    }
     if (lastCheck ==
         (
           target: target,
@@ -1381,10 +1390,12 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
           installed: target.installed?['digest'],
         )) {
       final channel = target.dev ? 'Development' : 'Stable';
-      if (target.offer == null)
+      if (target.offer == null) {
         return 'Checked $channel. No compatible release found.';
-      if (target.installed == null || target.differentChannel)
+      }
+      if (target.installed == null || target.differentChannel) {
         return 'Checked $channel. You choose when to install.';
+      }
       return target.canInstall
           ? 'Checked $channel. Update available.'
           : 'Checked $channel. No newer version found.';
@@ -1889,10 +1900,10 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
           button(
             core.checking ? 'Checking…' : 'Refresh',
             Icons.refresh_rounded,
-            core.current == null ? null : () => core.check(verifyCurrent: true),
+            core.current == null ? null : () => core.checkCurrent(),
             auto: offer == null,
           ),
-        if (primaryAction != null) primaryAction,
+        ?primaryAction,
       ],
     );
     final title = Column(
