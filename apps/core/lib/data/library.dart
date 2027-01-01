@@ -821,8 +821,9 @@ class Library extends ChangeNotifier {
         !autoForeground ||
         _checkingEnabled ||
         refreshing ||
-        updates?.busy == true)
+        updates?.busy == true) {
       return;
+    }
     _checkingEnabled = true;
     try {
       for (final p in projects) {
@@ -831,8 +832,9 @@ class Library extends ChangeNotifier {
             refreshing ||
             updates?.busy == true ||
             github.rateLimited ||
-            github.lowBudget)
+            github.lowBudget) {
           return;
+        }
         if (states[p.id]?.loading != false) continue;
         final eligible = [false, true].any((dev) {
           final pkg = dev ? p.devPackageId ?? p.packageId : p.packageId;
@@ -844,8 +846,9 @@ class Library extends ChangeNotifier {
         if (!eligible) continue;
         final last = _lastCheck[p.id];
         if (last != null &&
-            DateTime.now().difference(last) < const Duration(minutes: 15))
+            DateTime.now().difference(last) < const Duration(minutes: 15)) {
           continue;
+        }
         _lastCheck[p.id] = DateTime.now();
         await refreshProject(
           p,
