@@ -778,7 +778,12 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     focusAction();
   }
 
-  Future<bool> confirm(String title, String text, String verb) async =>
+  Future<bool> confirm(
+    String title,
+    String text,
+    String verb, {
+    bool focusExit = false,
+  }) async =>
       await showDialog<bool>(
         context: context,
         builder: (context) => CoreActionDialog(
@@ -786,11 +791,12 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
           content: Text(text),
           actions: [
             TextButton(
-              autofocus: true,
+              autofocus: !focusExit,
               onPressed: () => Navigator.pop(context, false),
               child: const Text('Cancel'),
             ),
             FilledButton(
+              autofocus: focusExit,
               onPressed: () => Navigator.pop(context, true),
               child: Text(verb),
             ),
@@ -1512,6 +1518,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
       'Exit Core?',
       'Return to your desktop or Steam library.',
       'Exit',
+      focusExit: true,
     )) {
       await ServicesBinding.instance.exitApplication(AppExitType.cancelable);
     }
@@ -1802,6 +1809,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
                       'Close Core?',
                       'Reopen Core from Steam to load the new version and catalog. Your installed games and saves stay here.',
                       'Close',
+                      focusExit: true,
                     )) {
                       await ServicesBinding.instance.exitApplication(
                         AppExitType.cancelable,
