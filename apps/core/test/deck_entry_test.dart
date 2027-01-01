@@ -38,19 +38,21 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       SharedPreferences.setMockInitialValues({});
+      var minor = 15, queries = 0;
+      bool offline = false;
       final lib = Library(
         preferences: await SharedPreferences.getInstance(),
         github: GitHub(
           client: MockClient((r) async {
             expect(r.headers['Authorization'], isNull);
-            const tag = 'elemental-0.15.0-dev.1';
-            const name = 'Elemental-Crossing-v0.15-Linux.tar.gz';
+            final tag = 'elemental-0.$minor.0-dev.1';
+            final name = 'Elemental-Crossing-v0.$minor-Linux.tar.gz';
             const web = 'https://github.com/khonager/core/releases';
             const sha = 'a5db0a08a878ef1932cdfa4b6ec3c756893c3b23';
             const digest =
                 'sha256:ed510c1a5bf1062262fbe7fdfe1514fd2c4b65e98558a93469334a6b9d438f94';
             const repo = '/repos/khonager/core';
-            const path = 'distribution/elemental-0.15.0.json';
+            final path = 'distribution/elemental-0.$minor.0.json';
             if (r.url.path == '$repo/git/ref/tags/$tag') {
               return http.Response(
                 jsonEncode({
@@ -65,7 +67,7 @@ void main() {
               final data = utf8.encode(
                 jsonEncode({
                   'name': 'Element of Survival',
-                  'version': '0.15.0',
+                  'version': '0.$minor.0',
                   'channel': 'Development',
                   'platform': 'Linux x86_64',
                   'asset': name,
@@ -85,11 +87,13 @@ void main() {
               );
             }
             if (r.url.path != '$repo/releases') return http.Response('', 404);
+            queries++;
+            if (offline) return http.Response('', 503);
             return http.Response(
               jsonEncode([
                 {
                   'tag_name': tag,
-                  'target_commitish': 'distribution/elemental-0.15.0',
+                  'target_commitish': 'distribution/elemental-0.$minor.0',
                   'html_url': '$web/tag/$tag',
                   'prerelease': true,
                   'draft': false,
@@ -263,6 +267,48 @@ void main() {
           expect(find.textContaining('Available 0.15.0'), findsOneWidget);
           expect(find.text('Install'), findsOneWidget);
           expect(find.text('Private games'), findsNothing);
+          final refresh = find.text('Refresh');
+          await tester.ensureVisible(refresh);
+          Focus.of(tester.element(refresh)).requestFocus();
+          await tester.pumpAndSettle();
+          Future<void> settleCheck() async {
+            for (var i = 0; i < 100; i++) {
+              await tester.runAsync(
+                () => Future<void>.delayed(const Duration(milliseconds: 20)),
+              );
+              await tester.pump(const Duration(milliseconds: 50));
+              if (find.text('Checking…').evaluate().isEmpty) break;
+            }
+            await tester.pumpAndSettle();
+            expect(Focus.of(tester.element(refresh)).hasFocus, isTrue);
+          }
+
+          minor = 16;
+          final queryBase = queries;
+          await tap(0);
+          await settleCheck();
+          expect(queries, queryBase + 1);
+          expect(find.textContaining('Available 0.16.0'), findsOneWidget);
+          // SDL/Steam Input suppresses a second source for 90 ms on a real stopwatch.
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 150)),
+          );
+          await tester.pump(const Duration(milliseconds: 200));
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          await settleCheck();
+          expect(queries, queryBase + 2);
+          offline = true;
+          await tester.tap(refresh);
+          await settleCheck();
+          expect(find.textContaining('Available 0.16.0'), findsOneWidget);
+          offline = false;
+          minor = 17;
+          await tester.tap(refresh);
+          await settleCheck();
+          expect(find.textContaining('Available 0.17.0'), findsOneWidget);
+          await tester.pump(const Duration(milliseconds: 200));
+          await tap(1);
           await tap(1);
           await tap(11);
           await tap(11);
