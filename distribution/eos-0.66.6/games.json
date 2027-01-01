@@ -1,0 +1,557 @@
+{
+  "schema": 1,
+  "channel": "development",
+  "revision": 50,
+  "games": [
+    {
+      "id": "elemental",
+      "version": "0.66.5",
+      "tag": "elemental-0.66.5-dev.1",
+      "sha": "852990583a194a6998ed0345d7265516541ff0e1",
+      "assets": [
+        {
+          "name": "Elemental-Crossing-v0.66.4-to-v0.66.5.coredelta",
+          "id": 986355225,
+          "size": 272570,
+          "digest": "sha256:12efd71772c7377c93e99a1d64ef7a49b4fc9411a330f995296f024fc80593af"
+        },
+        {
+          "name": "Elemental-Crossing-v0.66.5-LAB.md",
+          "id": 986355240,
+          "size": 83315,
+          "digest": "sha256:48e295359be9ad4cf06f0ac7f61ca08fc894a0f18cb3d59711620606ea325481"
+        },
+        {
+          "name": "Elemental-Crossing-v0.66.5-Linux.tar.gz",
+          "id": 986355242,
+          "size": 347137945,
+          "digest": "sha256:a166f514b041e921201d5ae6d67184b65e6ceb45a5326d0729222cd771a710dc"
+        },
+        {
+          "name": "Elemental-Crossing-v0.66.5.delta.json",
+          "id": 986355238,
+          "size": 4162,
+          "digest": "sha256:1af8f57719c084adf4edc40fe3a0071fb4c90cffa14f9ffd34fce00fc07904fd"
+        }
+      ]
+    },
+    {
+      "id": "shadow-strike-arena",
+      "version": "0.5.10",
+      "tag": "shadow-strike-arena-0.5.10",
+      "sha": "ba852b5400ada3986ff75a1e8a9464e33062eefa",
+      "assets": [
+        {
+          "name": "shadow-strike-arena-0.coredelta",
+          "id": 969408133,
+          "digest": "sha256:20953bb4c622761e701ddda333e4fcae7c503c227b63f17beb8183d3c4f23ae4",
+          "size": 244
+        },
+        {
+          "name": "shadow-strike-arena-1.coredelta",
+          "id": 969408134,
+          "digest": "sha256:cda833eebdbd5fcacb4d3e5015213b62fbe31d9632a020842aebfcc090e9c1dd",
+          "size": 252
+        },
+        {
+          "name": "shadow-strike-arena-10.coredelta",
+          "id": 969408181,
+          "digest": "sha256:dfbcdc15391f1762df207c282ff29430d76107e274122951efa08f70763ac925",
+          "size": 6301
+        },
+        {
+          "name": "shadow-strike-arena-11.coredelta",
+          "id": 969408182,
+          "digest": "sha256:f6d208e413729d87705d944fbe17a2e8731f6c327245f65a77946354553497fe",
+          "size": 233577
+        },
+        {
+          "name": "shadow-strike-arena-8.coredelta",
+          "id": 969408185,
+          "digest": "sha256:22dfca24d176c484aada70c5ede4a28d710897dc1223999dc52accc644b7d450",
+          "size": 2033
+        },
+        {
+          "name": "shadow-strike-arena-9.coredelta",
+          "id": 969408227,
+          "digest": "sha256:dc3a2371668d470db0b07be10bea53dd39eac02ef16c631ea274bd84804ca2bd",
+          "size": 3599
+        },
+        {
+          "name": "shadow-strike-arena.delta.json",
+          "id": 969408132,
+          "digest": "sha256:5f18d7e08ecffa35029f4a62a0693bdfa8e4f4f85859f7b54c8b438246c0fd73",
+          "size": 6159
+        },
+        {
+          "name": "ShadowStrikeArena-0.5.10-Linux-x86_64.tar.gz",
+          "id": 969408136,
+          "digest": "sha256:a679d057f502332e7dc8c7068f0d14d1e7de15afb43adc98994c8819e5439064",
+          "size": 36476491
+        }
+      ]
+    }
+  ],
+  "windows": [
+    {
+      "game": "elemental",
+      "version": "0.32.0",
+      "tag": "elemental-0.32.0-dev.1",
+      "name": "Elemental-Crossing-v0.32-Windows.zip",
+      "id": 954765334,
+      "digest": "sha256:eca40e65124e803f8d6a870a7359cf141099a0d4fa8c54dbc6c8f5d817b8d064",
+      "size": 297072693,
+      "pack": "sha256:2a2b559700d474e68849d36d2cc844f730487dd135a6de5d93a0d53ea86a7f5c"
+    },
+    {
+      "game": "elemental",
+      "version": "0.33.0",
+      "tag": "elemental-0.33.0-dev.1",
+      "name": "Elemental-Crossing-v0.33-Windows.zip",
+      "id": 954840259,
+      "digest": "sha256:00b6e5dbfc2b52659756688a54d629b7f2ecb3ed7a38b46f4d84043621ba0056",
+      "size": 297163795,
+      "pack": "sha256:6f6f4c4895a0b338f107bcad8e6609735d2c692b6389a89ccfc89a452f07059a"
+    },
+    {
+      "game": "shadow-strike-arena",
+      "version": "0.5.3",
+      "tag": "shadow-strike-arena-0.5.3",
+      "name": "ShadowStrikeArena-0.5.3-Windows-x86_64.zip",
+      "id": 954850551,
+      "digest": "sha256:40f7a6dd237df10f12495687e3e490405d8f0b3ddb66f82af9ec7f37cbe3a98c",
+      "size": 43611806,
+      "pack": "sha256:d33ed0ee301a51f2d7a3313ae4f1b9a54a4df3a030bcbec7c2a18104cb7c1c60"
+    },
+    {
+      "game": "elemental",
+      "version": "0.34.0",
+      "tag": "elemental-0.34.0-dev.1",
+      "name": "Elemental-Crossing-v0.34-Windows.zip",
+      "id": 954891366,
+      "digest": "sha256:c00a2a24abbe3ad82915a7c52c0e657de11c523677acdfce5603148d5672ca2b",
+      "size": 297224591,
+      "pack": "sha256:f2451ad5536677be7767d05ef3ab13534805770579a86607d473dbed368221fe"
+    },
+    {
+      "game": "elemental",
+      "version": "0.35.0",
+      "tag": "elemental-0.35.0-dev.1",
+      "name": "Elemental-Crossing-v0.35-Windows.zip",
+      "id": 955023954,
+      "digest": "sha256:bc40b34491d0b107bd342d4602614d152f771cd54cf97c241b867ed845aa0baa",
+      "size": 297313666,
+      "pack": "sha256:9f864c0393dc80abcb8c46fb76a444255ea47a3f033ebc1c133dd048c464a239"
+    },
+    {
+      "game": "shadow-strike-arena",
+      "version": "0.5.4",
+      "tag": "shadow-strike-arena-0.5.4",
+      "name": "ShadowStrikeArena-0.5.4-Windows-x86_64.zip",
+      "id": 955094545,
+      "digest": "sha256:767615ba6d883b0d6eb2f4067411fd1bcb8eaab47d7be5b05fe738b6cca6e007",
+      "size": 43612838,
+      "pack": "sha256:47c2cd15d60927e7cc726bd025252e50d3506cb7142aced36002ab9eb4f22f0c"
+    },
+    {
+      "game": "elemental",
+      "version": "0.36.0",
+      "tag": "elemental-0.36.0-dev.1",
+      "name": "Elemental-Crossing-v0.36-Windows.zip",
+      "id": 955166051,
+      "digest": "sha256:d26b445feb50ca3d0b70695099f2c686a6b8baa78c0273e645d50137559a9ba9",
+      "size": 297358429,
+      "pack": "sha256:e33d0409c03f04a6ae73824698dad7af4f15b1da8394e53387c762056d11ce55"
+    },
+    {
+      "game": "elemental",
+      "version": "0.37.0",
+      "tag": "elemental-0.37.0-dev.1",
+      "name": "Elemental-Crossing-v0.37-Windows.zip",
+      "id": 955350385,
+      "digest": "sha256:fe1769b8ae2dbf343d571e8c1943659a14d808ddfe0187542db14821750c5e00",
+      "size": 297374460,
+      "pack": "sha256:778054fef67b30921501da1a33055244b32ab95394ca46f61fa55e4795d28632"
+    },
+    {
+      "game": "elemental",
+      "version": "0.38.0",
+      "tag": "elemental-0.38.0-dev.1",
+      "name": "Elemental-Crossing-v0.38-Windows.zip",
+      "id": 955955029,
+      "digest": "sha256:904c6f0d60d94703d50e5595035f960db71cf3685dc08cf6e8464c8bb444a550",
+      "size": 298332918,
+      "pack": "sha256:2dbe4530872775594ee21b220cc4a67c4d46d623d77f939ed4fb8c05a54221b2"
+    },
+    {
+      "game": "elemental",
+      "version": "0.39.0",
+      "tag": "elemental-0.39.0-dev.1",
+      "name": "Elemental-Crossing-v0.39-Windows.zip",
+      "id": 956194224,
+      "size": 309528853,
+      "digest": "sha256:d849baeda5e2c464b66b4957e6fed4de7dff3a9444d8f5803b9afe1a42a67e58",
+      "pack": "sha256:f42e5c7b6c44139c8f0c8f12f810e86d8f6cc69ec377d4ddbe56cb56906d4359"
+    },
+    {
+      "game": "elemental",
+      "version": "0.40.0",
+      "tag": "elemental-0.40.0-dev.1",
+      "name": "Elemental-Crossing-v0.40-Windows.zip",
+      "id": 958351088,
+      "digest": "sha256:4a169cc9548b5edfcb54d6e53200e274d751d429e55c67ef250dc983f372e5e6",
+      "size": 308780675,
+      "pack": "sha256:6944b7c2d7aed84a1466fcff315b057e01de157b1921952e6f59e8b25f61e27e"
+    },
+    {
+      "game": "shadow-strike-arena",
+      "version": "0.5.5",
+      "tag": "shadow-strike-arena-0.5.5",
+      "name": "ShadowStrikeArena-0.5.5-Windows-x86_64.zip",
+      "id": 958439024,
+      "digest": "sha256:a2e719374672f597da973ffeb78ac34efe906dccdc606455422f46b964341150",
+      "size": 43431086,
+      "pack": "sha256:7c82653921c45967e8dfcab1b09d26dd92e03551e3382ccc0dbbe27ff656120a"
+    },
+    {
+      "game": "elemental",
+      "version": "0.41.0",
+      "tag": "elemental-0.41.0-dev.1",
+      "name": "Elemental-Crossing-v0.41-Windows.zip",
+      "id": 959200188,
+      "digest": "sha256:40670b4879fa123038f14fe96679940b6bb3b035ddefed967f6479ff45967720",
+      "size": 312800403,
+      "pack": "sha256:3a08fdfff2bf1de1228eacc3dc2d0be8c50e6963a6571e48824b1f33f7f4ca95"
+    },
+    {
+      "game": "elemental",
+      "version": "0.42.0",
+      "tag": "elemental-0.42.0-dev.1",
+      "name": "Elemental-Crossing-v0.42-Windows.zip",
+      "id": 960632151,
+      "digest": "sha256:1da47c46783f48533bc83d9753c1d629907c435c09f3234b3b8eb36c1beaace9",
+      "size": 312813094,
+      "pack": "sha256:467cbb0f2da2d2d94e370d742d4207aa844fb5d20849b7f1764024db5f715a65"
+    },
+    {
+      "game": "elemental",
+      "version": "0.43.0",
+      "tag": "elemental-0.43.0-dev.1",
+      "name": "Elemental-Crossing-v0.43-Windows.zip",
+      "id": 961607775,
+      "digest": "sha256:aec8c15274f93c521fd40233840714b975dde6bf5247cb807f8420968824f3f7",
+      "size": 312824659,
+      "pack": "sha256:faf71bec8489e11ce8318773d6415e1e65a903ea035c9538f26d579b3e3a76c5"
+    },
+    {
+      "game": "elemental",
+      "version": "0.44.0",
+      "tag": "elemental-0.44.0-dev.1",
+      "name": "Elemental-Crossing-v0.44-Windows.zip",
+      "id": 961702265,
+      "digest": "sha256:069ff5b91121da592776b87e2eb5fa222b06fcefb8e747515fcaf4dfc836c014",
+      "size": 312859691,
+      "pack": "sha256:fe458115c2abe1e73c434546ba52302e7be0b4ddbab0c6959a7bc7e1ffa9e1fe"
+    },
+    {
+      "game": "elemental",
+      "version": "0.45.0",
+      "tag": "elemental-0.45.0-dev.1",
+      "name": "Elemental-Crossing-v0.45-Windows.zip",
+      "id": 961766774,
+      "digest": "sha256:12b95d669cd188653d7bd4751cd1dc5836d3c3c6c687df737a3b18f4277b3783",
+      "size": 312876938,
+      "pack": "sha256:f92e43c8c6ab44e32cb7b56ad3698f606ccfab0b656329ad7b2cb69d4c9a4772"
+    },
+    {
+      "game": "elemental",
+      "version": "0.46.0",
+      "tag": "elemental-0.46.0-dev.1",
+      "name": "Elemental-Crossing-v0.46-Windows.zip",
+      "id": 962684972,
+      "digest": "sha256:071d38117ad584804dd80b0fada91ce990146c8db1015f549f98ce8898c9cc49",
+      "size": 312929850,
+      "pack": "sha256:5d264695b87c5f0139bf22bee275ea8ec3bfb364f69a55931c59d328cedc3245"
+    },
+    {
+      "game": "shadow-strike-arena",
+      "version": "0.5.6",
+      "tag": "shadow-strike-arena-0.5.6",
+      "name": "ShadowStrikeArena-0.5.6-Windows-x86_64.zip",
+      "id": 962743774,
+      "digest": "sha256:0887db1c08b5276ec0e01aa27f8f951ccd305f8f0880a75022d07d7b30876bf5",
+      "size": 43438279,
+      "pack": "sha256:c309bb685f8863736907347b78b4c103c95bce69c2d9c50280b8c3c8ff5853c5"
+    },
+    {
+      "game": "elemental",
+      "version": "0.47.0",
+      "tag": "elemental-0.47.0-dev.1",
+      "name": "Elemental-Crossing-v0.47-Windows.zip",
+      "id": 962815160,
+      "digest": "sha256:9cff3435853fac5feaf34e59ce7c31315390a3671aaa5d86caf11f75f1b6fac1",
+      "size": 312982892,
+      "pack": "sha256:051e7958bcf52cd21c91086b52bf559500ab794628480d88297d6ebc3b9d350c"
+    },
+    {
+      "game": "elemental",
+      "version": "0.48.0",
+      "tag": "elemental-0.48.0-dev.1",
+      "name": "Elemental-Crossing-v0.48-Windows.zip",
+      "id": 965805943,
+      "size": 312997844,
+      "digest": "sha256:cff55324d6ea210d38a8d93dfbe49b3ad236d334414ff3fe01b8ab1170def075",
+      "pack": "sha256:077d0deea00416afc75f3f5a0423550327564e7326ebe8cbe1bc5e9a67a5b0c1"
+    },
+    {
+      "game": "elemental",
+      "version": "0.49.0",
+      "tag": "elemental-0.49.0-dev.1",
+      "name": "Elemental-Crossing-v0.49-Windows.zip",
+      "id": 966191915,
+      "size": 313015808,
+      "digest": "sha256:e838f4723119137b29c6638f074c54773723588f64886d3c04fec4abd489912c",
+      "pack": "sha256:68865c2a0f43cfe6abc1dce72404d1ac026144a3e945278d0af971181d60991e"
+    },
+    {
+      "game": "elemental",
+      "version": "0.50.0",
+      "tag": "elemental-0.50.0-dev.1",
+      "name": "Elemental-Crossing-v0.50-Windows.zip",
+      "id": 966314750,
+      "size": 313033912,
+      "digest": "sha256:853815e16286542f548766cb07a36085c4ad74d41a354e1d0a5769c722212822",
+      "pack": "sha256:d6bed8df6294d11ee01b694c2374458bbd73b67ff8439f6eff782759840ec9a9"
+    },
+    {
+      "game": "elemental",
+      "version": "0.51.0",
+      "tag": "elemental-0.51.0-dev.1",
+      "name": "Elemental-Crossing-v0.51-Windows.zip",
+      "id": 966387480,
+      "size": 314098574,
+      "digest": "sha256:0839d3683d7e34390dc7f8dcb20a054dbf818e0a240a1d4d495286805a102e5d",
+      "pack": "sha256:044e1871795475f8c12ab8fbed1a90a7bb3f0226551b166deff171ead98f6658"
+    },
+    {
+      "game": "elemental",
+      "version": "0.52.0",
+      "tag": "elemental-0.52.0-dev.1",
+      "name": "Elemental-Crossing-v0.52-Windows.zip",
+      "id": 966458077,
+      "size": 314114151,
+      "digest": "sha256:ef06347b8436ff905742d48682219779d9c36459930df18287415b9cd054874a",
+      "pack": "sha256:e6c51a58e6629c8d351b25029c52821cf9bf1562606f16c76a22936f615055dc"
+    },
+    {
+      "game": "elemental",
+      "version": "0.53.0",
+      "tag": "elemental-0.53.0-dev.1",
+      "name": "Elemental-Crossing-v0.53-Windows.zip",
+      "id": 966830661,
+      "size": 314117847,
+      "digest": "sha256:faaa9f7009141e03f49199ccffaafdb9917a74d571973cde319d7e6c3ca1cfeb",
+      "pack": "sha256:f8822c905adc0878f89ab85d2f185931ca94cac5c0e636402f3112f728bc644b"
+    },
+    {
+      "game": "elemental",
+      "version": "0.54.0",
+      "tag": "elemental-0.54.0-dev.1",
+      "name": "Elemental-Crossing-v0.54-Windows.zip",
+      "id": 967960195,
+      "size": 314146275,
+      "digest": "sha256:ecfb1ca8696300e81b78078d1919bdddd593f50d33eb162d3abc8e384f5a1a57",
+      "pack": "sha256:411f5445c4a025c422dbc1e7a629d398ea7a1d1577a63ed0a0f8784a32826c9f"
+    },
+    {
+      "game": "elemental",
+      "version": "0.55.0",
+      "tag": "elemental-0.55.0-dev.1",
+      "name": "Elemental-Crossing-v0.55-Windows.zip",
+      "id": 968065962,
+      "size": 314163108,
+      "digest": "sha256:b5f592c6308dad88b30a16e2869ddbde768eff45add1d70a744caf6943967219",
+      "pack": "sha256:9a8421d36bc2e565e4f4213cb6b65d9077a1fdc86c26c52db2bcae2d11194079"
+    },
+    {
+      "game": "elemental",
+      "version": "0.56.0",
+      "tag": "elemental-0.56.0-dev.1",
+      "name": "Elemental-Crossing-v0.56-Windows.zip",
+      "id": 968231649,
+      "size": 314231162,
+      "digest": "sha256:e1908702f6b0f9118a3d8b9fe2cc4063ebbcd16841861187cb1d0957afcf4a9a",
+      "pack": "sha256:476821e2128ef2e734ad55aa347c4844b83abef42081c6255ee6b8191ec2dd29"
+    },
+    {
+      "game": "elemental",
+      "version": "0.57.0",
+      "tag": "elemental-0.57.0-dev.1",
+      "name": "Elemental-Crossing-v0.57-Windows.zip",
+      "id": 968289553,
+      "size": 314239422,
+      "digest": "sha256:1305919708872536f184534064ecde164bc8ac19b09ee8c7548808cac5c7b638",
+      "pack": "sha256:75164ec1a5f211b4773ee3a7abdaef38fce21296abb775c02090576da48313f1"
+    },
+    {
+      "game": "elemental",
+      "version": "0.58.0",
+      "tag": "elemental-0.58.0-dev.1",
+      "name": "Elemental-Crossing-v0.58-Windows.zip",
+      "id": 968843064,
+      "size": 314593562,
+      "digest": "sha256:cde7dbf104a43d3889bf539e7ee568d342b182cd665a3747c94b95e53647737f",
+      "pack": "sha256:5f672ed1ba59f5c9dbafe57e264a66582e7420e6e3a8138007cbe4ff7fd39e9e"
+    },
+    {
+      "game": "shadow-strike-arena",
+      "version": "0.5.8",
+      "tag": "shadow-strike-arena-0.5.8",
+      "name": "ShadowStrikeArena-0.5.8-Windows-x86_64.zip",
+      "id": 968877504,
+      "digest": "sha256:5fc437035b59598ff025f6bffc890d2039fdb13d5ff140ade8a0f79f73afd6ea",
+      "size": 43623589,
+      "pack": "sha256:e2965dc8cbaa3715823b6f96227efc0b336b3e92b4c60a244b1c6874f2de1a27"
+    },
+    {
+      "game": "elemental",
+      "version": "0.59.0",
+      "tag": "elemental-0.59.0-dev.1",
+      "name": "Elemental-Crossing-v0.59-Windows.zip",
+      "id": 968924544,
+      "size": 314687680,
+      "digest": "sha256:9b4c1742868bf86b5ee5fdd051ce8e3dc5e9936d13187237191eb3353f6df668",
+      "pack": "sha256:34ea08a6c0680caed69d15d50c9d7e321a69a9e7f5c0adc11d37347a90eeb60d"
+    },
+    {
+      "game": "elemental",
+      "version": "0.60.0",
+      "tag": "elemental-0.60.0-dev.1",
+      "name": "Elemental-Crossing-v0.60-Windows.zip",
+      "id": 969038760,
+      "size": 314690992,
+      "digest": "sha256:44a6412ae07c3f1fbebc0fdba87647127c0cf8911e31141cbffbc3e7a508d160",
+      "pack": "sha256:53a555f41b3cc3ea680fbbd7c2798a7fdd8897637eab762dd3c710975f744aa9"
+    },
+    {
+      "game": "elemental",
+      "version": "0.61.0",
+      "tag": "elemental-0.61.0-dev.1",
+      "name": "Elemental-Crossing-v0.61-Windows.zip",
+      "id": 969126723,
+      "size": 314702917,
+      "digest": "sha256:05d3e3f98f5a645f6714180b113b3f4d9a4df18d1c198d2d7c18c9394dac285b",
+      "pack": "sha256:ffcb45ece5279eb8433121aff471222a8fe73330a6ffa4303a6cb0292ec87ed7"
+    },
+    {
+      "game": "elemental",
+      "version": "0.62.0",
+      "tag": "elemental-0.62.0-dev.1",
+      "name": "Elemental-Crossing-v0.62-Windows.zip",
+      "id": 969174160,
+      "size": 314718360,
+      "digest": "sha256:6c9139aa779f2973e8e780850c0c8ac22cbc6e71cdafee6f2f33a93b9d44f041",
+      "pack": "sha256:da23afbeac70aec5489c74e355dcea5abb0c4a474537080a68e6966149155372"
+    },
+    {
+      "game": "elemental",
+      "version": "0.63.0",
+      "tag": "elemental-0.63.0-dev.1",
+      "name": "Elemental-Crossing-v0.63-Windows.zip",
+      "id": 969273400,
+      "size": 314725392,
+      "digest": "sha256:62ff4db9d1a76dc3df2496f192d54f71947ed9acf8b60749bd5cf17818474998",
+      "pack": "sha256:250b88af9973f9d586669848c0e1d369dfe28d30fcff1e8a7654de35551cdd30"
+    },
+    {
+      "game": "shadow-strike-arena",
+      "version": "0.5.10",
+      "tag": "shadow-strike-arena-0.5.10",
+      "name": "ShadowStrikeArena-0.5.10-Windows-x86_64.zip",
+      "id": 969408128,
+      "digest": "sha256:a5948aef0dc7a493e59323633d64915fde8f335d19a6959650c4b85c5af52eae",
+      "size": 43627285,
+      "pack": "sha256:864935d2a63f1bde3a86d4e3ce81bf997e63f27b7053906701963cf19b5660d5"
+    },
+    {
+      "game": "elemental",
+      "version": "0.64.0",
+      "tag": "elemental-0.64.0-dev.1",
+      "name": "Elemental-Crossing-v0.64-Windows.zip",
+      "id": 969497355,
+      "size": 314735446,
+      "digest": "sha256:35818bb99711cc5a91fb688b9c175a66ee56169a213e8fa911fd49037bba8dde",
+      "pack": "sha256:0d80a200cafc3749649fea728fd3c5d3e6942617c69300d5d80b6a1f94d91db5"
+    },
+    {
+      "game": "elemental",
+      "version": "0.65.0",
+      "tag": "elemental-0.65.0-dev.1",
+      "name": "Elemental-Crossing-v0.65-Windows.zip",
+      "id": 969891905,
+      "size": 314750279,
+      "digest": "sha256:64441662a77cd2d9b332dbea57d4223aac9a463c40d3125209fe2159ed45d007",
+      "pack": "sha256:b4917db322d4baa6897fabd280dbdbece035694d55e402349d60b0dffb8fd0b2"
+    },
+    {
+      "game": "elemental",
+      "version": "0.66.0",
+      "tag": "elemental-0.66.0-dev.1",
+      "name": "Elemental-Crossing-v0.66-Windows.zip",
+      "id": 971764006,
+      "size": 317476234,
+      "digest": "sha256:ccbcf86b01ff98e1b07b9b8fc2ee0c19b733a8dcdaf0ccb66639537c9910100d",
+      "pack": "sha256:e770b7d5ac78977229956f697372c14ffa106a910647667e4e8ec2f7ede4eae9"
+    },
+    {
+      "game": "elemental",
+      "version": "0.66.1",
+      "tag": "elemental-0.66.1-dev.1",
+      "name": "Elemental-Crossing-v0.66.1-Windows.zip",
+      "id": 983477210,
+      "size": 317478185,
+      "digest": "sha256:d95419e0bdabbb74a8a66aee3302d207c96abfd7b4f44fd6614e89f3290ca23e",
+      "pack": "sha256:c296ee96646e8a3f427af0b99784ed72b77c281653850ba95abcf15b17e4524e"
+    },
+    {
+      "game": "elemental",
+      "version": "0.66.2",
+      "tag": "elemental-0.66.2-dev.1",
+      "name": "Elemental-Crossing-v0.66.2-Windows.zip",
+      "id": 985279206,
+      "size": 317479286,
+      "digest": "sha256:b0c06e065bb3bc58be6b5612bf8d66f4ed96ab5d6e5a398c777a380dacda0b99",
+      "pack": "sha256:8e2edc49b4e807025a3bfe30541bc6c15e5e7b4ad01bc94588b8c53c37210911"
+    },
+    {
+      "game": "elemental",
+      "version": "0.66.3",
+      "tag": "elemental-0.66.3-dev.1",
+      "name": "Elemental-Crossing-v0.66.3-Windows.zip",
+      "id": 985732971,
+      "size": 317485097,
+      "digest": "sha256:84aad180ab14439699cd98489b61e0d03be31eb53b2ded53b2a68b242e810a7e",
+      "pack": "sha256:4f164ee71837cef2a099daf04c295d0dd0afaafa4ff1af6cce98843a29af4841"
+    },
+    {
+      "game": "elemental",
+      "version": "0.66.4",
+      "tag": "elemental-0.66.4-dev.1",
+      "name": "Elemental-Crossing-v0.66.4-Windows.zip",
+      "id": 985918570,
+      "size": 317486248,
+      "digest": "sha256:414896b6c47ed75fad16c51e2aeb4be31298ffe869497c80e12e945c4d310506",
+      "pack": "sha256:0a1cdab67c3c6353fbfa4bfba094b69c7ac6197c1665dd9a13ce1cb1ef215de0"
+    },
+    {
+      "game": "elemental",
+      "version": "0.66.5",
+      "tag": "elemental-0.66.5-dev.1",
+      "name": "Elemental-Crossing-v0.66.5-Windows.zip",
+      "id": 986355235,
+      "size": 317487748,
+      "digest": "sha256:65afeafe9fe78bd6f65fa2e176f37d9661c90d4a4268e5635bd781d9b059be7b",
+      "pack": "sha256:59ee89ed30e847fb7f7cfdb815c20278ac0e36e876f9a89bab6872cb1a855ebd"
+    }
+  ]
+}

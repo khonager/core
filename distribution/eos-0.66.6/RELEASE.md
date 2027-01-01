@@ -1,0 +1,1 @@
+Elements of Survival 0.66.6 Development for Linux, Steam Deck and Windows. A lightweight grass layer keeps the far bank visible across the river. The original grass and flowers still take over up close. Saves, controller settings and encounters are unchanged.
