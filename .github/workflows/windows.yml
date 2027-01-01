@@ -1,7 +1,7 @@
 name: Core Windows
 on:
   push:
-    branches: [distribution/windows-v0.1.0-preview.30]
+    branches: [distribution/windows-v0.1.0-preview.31]
 permissions:
   contents: read
 jobs:
@@ -38,8 +38,8 @@ jobs:
       # Windows x64 GitHub-hosted job after candidate flutter pub get.
       - uses: actions/checkout@v5
         with:
-          ref: 45cd46c2ca77314cdf59f88854ad55e4ebf01959
-          path: preview29
+          ref: 1abbc3e3fd1268539c65ab189cab427997e26114
+          path: preview30
           persist-credentials: false
           fetch-depth: 1
       - name: Verify managed Windows ShadowStrike with two Core versions
@@ -49,14 +49,14 @@ jobs:
           CORE_TEST_SHADOW_UPGRADE: '1'
         run: |
           $ErrorActionPreference = 'Stop'
-          $old = Join-Path $env:GITHUB_WORKSPACE 'preview29/apps/core'
+          $old = Join-Path $env:GITHUB_WORKSPACE 'preview30/apps/core'
           $testPath = 'test/windows_shadow_live.dart'
           $candidate = Join-Path $env:GITHUB_WORKSPACE 'apps/core'
           Copy-Item -LiteralPath $testPath -Destination (Join-Path $old $testPath)
           Push-Location $old
           try {
             flutter pub get --enforce-lockfile
-            if ($LASTEXITCODE -ne 0) { throw 'Cannot restore Core preview.29' }
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot restore Core preview.30' }
           } finally { Pop-Location }
           foreach ($phase in @('seed','upgrade','legacy')) {
             $env:CORE_TEST_SHADOW_STEP = $phase
@@ -86,7 +86,7 @@ jobs:
       - name: Compile Core
         env:
           CLIENT_ID: ${{ vars.CORE_GITHUB_CLIENT_ID }}
-        run: flutter build windows --release --dart-define="CORE_WINDOWS_PREVIEW=30" --dart-define="GITHUB_CLIENT_ID=$env:CLIENT_ID"
+        run: flutter build windows --release --dart-define="CORE_WINDOWS_PREVIEW=31" --dart-define="GITHUB_CLIENT_ID=$env:CLIENT_ID"
       - name: Verify the extracted package
         run: |
           $zip = 'Core-Windows-x64.zip'
@@ -109,7 +109,7 @@ jobs:
   publish:
     needs: [layout, package]
     runs-on: ubuntu-latest
-    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/distribution/windows-v0.1.0-preview.30' && !github.event.deleted
+    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/distribution/windows-v0.1.0-preview.31' && !github.event.deleted
     permissions:
       contents: write
     steps:
@@ -122,11 +122,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=windows-v0.1.0-preview.30
+          tag=windows-v0.1.0-preview.31
           repo="repos/$GITHUB_REPOSITORY"
           test "$(gh api "$repo/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')" = "$GITHUB_SHA"
           gh api --silent -X POST "$repo/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "Core for Windows x64 ($tag)" \
-            --notes 'Extract the entire Core ZIP and run core.exe. Unsigned Windows x64 preview. ShadowStrike Arena 0.6.6 is available in Development. Update both LAN peers for protocol 13. Core now keeps the current verified managed installation by default. Enable Keep one previous version on an installed title to retain a fallback after future updates. Uninstall requires confirmation and leaves external saves and settings alone. Legacy copies without ownership records stay in place. Reconnect moved drives before reopening. Details reuse recent display information and recheck files before actions. Core itself remains portable. If needed install the [Microsoft x64 Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe).' \
+            --notes 'Extract the entire Core ZIP and run core.exe. Unsigned Windows x64 preview. ShadowStrike Arena 0.6.7 is available in Development. Update both LAN peers for protocol 14. Core now keeps the current verified managed installation by default. Enable Keep one previous version on an installed title to retain a fallback after future updates. Uninstall requires confirmation and leaves external saves and settings alone. Legacy copies without ownership records stay in place. Reconnect moved drives before reopening. Details reuse recent display information and recheck files before actions. Core itself remains portable. If needed install the [Microsoft x64 Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe).' \
             Core-Windows-x64.zip Core-Windows-x64.zip.sha256
