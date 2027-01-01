@@ -184,7 +184,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
   late final LinuxGamepad gamepad;
   late final CoreUpdater core;
   late final updatesSource = DeckUpdates(games, core);
-  late final queue = UpdateQueue(updatesSource, confirm);
+  late final queue = UpdateQueue(updatesSource, confirm, allowAppend: true);
   late final DeckUpdateBadge updateBadge;
   bool _libraryVisible = false;
   int index = 0;
@@ -820,7 +820,12 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
       message('Refresh to check the current Core update.');
       return;
     }
-    await queue.submit(item);
+    await queue.submit(
+      item,
+      available: games
+          .map((g) => updatesSource.forGame(g))
+          .whereType<UpdateItem>(),
+    );
   }
 
   Future<void> updateGame(LinuxGame item, {bool fullApproved = false}) async {
@@ -833,7 +838,12 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
       );
       return;
     }
-    await queue.submit(job);
+    await queue.submit(
+      job,
+      available: games
+          .map((g) => updatesSource.forGame(g))
+          .whereType<UpdateItem>(),
+    );
   }
 
   Future<void> install() async {
@@ -1870,7 +1880,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
         ? button(
             'Close to update',
             Icons.restart_alt_rounded,
-            gameBusy
+            gameBusy || queue.running
                 ? null
                 : () async {
                     if (await confirm(
