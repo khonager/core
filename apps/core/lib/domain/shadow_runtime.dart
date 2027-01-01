@@ -85,12 +85,23 @@ abstract final class ShadowRuntime {
         'sha256:fcd1bf19731c0824f3847ec300adc36d0c9fa966ed7f83dc4439eaa121047a4b',
   });
 
+  static const protocol12Archive =
+      'sha256:ab3d34f2f42727c8b93826db87d69caea6c8105073cd0b88615ea505a5c9f57e';
+  static final protocol12Inventory = Map<String, String>.unmodifiable({
+    ...inventory,
+    'ShadowStrikeArena-Linux/PLAY.md':
+        'sha256:887e98c4d9003c1bf73a151a71e993e80b08a4288701d368f42d69acee73b219',
+    'ShadowStrikeArena-Linux/ShadowStrikeArena.pck':
+        'sha256:efe9a85595d33103e639b539ff0b1f8193584b04c03457a8cf02042f6732102a',
+  });
+
   static bool knownArchive(String digest) =>
       digest == archiveDigest ||
       digest == pixelArchive ||
       digest == protocol9Archive ||
       digest == protocol10Archive ||
-      digest == protocol11Archive;
+      digest == protocol11Archive ||
+      digest == protocol12Archive;
 
   static bool _matches(String id, String version, String digest) {
     final release = id == _project && version == _version;
@@ -98,14 +109,16 @@ abstract final class ShadowRuntime {
     final protocol9 = id == _project && version == '0.6.2';
     final protocol10 = id == _project && version == '0.6.3';
     final protocol11 = id == _project && version == '0.6.4';
-    if (protocol11 != (digest == protocol11Archive) ||
+    final protocol12 = id == _project && version == '0.6.5';
+    if (protocol12 != (digest == protocol12Archive) ||
+        protocol11 != (digest == protocol11Archive) ||
         protocol10 != (digest == protocol10Archive) ||
         protocol9 != (digest == protocol9Archive) ||
         release != (digest == archiveDigest) ||
         pixel != (digest == pixelArchive)) {
       throw const FormatException('Unexpected Shadow Strike release identity.');
     }
-    return release || pixel || protocol9 || protocol10 || protocol11;
+    return release || pixel || protocol9 || protocol10 || protocol11 || protocol12;
   }
 
   /// LinuxStore adds the runner separately. Other releases keep their
@@ -137,7 +150,9 @@ abstract final class ShadowRuntime {
     String entryPoint = executable,
   }) {
     if (!_matches(id, version, digest)) return;
-    final expected = digest == protocol11Archive
+    final expected = digest == protocol12Archive
+        ? protocol12Inventory
+        : digest == protocol11Archive
         ? protocol11Inventory
         : digest == protocol10Archive
         ? protocol10Inventory
