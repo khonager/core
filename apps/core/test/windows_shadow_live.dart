@@ -230,10 +230,11 @@ void main() {
     addTearDown(() => debugDefaultTargetPlatformOverride = prior);
     expect(Device().windowsX64, isTrue);
 
-    final run =
-        "${_base.version}-${env['GITHUB_RUN_ID']}-${env['GITHUB_RUN_ATTEMPT']}";
+    final run = "${env['GITHUB_RUN_ID']}-${env['GITHUB_RUN_ATTEMPT']}";
     expect(run, matches(RegExp(r'^\d+-\d+$')));
-    final profile = Directory("${env['LOCALAPPDATA']}/Core QA 061 $run");
+    final profile = Directory(
+      "${env['LOCALAPPDATA']}/Core QA ${_base.version} $run",
+    );
     if (step == 'seed') {
       expect(profile.existsSync(), isFalse);
       await profile.create();
@@ -295,7 +296,8 @@ void main() {
     final roots = {profile.path, env['APPDATA']!}
         .map((p) => Directory('$p/Godot/app_userdata/Shadow Strike Arena'))
         .where((r) => r.existsSync());
-    File marker() => File('${roots.single.path}/core-qa-$run.sentinel');
+    File marker() =>
+        File('${roots.single.path}/core-qa-${_base.version}-$run.sentinel');
 
     if (step == 'seed') {
       _base.verify(selected);
