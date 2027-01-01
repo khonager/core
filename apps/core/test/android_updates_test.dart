@@ -192,6 +192,45 @@ void main() {
   });
 
   test(
+    'fresh Updates discovery schedules only opted-in installed apps once',
+    () async {
+      phone.afterDownload = 'downloading';
+      await library.preferences.setBool('autoUpdate.sample.stable', true);
+      await queue.scan();
+      expect(phone.calls('download'), hasLength(1));
+      await queue.scan();
+      await library.checkEnabledUpdates();
+      expect(phone.calls('download'), hasLength(1));
+      expect(phone.calls('install'), isEmpty);
+    },
+  );
+  test(
+    'foreground check joins concurrent calls and respects disabled, absent and paused',
+    () async {
+      phone.afterDownload = 'downloading';
+      await library.pollDevice();
+      await library.checkEnabledUpdates();
+      expect(requests, isEmpty);
+      await library.preferences.setBool('autoUpdate.sample.stable', true);
+      await library.preferences.setBool('autoUpdate.core.dev', true);
+      library.autoForeground = false;
+      await library.checkEnabledUpdates();
+      expect(requests, isEmpty);
+      library.autoForeground = true;
+      await Future.wait([
+        library.checkEnabledUpdates(),
+        library.checkEnabledUpdates(),
+      ]);
+      expect(requests.single.path, '/repos/owner/sample/releases');
+      expect(phone.calls('download'), hasLength(1));
+      await library.cancelDownload('sample.stable');
+      await library.checkEnabledUpdates();
+      await queue.scan();
+      expect(phone.calls('download'), hasLength(1));
+    },
+  );
+
+  test(
     'refresh only queries installed packages and never downloads on render',
     () async {
       await queue.scan();

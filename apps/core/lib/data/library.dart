@@ -197,7 +197,7 @@ class Library extends ChangeNotifier {
       if (device.windowsX64 && github.connected) {
         unawaited(_discoverWindowsGram());
       }
-      unawaited(_checkEnabledUpdates());
+      unawaited(checkEnabledUpdates());
       _timer = Timer.periodic(const Duration(seconds: 2), (_) {
         final settling = _settling.values.any((v) => v.$2 > 0);
         if (settling) {
@@ -648,7 +648,13 @@ class Library extends ChangeNotifier {
     s.loading = false;
     await _saveBudget();
     changed();
-    if (prepareUpdates && !releasesOnly && s.releaseError == null) {
+    if (s.releaseError == null &&
+        device.android &&
+        autoForeground &&
+        prepareUpdates) {
+      _lastCheck[p.id] = DateTime.now();
+    }
+    if (prepareUpdates && s.releaseError == null) {
       await _prepareUpdates(p);
     }
   }
@@ -797,25 +803,69 @@ class Library extends ChangeNotifier {
       await _clearIntent(updateKey(p, dev));
     }
     autoUpdateErrors.remove(updateKey(p, dev));
+    _attemptedAsset.remove(updateKey(p, dev));
     changed();
     if (enabled) {
       await refreshProject(p, automatic: true);
     }
   }
 
-  Future<void> _checkEnabledUpdates() async {
-    for (final p in projects) {
-      if (_disposed) return;
-      if (autoUpdateEnabled(p, false) || autoUpdateEnabled(p, true)) {
-        await refreshProject(p, automatic: true);
+  bool autoForeground = true;
+  bool _checkingEnabled = false;
+  final _lastCheck = <String, DateTime>{};
+  final _attemptedAsset = <String, String>{};
+
+  Future<void> checkEnabledUpdates() async {
+    if (!device.android ||
+        _disposed ||
+        !autoForeground ||
+        _checkingEnabled ||
+        refreshing ||
+        updates?.busy == true) {
+      return;
+    }
+    _checkingEnabled = true;
+    try {
+      for (final p in projects) {
+        if (_disposed ||
+            !autoForeground ||
+            refreshing ||
+            updates?.busy == true ||
+            github.rateLimited ||
+            github.lowBudget) {
+          return;
+        }
+        if (states[p.id]?.loading != false) continue;
+        final eligible = [false, true].any((dev) {
+          final pkg = dev ? p.devPackageId ?? p.packageId : p.packageId;
+          return pkg != null &&
+              autoUpdateEnabled(p, dev) &&
+              installed[pkg] != null &&
+              downloads[updateKey(p, dev)]?['phase'] == 'none';
+        });
+        if (!eligible) continue;
+        final last = _lastCheck[p.id];
+        if (last != null &&
+            DateTime.now().difference(last) < const Duration(minutes: 15)) {
+          continue;
+        }
+        _lastCheck[p.id] = DateTime.now();
+        await refreshProject(
+          p,
+          automatic: true,
+          releasesOnly: true,
+          force: true,
+        );
       }
+    } finally {
+      _checkingEnabled = false;
     }
   }
 
   final _preparing = <String>{};
 
   Future<void> _prepareUpdates(Project p) async {
-    if (!device.android || _disposed) return;
+    if (!device.android || _disposed || !autoForeground) return;
     for (final dev in [false, true]) {
       if (!autoUpdateEnabled(p, dev) || updates?.operation(p.id) != null) {
         continue;
@@ -848,10 +898,14 @@ class Library extends ChangeNotifier {
         changed();
         continue;
       }
-      if (!_preparing.add(key)) continue;
+      final target = '${asset['id']}:${asset['digest']}';
+      if (_attemptedAsset[key] == target || !_preparing.add(key)) continue;
       try {
         final url = await apkDownloadUrl(asset);
         if (_disposed ||
+            !autoForeground ||
+            installed[pkg] != current ||
+            !identical(compatibleReleases(p, dev).firstOrNull, release) ||
             updates?.operation(p.id) != null ||
             !autoUpdateEnabled(p, dev) ||
             downloads[key]?['phase'] != 'none') {
@@ -865,6 +919,7 @@ class Library extends ChangeNotifier {
           asset: asset,
           releaseTag: release.tag,
         );
+        if (job != null && job.isNotEmpty) _attemptedAsset[key] = target;
         // An earlier approval must never transfer to a manual download at
         // the same rolling tag. Android binds this UUID to one asset and
         // checks it again immediately before entering PackageInstaller.
