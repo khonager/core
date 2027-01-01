@@ -393,6 +393,48 @@ void main() {
     },
   );
 
+  testWidgets('automatic APK progress follows Updates to detail and back', (
+    tester,
+  ) async {
+    const key = 'sample.stable';
+    phone.transfers[key] = {
+      'phase': 'downloading',
+      'progress': .28,
+      'transferId': 'existing',
+      'targetDigest': digest,
+      'assetApi': release(app).apks.single['url'],
+      'releaseTag': 'v2.0.0',
+    };
+    await library.preferences.setBool('autoUpdate.$key', true);
+    await library.preferences.setBool('autoUpdate.pending.$key', true);
+    await library.preferences.setString('autoUpdate.job.$key', 'existing');
+    await library.pollDevice(statusOnly: true);
+    await tester.pumpWidget(CoreApp(library: library));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Updates'));
+    await tester.pumpAndSettle();
+    expect(find.text('Downloading · 28%'), findsOneWidget);
+    expect(find.text('Finish the current update in Android.'), findsNothing);
+    final before = requests.length;
+    await tester.tap(find.text('Sample').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Downloading · 28%'), findsWidgets);
+    phone.transfers[key] = {
+      ...phone.transfers[key]!,
+      'progress': .53,
+      'recovery': 'offline',
+    };
+    await library.pollDevice(statusOnly: true);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Offline · Waiting for internet · 53%'), findsOneWidget);
+    expect(requests.length, before);
+    await tester.tap(find.text('Cancel').last);
+    await tester.pumpAndSettle();
+    expect(phone.calls('cancel'), hasLength(1));
+    expect(phone.calls('download'), isEmpty);
+    expect(phone.calls('install'), isEmpty);
+  });
   test(
     'an existing automatic job is not dispatched by opening Updates',
     () async {

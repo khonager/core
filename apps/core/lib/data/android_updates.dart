@@ -13,6 +13,54 @@ import 'update_queue.dart';
 class AndroidUpdates extends UpdateSource {
   AndroidUpdates(this.library);
   final Library library;
+  final _targets = Expando<_Apk>();
+  Project? projectFor(UpdateItem item) =>
+      library.projects.where((p) => p.id == item.id).firstOrNull;
+
+  ({String key, String job, AndroidTransfer transfer, String phase})? live(
+    UpdateItem item,
+  ) {
+    final apk = _targets[item];
+    if (apk == null || projectFor(item) != apk.project) return null;
+    final row = library.downloads[apk.key];
+    final job = row?['transferId'];
+    final transfer = AndroidTransfer.read(row);
+    if (row == null ||
+        job is! String ||
+        job.isEmpty ||
+        transfer == null ||
+        !apk.matches(row))
+      return null;
+    return (
+      key: apk.key,
+      job: job,
+      transfer: transfer,
+      phase: row['phase'] as String,
+    );
+  }
+
+  Iterable<UpdateItem> get ongoing sync* {
+    for (final p in library.projects) {
+      if (AndroidTransfer.read(
+            library.downloads[library.updateKey(p, _channel(p))],
+          ) ==
+          null)
+        continue;
+      final apk = _pick(p);
+      if (apk == null) continue;
+      final item = _item(apk);
+      if (live(item) != null) yield item;
+    }
+  }
+
+  bool completed(UpdateItem item) {
+    final apk = _targets[item];
+    if (apk == null) return false;
+    final installed = library.installed[apk.pkg];
+    return installed != null &&
+        (compareAvailableVersion(installed, apk.version) ?? 1) <= 0;
+  }
+
   bool _closed = false;
   @override
   String? warning;
@@ -44,6 +92,11 @@ class AndroidUpdates extends UpdateSource {
     for (final p in library.projects) {
       if (_closed) break;
       if (library.installed[_package(p)] == null) continue;
+      final cached = _pick(p);
+      if (cached != null && live(_item(cached)) != null) {
+        items.add(_item(cached));
+        continue;
+      }
       if (refresh) {
         await library.refreshProject(p, force: true, releasesOnly: true);
       }
@@ -84,7 +137,7 @@ class AndroidUpdates extends UpdateSource {
   UpdateItem _item(_Apk apk) {
     final p = apk.project;
     final busy = _conflict(apk, library.downloads[apk.key]);
-    return UpdateItem(
+    final item = UpdateItem(
       id: p.id,
       title: p.name,
       icon: p.icon,
@@ -97,6 +150,8 @@ class AndroidUpdates extends UpdateSource {
       disabledReason: busy,
       apply: (run) => _apply(apk, run),
     );
+    _targets[item] = apk;
+    return item;
   }
 
   _Apk? _pick(Project p) {

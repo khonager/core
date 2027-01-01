@@ -4,6 +4,8 @@ import 'paired_actions.dart';
 
 import '../data/update_queue.dart';
 import 'theme.dart';
+import '../data/android_updates.dart';
+import 'details_screen.dart';
 
 class UpdatesScreen extends StatefulWidget {
   const UpdatesScreen({super.key, required this.source})
@@ -21,6 +23,8 @@ class UpdatesScreen extends StatefulWidget {
 
 class _UpdatesScreenState extends State<UpdatesScreen>
     with WidgetsBindingObserver {
+  AndroidUpdates? get android =>
+      widget.source is AndroidUpdates ? widget.source as AndroidUpdates : null;
   late final queue = widget.shared ?? UpdateQueue(widget.source, confirm);
 
   @override
@@ -81,7 +85,7 @@ class _UpdatesScreenState extends State<UpdatesScreen>
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-    animation: queue,
+    animation: Listenable.merge([queue, android?.library]),
     builder: (context, _) => Scaffold(
       bottomNavigationBar: widget.menu,
       appBar: AppBar(
@@ -109,8 +113,17 @@ class _UpdatesScreenState extends State<UpdatesScreen>
 
   Widget content(BuildContext context) {
     final rows = queue.rows
-        .where((r) => queue.running || r.stage != UpdateStage.done)
+        .where(
+          (r) =>
+              queue.running ||
+              r.stage != UpdateStage.done && android?.completed(r.item) != true,
+        )
         .toList();
+    if (android case final phone?) {
+      for (final item in phone.ongoing) {
+        if (!rows.any((r) => r.item.id == item.id)) rows.add(UpdateRow(item));
+      }
+    }
     final warning = queue.warning;
     final advisory = widget.source.advisory;
     if (rows.isEmpty) {
@@ -259,9 +272,27 @@ class _UpdatesScreenState extends State<UpdatesScreen>
   Widget row(BuildContext context, UpdateRow r, bool first) {
     final item = r.item;
     final text = Theme.of(context).textTheme;
-    final status = r.label;
+    final phone = android;
+    final project = phone?.projectFor(item);
+    void open() {
+      if (phone == null || project == null || phone.projectFor(item) != project)
+        return;
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => DetailsScreen(
+            project: project,
+            library: phone.library,
+            initialDevelopment: item.development,
+          ),
+        ),
+      );
+    }
+
+    final live = phone?.live(item);
+    final external = live != null && !r.owned;
+    final status = live?.transfer.label ?? r.label;
     final active = identical(queue.active, r);
-    final busy = active && r.stage != UpdateStage.review;
+    final busy = live != null || active && r.stage != UpdateStage.review;
     final version = '${item.installed} to ${item.version}';
     final versionLabel = Tooltip(
       message: version,
@@ -282,7 +313,34 @@ class _UpdatesScreenState extends State<UpdatesScreen>
         (active && queue.current?.canCancel == true);
     final command = active ? queue.current?.reviewAction : null;
     final actions = <Widget>[
-      if (r.eligible)
+      if (external && live.phase == 'downloading') ...[
+        if (live.transfer.recover case final retry?)
+          TextButton(
+            style: buttonStyle,
+            onPressed: () {
+              if (phone?.live(item)?.job == live.job)
+                phone!.library.resumeDownload(live.key);
+            },
+            child: Text(retry),
+          ),
+        TextButton(
+          style: buttonStyle,
+          onPressed: () async {
+            if (phone?.live(item)?.job != live.job ||
+                phone?.live(item)?.phase != 'downloading')
+              return;
+            await phone!.library.cancelDownload(live.key);
+            if (mounted && !queue.busy) await queue.scan(refresh: false);
+          },
+          child: const Text('Cancel'),
+        ),
+      ] else if (external)
+        TextButton(
+          style: buttonStyle,
+          onPressed: open,
+          child: const Text('Review'),
+        )
+      else if (r.eligible)
         FilledButton.tonal(
           autofocus: first,
           style: buttonStyle.copyWith(
@@ -327,100 +385,105 @@ class _UpdatesScreenState extends State<UpdatesScreen>
         style: text.titleLarge,
       ),
     );
-    return Padding(
-      key: ValueKey('update-${item.id}'),
-      padding: const EdgeInsets.all(16),
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final narrow =
-              box.maxWidth < 480 ||
-              command != null ||
-              actions.length == 2 ||
-              MediaQuery.textScalerOf(context).scale(14) > 20;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(13),
-                    child: ColoredBox(
-                      color: CoreColors.surface,
-                      child: SizedBox.square(
-                        dimension: 50,
-                        child: icon == null
-                            ? fallback
-                            : Image.asset(
-                                icon,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, e, s) => fallback,
-                              ),
+    return InkWell(
+      onTap: project == null ? null : open,
+      child: Padding(
+        key: ValueKey('update-${item.id}'),
+        padding: const EdgeInsets.all(16),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final narrow =
+                box.maxWidth < 480 ||
+                command != null ||
+                actions.length == 2 ||
+                MediaQuery.textScalerOf(context).scale(14) > 20;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(13),
+                      child: ColoredBox(
+                        color: CoreColors.surface,
+                        child: SizedBox.square(
+                          dimension: 50,
+                          child: icon == null
+                              ? fallback
+                              : Image.asset(
+                                  icon,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, e, s) => fallback,
+                                ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(item.title, style: text.titleMedium),
+                          if (!narrow) versionLabel,
+                          Text(
+                            size == null
+                                ? channel
+                                : '$channel · ${updateSize(size)}',
+                            style: text.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (!narrow) ...[const SizedBox(width: 12), action],
+                  ],
+                ),
+                if (actions.length == 2) ...[
+                  const SizedBox(height: 10),
+                  versionLabel,
+                  const SizedBox(height: 8),
+                  action,
+                ] else if (narrow) ...[
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(child: versionLabel),
+                      const SizedBox(width: 8),
+                      // Keep individual updates on the same line as the version.
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: box.maxWidth * .8,
+                        ),
+                        child: action,
+                      ),
+                    ],
+                  ),
+                ],
+                if (busy)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: LinearProgressIndicator(
+                      value: live == null ? r.progress : live.transfer.progress,
+                      color: CoreColors.green,
+                      backgroundColor: CoreColors.surface,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                if (status != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      status,
+                      style: text.bodySmall?.copyWith(
+                        color: r.stage == UpdateStage.failed
+                            ? CoreColors.red
+                            : CoreColors.muted,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(item.title, style: text.titleMedium),
-                        if (!narrow) versionLabel,
-                        Text(
-                          size == null
-                              ? channel
-                              : '$channel · ${updateSize(size)}',
-                          style: text.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (!narrow) ...[const SizedBox(width: 12), action],
-                ],
-              ),
-              if (actions.length == 2) ...[
-                const SizedBox(height: 10),
-                versionLabel,
-                const SizedBox(height: 8),
-                action,
-              ] else if (narrow) ...[
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(child: versionLabel),
-                    const SizedBox(width: 8),
-                    // Keep individual updates on the same line as the version.
-                    ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: box.maxWidth * .8),
-                      child: action,
-                    ),
-                  ],
-                ),
               ],
-              if (busy)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: LinearProgressIndicator(
-                    value: r.progress,
-                    color: CoreColors.green,
-                    backgroundColor: CoreColors.surface,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-              if (status != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    status,
-                    style: text.bodySmall?.copyWith(
-                      color: r.stage == UpdateStage.failed
-                          ? CoreColors.red
-                          : CoreColors.muted,
-                    ),
-                  ),
-                ),
-            ],
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
