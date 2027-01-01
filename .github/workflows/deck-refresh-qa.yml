@@ -1,0 +1,39 @@
+name: Core refresh QA
+on:
+  push:
+    branches: [qa/deck-refresh-6590a96]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: core-linux-${{ github.event_name }}-${{ github.ref }}
+  # Let an in-flight release finish. Superseded builds check HEAD before publication.
+  cancel-in-progress: ${{ github.event_name != 'push' }}
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.0'
+          channel: stable
+          cache: true
+      - run: sudo apt-get install -y libsdl2-2.0-0
+      - name: Test detail refresh
+        env:
+          CORE_GITHUB_CLIENT_ID: ${{ vars.CORE_GITHUB_CLIENT_ID }}
+        working-directory: apps/core
+        run: |
+          flutter pub get
+          flutter analyze
+          CORE_TEST_TEMP_PROFILE=1 XDG_DATA_HOME="$RUNNER_TEMP/core-gamepad-data" flutter test --reporter expanded test/deck_entry_test.dart

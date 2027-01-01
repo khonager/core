@@ -1338,6 +1338,60 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
     );
   }
 
+  // Keep the button mounted and focusable during a check. The model owns
+  // the in-flight check, queue and transfer, including interrupted downloads.
+  ({LinuxGame target, bool dev, String? offer, Object? installed})? lastCheck;
+
+  Future<void> refreshTitle(LinuxGame target) async {
+    if (target.checking ||
+        target.action != null ||
+        queue.operation(target.project.id) != null)
+      return;
+    final dev = target.dev;
+    await target.refresh(force: true);
+    if (!mounted ||
+        game != target ||
+        target.dev != dev ||
+        target.action != null)
+      return;
+    setState(
+      () => lastCheck = (
+        target: target,
+        dev: dev,
+        offer: target.offer?.digest,
+        installed: target.installed?['digest'],
+      ),
+    );
+  }
+
+  String checkHint(LinuxGame target) {
+    if (target.checking) return 'Checking installed files and releases…';
+    if (target.notice case final notice?) return notice;
+    if (target.cachedCatalog)
+      return 'Showing the last verified catalog. Installed games work offline.';
+    if (target.needsAccess)
+      return 'Connect GitHub to check private releases. Installed games work offline.';
+    if (target.problem != null || target.action != null)
+      return 'Refresh after the current operation finishes or retry when online.';
+    if (lastCheck ==
+        (
+          target: target,
+          dev: target.dev,
+          offer: target.offer?.digest,
+          installed: target.installed?['digest'],
+        )) {
+      final channel = target.dev ? 'Development' : 'Stable';
+      if (target.offer == null)
+        return 'Checked $channel. No compatible release found.';
+      if (target.installed == null || target.differentChannel)
+        return 'Checked $channel. You choose when to install.';
+      return target.canInstall
+          ? 'Checked $channel. Update available.'
+          : 'Checked $channel. No newer version found.';
+    }
+    return 'Refresh to check for updates. You choose when to install.';
+  }
+
   Widget details(bool compact) {
     if (!visible(game.project)) {
       return Column(
@@ -1373,6 +1427,14 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
           spacing: 12,
           runSpacing: 10,
           children: [
+            button(
+              g.checking ? 'Checking…' : 'Refresh',
+              Icons.refresh_rounded,
+              (g.action != null && g.action != GameAction.checking) ||
+                      queue.operation(g.project.id) != null
+                  ? null
+                  : () => refreshTitle(g),
+            ),
             if (g.isPrivate ||
                 g.project.developmentFeed ||
                 widget.library.github.connected ||
@@ -1458,15 +1520,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
         const SizedBox(height: 26),
         actionRow(),
         const SizedBox(height: 20),
-        Text(
-          g.notice ??
-              (g.cachedCatalog
-                  ? 'Showing the last verified catalog. Installed games work offline.'
-                  : g.needsAccess
-                  ? 'Connect GitHub to check private releases. Installed games work offline.'
-                  : 'Refresh to check for updates. You choose when to install.'),
-          style: textTheme.bodyMedium,
-        ),
+        Text(checkHint(g), style: textTheme.bodyMedium),
         const SizedBox(height: 24),
         const Divider(),
         const SizedBox(height: 16),
@@ -1798,7 +1852,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
         'Version ${offer.version}  ·  ${(offer.size / 1000000).toStringAsFixed(1)} MB',
       _ => 'No newer version found.',
     };
-    final action = waiting
+    final primaryAction = waiting
         ? button(
             'Close to update',
             Icons.restart_alt_rounded,
@@ -1826,12 +1880,21 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
             gameBusy || queue.busy ? null : updateCore,
             auto: true,
           )
-        : button(
-            'Check for updates',
+        : null;
+    final action = Wrap(
+      spacing: 12,
+      runSpacing: 8,
+      children: [
+        if (!waiting && !core.busy)
+          button(
+            core.checking ? 'Checking…' : 'Refresh',
             Icons.refresh_rounded,
-            core.busy || core.checking ? null : core.check,
-            auto: true,
-          );
+            core.current == null ? null : () => core.check(verifyCurrent: true),
+            auto: offer == null,
+          ),
+        if (primaryAction != null) primaryAction,
+      ],
+    );
     final title = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1844,7 +1907,7 @@ class _GameLibraryState extends State<GameLibrary> with WidgetsBindingObserver {
       builder: (context, constraints) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (constraints.maxWidth < 570 ||
+          if (constraints.maxWidth < 690 ||
               MediaQuery.textScalerOf(context).scale(16) > 21) ...[
             title,
             const SizedBox(height: 12),
