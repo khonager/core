@@ -70,17 +70,7 @@ class AndroidUpdates extends UpdateSource {
   @override
   void dispose() => _closed = true;
 
-  bool _channel(Project p) {
-    final saved = library.preferences.get('release.development.${p.id}');
-    if (saved is bool) return saved;
-    final stable = library.installed[p.packageId];
-    if (p.devPackageId != null && p.devPackageId != p.packageId) {
-      return stable == null && library.installed[p.devPackageId] != null;
-    }
-    return library.prefersDevelopment(p) ||
-        p.distributionDev ||
-        (stable?.split('+').first.contains('-') ?? false);
-  }
+  bool _channel(Project p) => library.androidChannel(p);
 
   String? _package(Project p) =>
       _channel(p) ? p.devPackageId ?? p.packageId : p.packageId;
@@ -169,35 +159,9 @@ class AndroidUpdates extends UpdateSource {
         library.states[p.id]?.releaseError != null) {
       return null;
     }
-    Release? best;
-    for (final r in library.compatibleReleases(p, dev)) {
-      final version = r.version;
-      if (r.json['draft'] == true ||
-          !p.includesRelease(r) ||
-          version == null ||
-          (compareAvailableVersion(best?.version ?? installed, version) ?? 0) <=
-              0) {
-        continue;
-      }
-      best = r;
-    }
-    if (best == null) return null;
-    final asset = library.downloadApks(best, project: p).singleOrNull;
-    if (asset == null) return null;
-    final id = asset['id'], size = asset['size'], digest = asset['digest'];
-    if (id is! int ||
-        id <= 0 ||
-        size is! int ||
-        size <= 0 ||
-        (asset['state'] != null && asset['state'] != 'uploaded') ||
-        digest is! String ||
-        !RegExp(r'^sha256:[0-9a-f]{64}$').hasMatch(digest) ||
-        asset['url'] !=
-            'https://api.github.com/repos/${p.repository}/releases/assets/$id' ||
-        asset['browser_download_url'] !=
-            '${p.githubUrl}/releases/download/${best.tag}/${asset['name']}') {
-      return null;
-    }
+    final offer = library.androidOffer(p, dev, installed);
+    if (offer == null) return null;
+    final (best, asset) = offer;
     return _Apk(
       p,
       dev,

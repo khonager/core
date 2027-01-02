@@ -834,6 +834,7 @@ BuildStatus _workflowStatus(List<BuildRun> runs) {
 }
 
 class ProjectState {
+  bool cachedRuns = false, cachedReleases = false;
   List<Release> releases = [];
   List<BuildRun> recentRuns = [];
   List<BuildRun> get runs => latestWorkflows(recentRuns);

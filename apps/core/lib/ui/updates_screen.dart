@@ -1,5 +1,9 @@
+import 'app_status.dart';
+
 import 'dart:ui' show PointerDeviceKind;
+
 import 'package:material_ui/material_ui.dart';
+
 import 'paired_actions.dart';
 
 import '../data/update_queue.dart';
@@ -344,6 +348,14 @@ class _UpdatesScreenState extends State<UpdatesScreen>
     final bytes = live?.transfer.progress;
     final active = identical(queue.active, r);
     final busy = live != null || active && r.stage != UpdateStage.review;
+    final signal = phone != null && project != null
+        ? AppStatus.resolve(phone.library, project, item.development)
+        : null;
+    final tint = signal == null
+        ? null
+        : (busy && live == null ? AppTone.transfer : signal.tone).color(
+            context,
+          );
     final version = '${item.installed} to ${item.version}';
     final versionLabel = Tooltip(
       message: version,
@@ -351,7 +363,7 @@ class _UpdatesScreenState extends State<UpdatesScreen>
       child: Text(
         version,
         semanticsLabel: version,
-        style: text.bodySmall,
+        style: text.bodySmall?.copyWith(color: tint),
         maxLines: 1,
         softWrap: false,
         overflow: TextOverflow.ellipsis,
@@ -398,10 +410,14 @@ class _UpdatesScreenState extends State<UpdatesScreen>
           autofocus: first && queue.canSchedule,
           style: buttonStyle.copyWith(
             backgroundColor: WidgetStatePropertyAll(
-              !queue.canSchedule ? CoreColors.surface : const Color(0xffdeebdd),
+              !queue.canSchedule
+                  ? CoreColors.surface
+                  : tint?.withValues(alpha: .09) ?? const Color(0xffdeebdd),
             ),
             foregroundColor: WidgetStatePropertyAll(
-              !queue.canSchedule ? CoreColors.muted : const Color(0xff245438),
+              !queue.canSchedule
+                  ? CoreColors.muted
+                  : tint ?? const Color(0xff245438),
             ),
           ),
           onPressed: queue.canSchedule ? () => schedule(r) : null,
@@ -520,7 +536,7 @@ class _UpdatesScreenState extends State<UpdatesScreen>
                     padding: const EdgeInsets.only(top: 12),
                     child: LinearProgressIndicator(
                       value: live == null ? r.progress : live.transfer.progress,
-                      color: CoreColors.green,
+                      color: tint ?? CoreColors.green,
                       backgroundColor: CoreColors.surface,
                       borderRadius: BorderRadius.circular(4),
                     ),
@@ -536,9 +552,11 @@ class _UpdatesScreenState extends State<UpdatesScreen>
                           : status,
                       semanticsLabel: status,
                       style: text.bodySmall?.copyWith(
-                        color: r.stage == UpdateStage.failed
-                            ? CoreColors.red
-                            : CoreColors.muted,
+                        color:
+                            tint ??
+                            (r.stage == UpdateStage.failed
+                                ? CoreColors.red
+                                : CoreColors.muted),
                       ),
                     ),
                   ),

@@ -1,3 +1,5 @@
+import 'app_status.dart';
+
 import 'dart:async';
 
 import 'android_transfer.dart';
@@ -48,7 +50,43 @@ class _LibraryScreenState extends State<LibraryScreen>
     if (mounted && scanned) setState(() => filter.installedWindows = installed);
   }
 
-  Timer? _enabledCheck;
+  Timer? _enabledCheck, _buildCheck;
+  bool _checkingBuilds = false;
+  Future<void> _checkBuilds() async {
+    final lib = widget.library;
+    if (_checkingBuilds ||
+        !lib.autoForeground ||
+        lib.github.lowBudget ||
+        lib.github.rateLimited) {
+      return;
+    }
+    _checkingBuilds = true;
+    try {
+      for (final p in lib.projects.toList()) {
+        if (!mounted ||
+            !lib.autoForeground ||
+            lib.github.lowBudget ||
+            lib.github.rateLimited) {
+          break;
+        }
+        final s = lib.states[p.id];
+        if (p.packageId == null || s == null || s.loading) continue;
+        final dev = AppStatus.displayDevelopment(lib, p);
+        if (AppStatus.current(p, s, dev)?.status != BuildStatus.running) {
+          continue;
+        }
+        await lib.refreshProject(
+          p,
+          automatic: true,
+          force: true,
+          prepareUpdates: false,
+        );
+      }
+    } finally {
+      _checkingBuilds = false;
+    }
+  }
+
   Future<void> _resumeChecks() async {
     final lib = widget.library;
     await lib.pollDevice();
@@ -59,7 +97,12 @@ class _LibraryScreenState extends State<LibraryScreen>
     if (!widget.library.device.android) return;
     widget.library.autoForeground = active;
     _enabledCheck?.cancel();
+    _buildCheck?.cancel();
     if (active) {
+      _buildCheck = Timer.periodic(
+        Duration(minutes: widget.library.github.connected ? 2 : 10),
+        (_) => unawaited(_checkBuilds()),
+      );
       _enabledCheck = Timer.periodic(
         const Duration(minutes: 15),
         (_) => unawaited(_resumeChecks()),
@@ -83,6 +126,7 @@ class _LibraryScreenState extends State<LibraryScreen>
   @override
   void dispose() {
     _enabledCheck?.cancel();
+    _buildCheck?.cancel();
     widget.library.removeListener(checkOffline);
     search.dispose();
     WidgetsBinding.instance.removeObserver(this);
@@ -284,7 +328,18 @@ class _LibraryScreenState extends State<LibraryScreen>
                         itemBuilder: (context, index) {
                           final p = items[index];
                           final s = widget.library.states[p.id];
+                          final lib = widget.library;
+                          final android =
+                              device.android &&
+                              p.packageId != null &&
+                              s != null;
+                          final dev = android
+                              ? AppStatus.displayDevelopment(lib, p)
+                              : false;
                           return AppRow(
+                            signal: android
+                                ? AppStatus.resolve(lib, p, dev)
+                                : null,
                             project: p,
                             state: s ?? ProjectState(),
                             versions: [
@@ -302,10 +357,10 @@ class _LibraryScreenState extends State<LibraryScreen>
                                         platform: Theme.of(context).platform,
                                       )
                                       case final summary?)
-                                    '${dev ? 'Dev' : 'Stable'}: $summary',
+                                    '${dev ? 'Dev' : 'Stable'}: ${android ? summary.replaceFirst(' · Update available', '') : summary}',
                             ],
-                            transfer: device.android
-                                ? widget.library.transfer(p)
+                            transfer: android
+                                ? lib.downloads[lib.updateKey(p, dev)]
                                 : null,
                             selected: wide && selected?.id == p.id,
                             onOpen: appLauncher(context, widget.library, p),
@@ -370,6 +425,7 @@ class AppRow extends StatelessWidget {
     this.onOpen,
     this.versions = const [],
     this.transfer,
+    this.signal,
     this.selected = false,
   });
   final Project project;
@@ -378,13 +434,18 @@ class AppRow extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback? onOpen;
   final Map<String, dynamic>? transfer;
+  final AppStatus? signal;
   final bool selected;
   @override
   Widget build(BuildContext context) {
     final status = AndroidTransfer.read(transfer);
+    final label = signal?.label ?? status?.label ?? state.label;
+    final color =
+        signal?.tone.color(context) ??
+        (status != null ? CoreColors.blue : CoreColors.status(state.status));
     return Semantics(
       button: true,
-      label: '${project.name}. ${status?.label ?? state.label}',
+      label: '${project.name}. $label',
       child: Material(
         color: selected ? CoreColors.surface : Colors.transparent,
         borderRadius: BorderRadius.circular(20),
@@ -434,13 +495,16 @@ class AppRow extends StatelessWidget {
                                     ),
                                   ),
                           ),
-                          if (status != null)
+                          if (status != null ||
+                              (signal != null &&
+                                  signal!.tone != AppTone.neutral))
                             Padding(
                               padding: const EdgeInsets.only(top: 4),
                               child: Text(
-                                status.label,
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(color: CoreColors.blue),
+                                label,
+                                style: Theme.of(
+                                  context,
+                                ).textTheme.bodySmall?.copyWith(color: color),
                               ),
                             ),
                           for (final version in versions)
@@ -459,20 +523,17 @@ class AppRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 20),
                 Tooltip(
-                  message: status?.label ?? state.label,
+                  message: label,
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(4),
                     child: status != null
                         ? LinearProgressIndicator(
                             minHeight: 3,
-                            color: CoreColors.blue,
+                            color: color,
                             backgroundColor: CoreColors.surface,
                             value: status.progress,
                           )
-                        : Container(
-                            height: 3,
-                            color: CoreColors.status(state.status),
-                          ),
+                        : Container(height: 3, color: color),
                   ),
                 ),
               ],

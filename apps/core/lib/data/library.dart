@@ -126,6 +126,8 @@ class Library extends ChangeNotifier {
           final cache = jsonDecode(
             preferences.getString('cache.v1.${p.id}') ?? '{}',
           );
+          state.cachedReleases = true;
+          state.cachedRuns = true;
           state.releases = _deviceReleases(
             p,
             parseReleases(cache['releases'] as List? ?? [], project: p),
@@ -497,6 +499,7 @@ class Library extends ChangeNotifier {
     }
     try {
       state.recentRuns = await github.runs(p, revalidate: !automatic);
+      state.cachedRuns = false;
       state.buildError = null;
       changed();
       await refreshBuildDetails(p);
@@ -574,6 +577,7 @@ class Library extends ChangeNotifier {
         unawaited(verifySource(p, true, identity));
       }
       s.releases = _deviceReleases(p, releases);
+      s.cachedReleases = false;
       s.releaseError = null;
     } catch (e) {
       s.releaseError = _message(e);
@@ -584,6 +588,7 @@ class Library extends ChangeNotifier {
       } else {
         try {
           s.recentRuns = await source.runs(p, revalidate: force);
+          s.cachedRuns = false;
           s.buildError = null;
         } catch (e) {
           s.buildError = _message(e);
@@ -750,6 +755,57 @@ class Library extends ChangeNotifier {
     final latest = history == null ? state.latest(dev) : history.firstOrNull;
     if (version == null && latest == null) return null;
     return state.versionSummary(version, dev, history: history);
+  }
+
+  bool androidChannel(Project p) {
+    final saved = preferences.get('release.development.${p.id}');
+    if (saved is bool) return saved;
+    final stable = installed[p.packageId];
+    if (p.devPackageId != null && p.devPackageId != p.packageId) {
+      return stable == null && installed[p.devPackageId] != null;
+    }
+    return prefersDevelopment(p) ||
+        p.distributionDev ||
+        (stable?.split('+').first.contains('-') ?? false);
+  }
+
+  (Release, Map<String, dynamic>)? androidOffer(
+    Project p,
+    bool dev,
+    String? installed,
+  ) {
+    Release? best;
+    for (final r in compatibleReleases(p, dev)) {
+      final version = r.version;
+      if (r.json['draft'] == true ||
+          !p.includesRelease(r) ||
+          version == null ||
+          (best != null || installed != null) &&
+              (compareAvailableVersion(best?.version ?? installed!, version) ??
+                      0) <=
+                  0) {
+        continue;
+      }
+      best = r;
+    }
+    if (best == null) return null;
+    final asset = downloadApks(best, project: p).singleOrNull;
+    if (asset == null) return null;
+    final id = asset['id'], size = asset['size'], digest = asset['digest'];
+    if (id is! int ||
+        id <= 0 ||
+        size is! int ||
+        size <= 0 ||
+        (asset['state'] != null && asset['state'] != 'uploaded') ||
+        digest is! String ||
+        !RegExp(r'^sha256:[0-9a-f]{64}$').hasMatch(digest) ||
+        asset['url'] !=
+            'https://api.github.com/repos/${p.repository}/releases/assets/$id' ||
+        asset['browser_download_url'] !=
+            '${p.githubUrl}/releases/download/${best.tag}/${asset['name']}') {
+      return null;
+    }
+    return (best, asset);
   }
 
   bool prefersDevelopment(Project p) {

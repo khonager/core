@@ -1,7 +1,11 @@
+import 'app_status.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+
 import 'paired_actions.dart';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 
@@ -71,13 +75,16 @@ class _DetailsScreenState extends State<DetailsScreen> {
     dev =
         lib.updates?.operation(p.id)?.item.development ??
         widget.initialDevelopment ??
-        lib.prefersDevelopment(p);
+        (lib.device.android
+            ? AppStatus.displayDevelopment(lib, p)
+            : lib.prefersDevelopment(p));
     lib.addListener(loadVisibleBuilds);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) initialRefresh = loadProject();
     });
     buildPoll = Timer.periodic(const Duration(minutes: 2), (_) {
       if (mounted &&
+          (!lib.device.android || p.packageId == null) &&
           lib.states[p.id]?.recentRuns.any(
                 (run) => run.status == BuildStatus.running,
               ) ==
@@ -171,18 +178,34 @@ class _DetailsScreenState extends State<DetailsScreen> {
 
   Iterable<Widget> buildActivity(ProjectState state) sync* {
     final runs = state.runs;
-    final primary = primaryBuild(runs, target, dev: dev);
-    if (primary == null) return;
-    yield buildCard(primary, state);
-    if (runs.length > 1) {
+    final android = lib.device.android && p.packageId != null;
+    final signal = android ? AppStatus.resolve(lib, p, dev) : null;
+    final primary = android
+        ? signal?.run
+        : primaryBuild(runs, target, dev: dev);
+    if (primary != null) {
+      yield buildCard(primary, state);
+      if (signal != null &&
+          primary.status == BuildStatus.success &&
+          signal.label.startsWith('Build passed ·')) {
+        yield const Text('No compatible APK available for this channel.');
+      }
+    } else if (runs.isNotEmpty) {
+      yield Text(
+        state.cachedRuns || state.buildError != null
+            ? 'Build status unavailable'
+            : 'No current Android build for this channel',
+      );
+    }
+    final others = runs
+        .where((r) => r.workflowId != primary?.workflowId)
+        .toList();
+    if (others.isNotEmpty) {
       yield ExpansionTile(
         key: ValueKey(p.id),
         tilePadding: EdgeInsets.zero,
-        title: Text('Other workflows (${runs.length - 1})'),
-        children: [
-          for (final run in runs)
-            if (run != primary) buildCard(run, state),
-        ],
+        title: Text('Other workflows (${others.length})'),
+        children: [for (final run in others) buildCard(run, state)],
       );
     }
   }
@@ -211,7 +234,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                       BuildStatus.running => Icons.schedule,
                       _ => Icons.remove_circle_outline,
                     },
-                    color: CoreColors.status(run.status),
+                    color: AppTone.build(run.status).color(context),
                     size: 20,
                   ),
                   const SizedBox(width: 8),
@@ -271,7 +294,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
           LinearProgressIndicator(
             minHeight: 6,
             borderRadius: BorderRadius.circular(4),
-            color: CoreColors.status(run.status),
+            color: AppTone.build(run.status).color(context),
             backgroundColor: CoreColors.background,
             value: progress,
           ),
@@ -665,7 +688,10 @@ class _DetailsScreenState extends State<DetailsScreen> {
     checkInstallation();
     lib.refreshCommits(p, dev: dev);
     try {
-      if (await lib.rememberChannel(p, development)) return;
+      if (await lib.rememberChannel(p, development)) {
+        lib.changed();
+        return;
+      }
     } catch (_) {
       // Keep the selected tab usable even when storage is unavailable.
     }
@@ -767,7 +793,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
     };
     return Tooltip(
       message: label,
-      child: Icon(icon, size: 20, color: CoreColors.status(status)),
+      child: Icon(icon, size: 20, color: AppTone.build(status).color(context)),
     );
   }
 
@@ -1168,11 +1194,24 @@ class _DetailsScreenState extends State<DetailsScreen> {
                           ),
                         ),
                       LinearProgressIndicator(
-                        color: CoreColors.blue,
+                        color: AppStatus.resolve(
+                          lib,
+                          p,
+                          dev,
+                        ).tone.color(context),
                         value: status.progress,
                       ),
                       const SizedBox(height: 8),
-                      Text(status.label),
+                      Text(
+                        status.label,
+                        style: TextStyle(
+                          color: AppStatus.resolve(
+                            lib,
+                            p,
+                            dev,
+                          ).tone.color(context),
+                        ),
+                      ),
                       if (phase == 'downloading' &&
                           transfer?['needsAccess'] == true)
                         const Text('Reconnect GitHub to resume this download.'),
