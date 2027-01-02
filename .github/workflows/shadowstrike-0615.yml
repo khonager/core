@@ -1,12 +1,12 @@
-name: Shadow Strike Arena 0.6.14 Development
+name: Shadow Strike Arena 0.6.15 Development
 on:
   push:
-    branches: [distribution/shadow-strike-arena-0.6.14]
+    branches: [distribution/shadow-strike-arena-0.6.15]
 permissions:
   contents: read
 jobs:
   windows:
-    if: github.repository == 'khonager/core' && !github.event.repository.private && github.ref == 'refs/heads/distribution/shadow-strike-arena-0.6.14' && github.event.before == '61c6084eae56d30b5c3dc806de1cf5da271f4589' && !github.event.deleted
+    if: github.repository == 'khonager/core' && !github.event.repository.private && github.ref == 'refs/heads/distribution/shadow-strike-arena-0.6.15' && github.event.before == 'ccd0305dac9647c1b15ecf9ff7b44efc7a191a10' && !github.event.deleted
     runs-on: windows-2025
     timeout-minutes: 6
     steps:
@@ -18,11 +18,11 @@ jobs:
         run: |
           $ErrorActionPreference='Stop'
           $base='https://github.com/khonager/core/releases/download'
-          curl.exe --proto '=https' --proto-redir '=https' -fLsS --retry 2 -o old.zip "$base/shadow-strike-arena-0.6.13/ShadowStrikeArena-0.6.13-Windows-x86_64.zip"
+          curl.exe --proto '=https' --proto-redir '=https' -fLsS --retry 2 -o old.zip "$base/shadow-strike-arena-0.6.14/ShadowStrikeArena-0.6.14-Windows-x86_64.zip"
           if ($LASTEXITCODE -ne 0) {throw 'Missing Windows runner'}
-          curl.exe --proto '=https' --proto-redir '=https' -fLsS --retry 2 -o linux.tar.gz "$base/shadow-strike-arena-0.6.13/ShadowStrikeArena-0.6.13-Linux-x86_64.tar.gz"
+          curl.exe --proto '=https' --proto-redir '=https' -fLsS --retry 2 -o linux.tar.gz "$base/shadow-strike-arena-0.6.14/ShadowStrikeArena-0.6.14-Linux-x86_64.tar.gz"
           if ($LASTEXITCODE -ne 0) {throw 'Missing shared base pack'}
-          python -B distribution/0.6.14/rebuild.py Windows linux.tar.gz old.zip out
+          python -B distribution/0.6.15/rebuild.py Windows linux.tar.gz old.zip out
           if ($LASTEXITCODE -ne 0) {throw 'Windows file verification failed'}
           $exe=Join-Path $pwd 'out/ShadowStrikeArena-Windows/ShadowStrikeArena.exe'
           $log=Join-Path $env:RUNNER_TEMP 'boot.log'
@@ -30,7 +30,7 @@ jobs:
           if (Test-Path $log) {Get-Content -LiteralPath $log}
           if ($p.ExitCode -ne 0 -or !(Test-Path $log) -or !(Select-String -Quiet -Path $log -Pattern 'SSA_VERIFY PASS tick=300') -or (Select-String -Quiet -Path $log -Pattern 'ERROR|SCRIPT ERROR|Could not load')) {throw 'Windows launch failed'}
   linux:
-    if: github.repository == 'khonager/core' && !github.event.repository.private && github.ref == 'refs/heads/distribution/shadow-strike-arena-0.6.14' && github.event.before == '61c6084eae56d30b5c3dc806de1cf5da271f4589' && !github.event.deleted
+    if: github.repository == 'khonager/core' && !github.event.repository.private && github.ref == 'refs/heads/distribution/shadow-strike-arena-0.6.15' && github.event.before == 'ccd0305dac9647c1b15ecf9ff7b44efc7a191a10' && !github.event.deleted
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
@@ -39,7 +39,7 @@ jobs:
           persist-credentials: false
       - name: Verify both archives and boot Linux
         run: |
-          bash distribution/0.6.14/prepare.sh
+          bash distribution/0.6.15/prepare.sh
           cd out/ShadowStrikeArena-Linux
           timeout 30 ./ShadowStrikeArena.x86_64 --headless -- --verify > "$RUNNER_TEMP/boot.log" 2>&1
           cat "$RUNNER_TEMP/boot.log"
@@ -56,23 +56,23 @@ jobs:
         with:
           persist-credentials: false
       - name: Repeat the hash-locked assembly
-        run: bash distribution/0.6.14/prepare.sh
+        run: bash distribution/0.6.15/prepare.sh
       - name: Create only the new Development prerelease
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           repo="repos/$GITHUB_REPOSITORY"
-          tag=shadow-strike-arena-0.6.14
+          tag=shadow-strike-arena-0.6.15
           test "$GITHUB_REPOSITORY" = khonager/core
           test "$GITHUB_REF_NAME" = "distribution/$tag"
           test "$(gh api "$repo/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')" = "$GITHUB_SHA"
           test "$(gh api "$repo" --jq .visibility)" = public
           gh api --silent -X POST "$repo/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
-          gh release create "$tag" out/ShadowStrikeArena-0.6.14-{Linux-x86_64.tar.gz,Windows-x86_64.zip} --repo "$GITHUB_REPOSITORY" --verify-tag --target "$GITHUB_SHA" --prerelease --latest=false --title 'Shadow Strike Arena 0.6.14 · Development' --notes 'Sunfall Shrine has a timber landing and stone supports. The fighter wears shaded indigo cloth, and Blade is centered on the grip with a double edge. Movement, combat, respawn and controls are unchanged. Both players need Standard LAN protocol 16. Cheetah remains an experimental Blade duel on Sunfall Shrine with 5/5/5 stats and network build 0.6.0-dev3. Keep all 16 files together.'
+          gh release create "$tag" out/ShadowStrikeArena-0.6.15-{Linux-x86_64.tar.gz,Windows-x86_64.zip} --repo "$GITHUB_REPOSITORY" --verify-tag --target "$GITHUB_SHA" --prerelease --latest=false --title 'Shadow Strike Arena 0.6.15 · Development' --notes 'Local, CPU and Standard LAN now bring you back in a yellow lightning strike 0.60 seconds after a knockout. Move or jump under the gold sparks for half a second. Attacking, guarding or dodging ends this protection. The lightning deals no damage. Both players need Standard LAN protocol 17. Cheetah remains a classic experimental Blade duel with the old shadow return on Sunfall Shrine with 5/5/5 stats and network build 0.6.0-dev3. Keep all 16 files together.'
           gh api "$repo/releases/tags/$tag" --jq '.assets[] | [.name,.size,.digest,.id,.state] | @tsv' | tee result.tsv
           test "$(wc -l < result.tsv)" = 2
           while read -r digest name; do
             size=$(stat -c %s "out/$name")
             awk -v name="$name" -v size="$size" -v digest="sha256:$digest" '$1==name && $2==size && $3==digest && $5=="uploaded" {ok=1} END {exit !ok}' result.tsv
-          done < distribution/0.6.14/SHA256SUMS
+          done < distribution/0.6.15/SHA256SUMS

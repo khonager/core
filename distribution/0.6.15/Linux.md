@@ -1,8 +1,8 @@
-# Shadow Strike Arena • 0.6.14 • Windows x86_64 Development • Blade network build 0.6.0-dev3
+# Shadow Strike Arena • 0.6.15 • Linux x86_64 Development • Blade network build 0.6.0-dev3
 
-Install using a compatible Core Development build. For manual installs, unpack into a separate directory. Keep the executable, PCK, extension DLL, purr folder and notices together. Start ShadowStrikeArena.exe. Physical PCs and wireless networks have not been tested for this candidate.
+Install using a compatible Core Development build. For manual installs, unpack into a separate directory. Keep the executable, PCK, shared library, purr folder and notices together. Start ShadowStrikeArena.x86_64. On a Steam Deck you can add this executable to Steam as a non-Steam game. Physical Deck, Windows, macOS, Android and real wireless play have not been tested for this candidate.
 
-The normal game remains available. Every launch starts on Standard LAN. Local Duel shows each returning player's actual shadow to both people sharing the screen. Move left or right along the rail for three seconds. The game reads and saves ordinary loadouts in the existing user profile. The trial ignores those loadouts during its own fights.
+The normal game remains available. Every launch starts on Standard LAN. Watch the yellow spark for your return point in regular matches. The game reads and saves ordinary loadouts in the existing user profile. The trial ignores those loadouts during its own fights. For a completely separate profile, run from a shell in the extracted folder with `XDG_DATA_HOME="$PWD/playtest-data" ./ShadowStrikeArena.x86_64`.
 
 ## Trying the Blade test
 
@@ -10,9 +10,13 @@ Use two copies of this exact build on a trusted local network. Both players open
 
 Cheetah predicts movement and ordinary impacts and can visibly correct them. A short press can arrive late, especially over a poor link. Scores, knockouts and wins use confirmed results. If updates stop, watch for WAITING FOR LINK, SYNCING and a brief RESUME countdown. The host pauses the fight on a sustained gap. Both players reconnect to the same paused position before control resumes. This covers brief interruptions during a live session. After a timeout, return to the menu and host a new match. A disconnect can still interrupt a match. Prefer Standard for normal play while testing is underway.
 
+## Lightning return
+
+Local, CPU and Standard LAN now bring you back in a yellow lightning strike 0.60 seconds after a knockout. Move or jump under the gold sparks for half a second. Attacking, guarding or dodging ends this protection. The lightning deals no damage.
+
 ## Sunfall landing
 
-Sunfall Shrine has a timber landing and stone supports. The fighter wears shaded indigo cloth, and Blade is centered on the grip with a double edge. Movement, combat, respawn and controls are unchanged.
+Sunfall Shrine has a timber landing and stone supports. The fighter wears shaded indigo cloth, and Blade is centered on the grip with a double edge.
 
 ## Nunchucks and Whip
 
@@ -36,7 +40,7 @@ Pick any of the five weapons. Press View or C to start Position lab and cycle th
 
 Time a guard just before impact to recover sooner and answer pressure. An early guard still protects you and gives the opponent time to step away.
 
-Standard LAN starts by default. Both players need Standard LAN protocol 16. Use Standard for all five positional movesets. The separate experimental Cheetah test retains its classic Blade moves and network build 0.6.0-dev3.
+Standard LAN starts by default. Both players need Standard LAN protocol 17. Use Standard for all five positional movesets. The separate experimental Cheetah test retains its classic Blade moves, three-second shadow and network build 0.6.0-dev3.
 
 ## Nunchucks attacks
 
