@@ -1,7 +1,7 @@
 name: Core Windows
 on:
   push:
-    branches: [distribution/windows-v0.1.0-preview.45]
+    branches: [distribution/windows-v0.1.0-preview.46]
 permissions:
   contents: read
 jobs:
@@ -38,8 +38,8 @@ jobs:
       # Windows x64 GitHub-hosted job after candidate flutter pub get.
       - uses: actions/checkout@v5
         with:
-          ref: 2b3c2711dff3c139e8ab971aced0d855dd824ce0
-          path: preview44
+          ref: 2d5b358ec87305849f4ce1a520ee446579880c7a
+          path: preview45
           persist-credentials: false
           fetch-depth: 1
       - name: Verify managed Windows ShadowStrike with two Core versions
@@ -49,14 +49,14 @@ jobs:
           CORE_TEST_SHADOW_UPGRADE: '1'
         run: |
           $ErrorActionPreference = 'Stop'
-          $old = Join-Path $env:GITHUB_WORKSPACE 'preview44/apps/core'
+          $old = Join-Path $env:GITHUB_WORKSPACE 'preview45/apps/core'
           $testPath = 'test/windows_shadow_live.dart'
           $candidate = Join-Path $env:GITHUB_WORKSPACE 'apps/core'
           Copy-Item -LiteralPath $testPath -Destination (Join-Path $old $testPath)
           Push-Location $old
           try {
             flutter pub get --enforce-lockfile
-            if ($LASTEXITCODE -ne 0) { throw 'Cannot restore Core preview.44' }
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot restore Core preview.45' }
           } finally { Pop-Location }
           foreach ($phase in @('seed','upgrade','legacy')) {
             $env:CORE_TEST_SHADOW_STEP = $phase
@@ -69,26 +69,26 @@ jobs:
           }
       - uses: actions/checkout@v5
         with:
-          ref: 61ab6f0aef7a41198885961f8249f38de397c4a3
-          path: preview43
+          ref: 2b3c2711dff3c139e8ab971aced0d855dd824ce0
+          path: preview44
           persist-credentials: false
           fetch-depth: 1
-      - name: Verify managed Windows ShadowStrike skipping 0.6.22
+      - name: Verify managed Windows ShadowStrike skipping 0.6.23
         shell: pwsh
         working-directory: apps/core
         env:
-          CORE_TEST_PREVIEW43: '1'
+          CORE_TEST_PREVIEW44: '1'
           CORE_TEST_SHADOW_UPGRADE: '1'
         run: |
           $ErrorActionPreference = 'Stop'
-          $old = Join-Path $env:GITHUB_WORKSPACE 'preview43/apps/core'
+          $old = Join-Path $env:GITHUB_WORKSPACE 'preview44/apps/core'
           $testPath = 'test/windows_shadow_live.dart'
           $candidate = Join-Path $env:GITHUB_WORKSPACE 'apps/core'
           Copy-Item -LiteralPath $testPath -Destination (Join-Path $old $testPath)
           Push-Location $old
           try {
             flutter pub get --enforce-lockfile
-            if ($LASTEXITCODE -ne 0) { throw 'Cannot restore Core preview.43' }
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot restore Core preview.44' }
           } finally { Pop-Location }
           foreach ($phase in @('seed','upgrade','legacy')) {
             $env:CORE_TEST_SHADOW_STEP = $phase
@@ -118,7 +118,7 @@ jobs:
       - name: Compile Core
         env:
           CLIENT_ID: ${{ vars.CORE_GITHUB_CLIENT_ID }}
-        run: flutter build windows --release --dart-define="CORE_WINDOWS_PREVIEW=45" --dart-define="GITHUB_CLIENT_ID=$env:CLIENT_ID"
+        run: flutter build windows --release --dart-define="CORE_WINDOWS_PREVIEW=46" --dart-define="GITHUB_CLIENT_ID=$env:CLIENT_ID"
       - name: Verify the extracted package
         run: |
           $zip = 'Core-Windows-x64.zip'
@@ -141,7 +141,7 @@ jobs:
   publish:
     needs: [layout, package]
     runs-on: ubuntu-latest
-    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/distribution/windows-v0.1.0-preview.45' && !github.event.deleted
+    if: github.repository == 'khonager/core' && github.ref == 'refs/heads/distribution/windows-v0.1.0-preview.46' && !github.event.deleted
     permissions:
       contents: write
     steps:
@@ -154,11 +154,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=windows-v0.1.0-preview.45
+          tag=windows-v0.1.0-preview.46
           repo="repos/$GITHUB_REPOSITORY"
           test "$(gh api "$repo/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')" = "$GITHUB_SHA"
           gh api --silent -X POST "$repo/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "Core for Windows x64 ($tag)" \
-            --notes 'Extract the entire Core ZIP and run core.exe. Unsigned Windows x64 preview. ShadowStrike Arena 0.6.23 is available in Development. Update both LAN peers for protocol 22. Core now keeps the current verified managed installation by default. Enable Keep one previous version on an installed title to retain a fallback after future updates. Uninstall requires confirmation and leaves external saves and settings alone. Legacy copies without ownership records stay in place. Reconnect moved drives before reopening. Details reuse recent display information and recheck files before actions. Core itself remains portable. If needed install the [Microsoft x64 Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe).' \
+            --notes 'Extract the entire Core ZIP and run core.exe. Unsigned Windows x64 preview. ShadowStrike Arena 0.6.25 is available in Development. Update both LAN peers for protocol 22. Core now keeps the current verified managed installation by default. Enable Keep one previous version on an installed title to retain a fallback after future updates. Uninstall requires confirmation and leaves external saves and settings alone. Legacy copies without ownership records stay in place. Reconnect moved drives before reopening. Details reuse recent display information and recheck files before actions. Core itself remains portable. If needed install the [Microsoft x64 Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe).' \
             Core-Windows-x64.zip Core-Windows-x64.zip.sha256

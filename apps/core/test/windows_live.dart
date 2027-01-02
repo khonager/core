@@ -348,7 +348,7 @@ void main() {
         while (games.busy) {
           await Future<void>.delayed(const Duration(milliseconds: 100));
         }
-        final v = item == Item.odd ? '1.6.0' : '0.6.23';
+        final v = item == Item.odd ? '1.6.0' : '0.6.25';
         expect(await games.installed(item), v, reason: games.status);
         expect(sender.pending?.offer.item, item);
         final statusPort = Completer<int>();
