@@ -1,13 +1,13 @@
-"""Reconstruct only the compiled Development package from verified 0.6.17 binaries."""
+"""Reconstruct only the compiled Development package from verified 0.6.18 binaries."""
 from hashlib import sha256
 from pathlib import Path
 import json, lzma, os, struct, subprocess, sys, tarfile, zipfile
 
 ROOT = Path(__file__).resolve().parent
-OLD_LINUX = '2bb6da6bf75397dbd41027d434ebb297739ce89efe804a649088883fe6cb31be'
-OLD_WINDOWS = '23a3ec178d78bbafb7f1d1ff8da7176f9355450fac319386b8140d07c1128349'
-OLD_PACK = 'caa069aca308ee7bf1d6ca16c676ecf8fe668b8e830b624ab95b6dcc26bd76c3'
-PREFIX = 'ShadowStrikeArena-0.6.18-'
+OLD_LINUX = '6a3abb1abbabb8821cc23c16a9decd9cfa67a146f31dac7640045b61a1c399f1'
+OLD_WINDOWS = '11169c87cbda4573db05f75d7aa8d9da487c9ad97189a96259e80e3a7144a2ec'
+OLD_PACK = '30965bac6151b7b02686e1bef62f6f84106c2f3f0c3d2013364ad4d896c21630'
+PREFIX = 'ShadowStrikeArena-0.6.19-'
 STEP = 16384
 
 def checked(b, digest, name):
