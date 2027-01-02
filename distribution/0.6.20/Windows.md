@@ -1,4 +1,4 @@
-# Shadow Strike Arena • 0.6.19 • Windows x86_64 Development • Blade network build 0.6.0-dev3
+# Shadow Strike Arena • 0.6.20 • Windows x86_64 Development • Blade network build 0.6.0-dev3
 
 Install using a compatible Core Development build. For manual installs, unpack into a separate directory. Keep the executable, PCK, extension DLL, purr folder and notices together. Start ShadowStrikeArena.exe. Physical PCs and wireless networks have not been tested for this candidate.
 
@@ -10,6 +10,10 @@ Use two copies of this exact build on a trusted local network. Both players open
 
 Cheetah predicts movement and ordinary impacts and can visibly correct them. A short press can arrive late, especially over a poor link. Scores, knockouts and wins use confirmed results. If updates stop, watch for WAITING FOR LINK, SYNCING and a brief RESUME countdown. The host pauses the fight on a sustained gap. Both players reconnect to the same paused position before control resumes. This covers brief interruptions during a live session. After a timeout, return to the menu and host a new match. A disconnect can still interrupt a match. Prefer Standard for normal play while testing is underway.
 
+## Closing strike
+
+A decisive last hit gets a brief slow-motion replay in the K.O. title. Rematch works immediately. Turn Shake + KO replay off to keep the simple title. Local duels, CPU matches and Standard LAN only.
+
 ## Split the beat
 
 Nunchucks can now change rhythm. Tap keeps them close. Rush from a step away for a longer stagger. During the first clean hit of Double beat, press Light to change the second strike, or wait for the original hit. Try Beats in the Position lab.
@@ -20,7 +24,7 @@ Whip has a grounded throw. Press Down + Heavy on the same floor. Hold back throu
 
 ## Return stroke
 
-The return strike has a brighter yellow core, two short branches and a deeper crack. The smoke and scorch fade on the spot as you move. Disable Screen shake for a softer flash. Control timing, protection and combat stay the same.
+The return strike has a brighter yellow core, two short branches and a deeper crack. The smoke and scorch fade on the spot as you move. Disable Shake + KO replay for a softer flash. Control timing, protection and combat stay the same.
 
 ## Launch and recovery
 
