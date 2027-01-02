@@ -940,7 +940,9 @@ void main() {
       final action = find.widgetWithText(FilledButton, 'Update').first;
       expect(t.widget<FilledButton>(action).onPressed, isNotNull);
       expect(find.text('Update all'), findsOneWidget);
+      var controllerAvailable = false;
       await withVirtualController(t, (button, _) async {
+        controllerAvailable = true;
         Future<void> press(int index) async {
           button(index, 1);
           await t.pump(const Duration(milliseconds: 35));
@@ -966,6 +968,18 @@ void main() {
         await t.pumpAndSettle();
         expect(find.text('Steam library'), findsOneWidget);
       });
+      // The Android runner has no SDL. Exercise the same controls by touch
+      // before checking the queue, even when the virtual pad is unavailable.
+      if (!controllerAvailable) {
+        await t.tap(action);
+        await t.pumpAndSettle();
+        expect(eos.stage, UpdateStage.queued);
+        await t.tap(find.text('Update all'));
+        await t.pumpAndSettle();
+        expect(other.stage, UpdateStage.queued);
+        await t.binding.handlePopRoute();
+        await t.pumpAndSettle();
+      }
       gate.complete();
       await done;
       expect(order, ['core', 'elemental', 'odd']);

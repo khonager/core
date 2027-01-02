@@ -42,9 +42,6 @@ class AppStatus {
   final BuildRun? run;
 
   static bool displayDevelopment(Library lib, Project p) {
-    if (lib.preferences.get('release.development.${p.id}') is bool) {
-      return lib.prefersDevelopment(p);
-    }
     final job = lib.transfer(p);
     if (job != null &&
         const {'downloading', 'installing'}.contains(job['phase'])) {

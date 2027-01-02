@@ -75,9 +75,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
     dev =
         lib.updates?.operation(p.id)?.item.development ??
         widget.initialDevelopment ??
-        (lib.device.android
-            ? AppStatus.displayDevelopment(lib, p)
-            : lib.prefersDevelopment(p));
+        lib.prefersDevelopment(p);
     lib.addListener(loadVisibleBuilds);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) initialRefresh = loadProject();
