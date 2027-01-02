@@ -25,10 +25,10 @@ class _PC extends Device {
 }
 
 void main() {
-  final raw = File('assets/shadow-v18.json').readAsStringSync();
+  final raw = File('assets/shadow-v19.json').readAsStringSync();
   TestWidgetsFlutterBinding.ensureInitialized();
   testWidgets(
-    'Deck shows the Linux 0.6.17 install and experimental mode limits',
+    'Deck shows the Linux 0.6.18 install and experimental mode limits',
     (tester) async {
       expect(
         Platform.environment['XDG_DATA_HOME'],
@@ -43,7 +43,7 @@ void main() {
       final seen = <Uri>[];
       final client = MockClient((req) async {
         seen.add(req.url);
-        if (req.url == GameCatalog.endpoint.resolve('shadow-v18.json')) {
+        if (req.url == GameCatalog.endpoint.resolve('shadow-v19.json')) {
           return http.Response.bytes(utf8.encode(raw), 200);
         }
         return http.Response('', 429);
@@ -83,7 +83,7 @@ void main() {
       await tester.tap(find.text('ShadowStrikeArena').first);
       await tester.pumpAndSettle();
       expect(find.text('Install'), findsOneWidget);
-      expect(find.textContaining('0.6.17'), findsWidgets);
+      expect(find.textContaining('0.6.18'), findsWidgets);
       expect(find.textContaining('Cheetah (Experimental)'), findsOneWidget);
       expect(find.textContaining('Blade 5/5/5'), findsOneWidget);
       expect(find.text('Connect GitHub'), findsNothing);
