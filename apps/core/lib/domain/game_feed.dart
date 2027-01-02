@@ -305,16 +305,16 @@ class GameFeed {
         !extra &&
             !gram &&
             !data.containsKey('windows') &&
-            data['revision'] >= 21 &&
+            data['revision'] >= 22 &&
             entries.length == 1 &&
             game != null &&
-            game.version == '0.6.22' &&
+            game.version == '0.6.23' &&
             game.release.json['target_commitish'] ==
-                'e36291123ad813ce4e48bf4993b95c9eb3d0e07b' &&
+                '5e7c67cccc554689f8d72cd184b0821136bb1a34' &&
             (game.release.json['assets'] as List).length == 1 &&
-            game.archive['id'] == 987262204 &&
-            game.archive['size'] == 45748624 &&
-            game.archive['digest'] == ShadowRuntime.release622Archive,
+            game.archive['id'] == 987340078 &&
+            game.archive['size'] == 45769182 &&
+            game.archive['digest'] == ShadowRuntime.release623Archive,
       );
     } else {
       _check(
@@ -413,7 +413,7 @@ class EosHistory {
                   revision is int &&
                   revision == 0 &&
                   games.isEmpty) ||
-              (_positive(revision, 2147483647) && games.isNotEmpty)) &&
+              (_positive(revision, 2247483647) && games.isNotEmpty)) &&
           games.length <= limit,
     );
     final ids = <int>{};
