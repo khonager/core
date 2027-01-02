@@ -62,6 +62,7 @@ class _LibraryScreenState extends State<LibraryScreen>
     }
     _checkingBuilds = true;
     try {
+      var remaining = lib.github.connected ? 6 : 2;
       for (final p in lib.projects.toList()) {
         if (!mounted ||
             !lib.autoForeground ||
@@ -72,13 +73,21 @@ class _LibraryScreenState extends State<LibraryScreen>
         final s = lib.states[p.id];
         if (p.packageId == null || s == null || s.loading) continue;
         final dev = AppStatus.displayDevelopment(lib, p);
-        if (AppStatus.current(p, s, dev)?.status != BuildStatus.running) {
+        final run = AppStatus.current(p, s, dev);
+        final running = run?.status == BuildStatus.running;
+        if (!running &&
+            (!s.cachedRuns ||
+                lib.installed[dev
+                        ? p.devPackageId ?? p.packageId
+                        : p.packageId] ==
+                    null)) {
           continue;
         }
+        if (remaining-- <= 0) break;
         await lib.refreshProject(
           p,
-          automatic: true,
-          force: true,
+          automatic: !running,
+          force: false,
           prepareUpdates: false,
         );
       }
@@ -121,6 +130,11 @@ class _LibraryScreenState extends State<LibraryScreen>
       WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed,
     );
     checkOffline();
+    if (widget.library.device.android) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_checkBuilds());
+      });
+    }
   }
 
   @override
@@ -140,6 +154,7 @@ class _LibraryScreenState extends State<LibraryScreen>
       scanned = false;
       checkOffline();
       unawaited(_resumeChecks());
+      if (widget.library.device.android) unawaited(_checkBuilds());
     }
   }
 
@@ -497,7 +512,8 @@ class AppRow extends StatelessWidget {
                           ),
                           if (status != null ||
                               (signal != null &&
-                                  signal!.tone != AppTone.neutral))
+                                  (signal!.tone != AppTone.neutral ||
+                                      signal!.awaiting)))
                             Padding(
                               padding: const EdgeInsets.only(top: 4),
                               child: Text(

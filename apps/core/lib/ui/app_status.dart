@@ -41,13 +41,26 @@ class AppStatus {
   final String label;
   final BuildRun? run;
 
+  // Keep an explicit channel. Otherwise use a single-package installation's
+  // actual channel, including after a restart before the project is opened.
+  static bool channel(Library lib, Project p) {
+    if (!lib.device.android ||
+        p.packageId == null ||
+        p.devPackageId != null ||
+        lib.preferences.get('release.development.${p.id}') is bool) {
+      return lib.prefersDevelopment(p);
+    }
+    if (lib.installed[p.packageId] != null) return lib.androidChannel(p);
+    return lib.prefersDevelopment(p);
+  }
+
   static bool displayDevelopment(Library lib, Project p) {
     final job = lib.transfer(p);
     if (job != null &&
         const {'downloading', 'installing'}.contains(job['phase'])) {
       return identical(job, lib.downloads[lib.updateKey(p, true)]);
     }
-    return lib.prefersDevelopment(p);
+    return channel(lib, p);
   }
 
   // GitHub returns newest first. Filter before deduplicating across branches.
@@ -59,6 +72,10 @@ class AppStatus {
           .split(RegExp('[^a-z0-9]+'))
           .toSet();
       bool has(Set<String> terms) => terms.any(words.contains);
+      final branch = r.branch.toLowerCase();
+      final validation =
+          (branch.startsWith('ci/') || branch.startsWith('qa/')) &&
+          has(BuildTarget.android.keywords);
       if (!p.includesRun(r) ||
           has(const {
             'ios',
@@ -67,13 +84,9 @@ class AppStatus {
             'macos',
             'linux',
             'web',
-            'checks',
             'quality',
-            'tests',
-            'test',
             'lint',
             'review',
-            'ci',
             'diagnostics',
             'verify',
             'pages',
@@ -82,7 +95,7 @@ class AppStatus {
         continue;
       }
       if (!has(BuildTarget.android.keywords) && r.title != 'Core app') continue;
-      final branch = r.branch.toLowerCase();
+      if (!validation && has(const {'checks', 'ci', 'tests', 'test'})) continue;
       final explicitDev = has(const {
         'development',
         'dev',
@@ -91,14 +104,10 @@ class AppStatus {
         'beta',
       });
       final stable = has(const {'stable', 'production', 'prod'});
-      final lab =
-          p.id == 'trace' &&
-          path == 'history-lab.yml' &&
-          branch.startsWith('qa/');
       if (explicitDev && stable) continue;
       if (dev !=
           (explicitDev ||
-              lab ||
+              (!stable && validation) ||
               (!stable &&
                   (branch == 'unstable' ||
                       branch == 'development' ||
@@ -108,7 +117,7 @@ class AppStatus {
       }
       if (!explicitDev &&
           !stable &&
-          !lab &&
+          !validation &&
           branch.isNotEmpty &&
           !{
             'main',
@@ -137,25 +146,52 @@ class AppStatus {
     return null;
   }
 
+  bool get awaiting => label.startsWith('Build passed · Awaiting release');
   static AppStatus resolve(Library lib, Project p, bool dev) {
+    final s = lib.states[p.id]!;
+    final status = _resolve(lib, p, dev);
+    if (status.tone == AppTone.transfer ||
+        AndroidTransfer.read(lib.downloads[lib.updateKey(p, dev)]) != null) {
+      return status;
+    }
+    final cached = status.tone == AppTone.available
+        ? s.cachedReleases || s.releaseError != null
+        : s.cachedRuns || s.buildError != null;
+    if (!cached || s.checked == null) return status;
+    final stamp = s.checked!.toLocal().toString().substring(0, 16);
+    return AppStatus(
+      status.tone,
+      '${status.label} · Last synced $stamp',
+      status.run,
+    );
+  }
+
+  static AppStatus _resolve(Library lib, Project p, bool dev) {
     final s = lib.states[p.id]!;
     final data = lib.downloads[lib.updateKey(p, dev)];
     final transfer = AndroidTransfer.read(data);
     final installed =
         lib.installed[dev ? p.devPackageId ?? p.packageId : p.packageId];
     final fresh = s.releaseError == null && !s.cachedReleases;
-    final offer = fresh && p.packageId != null
+    final age = s.checked == null
+        ? null
+        : DateTime.now().difference(s.checked!);
+    final recent =
+        age != null && !age.isNegative && age < const Duration(hours: 24);
+    final offer = (fresh || recent) && p.packageId != null
         ? lib.androidOffer(p, dev, installed)
         : null;
-    final latest = fresh ? lib.compatibleReleases(p, dev).firstOrNull : null;
+    final latest = fresh || recent
+        ? lib.compatibleReleases(p, dev).firstOrNull
+        : null;
     final candidate = current(p, s, dev);
     final when = candidate?.completedAt ?? candidate?.startedAt;
     final obsolete =
         when != null &&
         latest != null &&
         latest.date.isAfter(when) &&
-        candidate?.status != BuildStatus.success;
-    final run = s.cachedRuns || s.buildError != null || obsolete
+        candidate?.status == BuildStatus.failure;
+    final run = ((s.cachedRuns || s.buildError != null) && !recent) || obsolete
         ? null
         : candidate;
     if (transfer != null) {
@@ -192,17 +228,20 @@ class AppStatus {
         run,
       );
     }
+    if (run?.status == BuildStatus.success &&
+        when != null &&
+        DateTime.now().difference(when).abs() < const Duration(hours: 24) &&
+        (fresh || recent) &&
+        (latest == null ||
+            (when.isAfter(latest.date) &&
+                candidate?.fullSha != latest.json['target_commitish'] &&
+                when.difference(latest.date) > const Duration(minutes: 5)))) {
+      return AppStatus(AppTone.neutral, 'Build passed · Awaiting release', run);
+    }
     if (!fresh || s.cachedRuns || s.buildError != null) {
       return AppStatus(
         AppTone.neutral,
         'Status unavailable · Refresh to check',
-        run,
-      );
-    }
-    if (run?.status == BuildStatus.success && latest == null) {
-      return AppStatus(
-        AppTone.neutral,
-        'Build passed · No compatible APK available',
         run,
       );
     }

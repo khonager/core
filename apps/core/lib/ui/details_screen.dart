@@ -75,7 +75,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
     dev =
         lib.updates?.operation(p.id)?.item.development ??
         widget.initialDevelopment ??
-        lib.prefersDevelopment(p);
+        AppStatus.channel(lib, p);
     lib.addListener(loadVisibleBuilds);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) initialRefresh = loadProject();
@@ -183,10 +183,8 @@ class _DetailsScreenState extends State<DetailsScreen> {
         : primaryBuild(runs, target, dev: dev);
     if (primary != null) {
       yield buildCard(primary, state);
-      if (signal != null &&
-          primary.status == BuildStatus.success &&
-          signal.label.startsWith('Build passed ·')) {
-        yield const Text('No compatible APK available for this channel.');
+      if (signal?.awaiting == true) {
+        yield const Text('Awaiting release');
       }
     } else if (runs.isNotEmpty) {
       yield Text(
