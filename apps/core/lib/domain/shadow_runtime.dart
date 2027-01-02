@@ -352,7 +352,30 @@ abstract final class ShadowRuntime {
         pixel != (digest == pixelArchive)) {
       throw const FormatException('Unexpected Shadow Strike release identity.');
     }
-    return release || pixel || protocol9 || protocol10 || protocol11 || protocol12 || protocol13 || protocol14 || protocol15 || protocol16 || release610 || release611 || release612 || release613 || release614 || release615 || release616 || release617 || release618 || release619 || release622 || release623 || release625 || release626;
+    return release ||
+        pixel ||
+        protocol9 ||
+        protocol10 ||
+        protocol11 ||
+        protocol12 ||
+        protocol13 ||
+        protocol14 ||
+        protocol15 ||
+        protocol16 ||
+        release610 ||
+        release611 ||
+        release612 ||
+        release613 ||
+        release614 ||
+        release615 ||
+        release616 ||
+        release617 ||
+        release618 ||
+        release619 ||
+        release622 ||
+        release623 ||
+        release625 ||
+        release626;
   }
 
   /// LinuxStore adds the runner separately. Other releases keep their
