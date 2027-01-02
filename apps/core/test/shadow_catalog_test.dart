@@ -25,17 +25,17 @@ class _Device extends Device {
 
 void main() {
   const id = 'shadow-strike-arena';
-  final raw = File('assets/shadow-v17.json').readAsStringSync();
+  final raw = File('assets/shadow-v18.json').readAsStringSync();
   final old = File('assets/games-v1.json').readAsStringSync();
   test(
     'Native runtime catalog is separate and pinned to one Linux release',
     () {
       final feed = GameFeed.parse(raw, shadow: true);
       expect(feed.entries.keys, [id]);
-      expect(feed.revision, 17);
+      expect(feed.revision, 18);
       final legacy = File('assets/shadow-v1.json').readAsStringSync();
       expect(() => GameFeed.parse(legacy, shadow: true), throwsFormatException);
-      expect(feed.entries[id]!.version, '0.6.16');
+      expect(feed.entries[id]!.version, '0.6.17');
       expect(feed.windows, isEmpty);
       expect(() => GameFeed.parse(raw), throwsFormatException);
       expect(() => GameFeed.parse(old, shadow: true), throwsFormatException);
@@ -43,7 +43,7 @@ void main() {
         (m) => m['channel'] = 'stable',
         (m) => m['revision'] = 1,
         (m) => m['games'][0]['id'] = 'gram',
-        (m) => m['games'][0]['version'] = '0.6.17',
+        (m) => m['games'][0]['version'] = '0.6.18',
         (m) => m['games'][0]['tag'] = 'shadow-strike-arena-0.5.10',
         (m) => m['games'][0]['sha'] = 'a' * 40,
         (m) => m['games'][0]['assets'][0]['name'] = 'game.so',
@@ -91,12 +91,12 @@ void main() {
           await shadow.refresh();
           expect(
             seen.single.url,
-            GameCatalog.endpoint.resolve('shadow-v17.json'),
+            GameCatalog.endpoint.resolve('shadow-v18.json'),
           );
           expect(seen.single.headers.containsKey('authorization'), false);
-          expect(shadow.current.entries[id]!.version, '0.6.16');
+          expect(shadow.current.entries[id]!.version, '0.6.17');
         } else {
-          expect(common.current.entries[id]!.version, isNot('0.6.16'));
+          expect(common.current.entries[id]!.version, isNot('0.6.17'));
           expect(seen, isEmpty);
         }
       }
