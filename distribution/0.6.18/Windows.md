@@ -1,14 +1,18 @@
-# Shadow Strike Arena • 0.6.17 • Linux x86_64 Development • Blade network build 0.6.0-dev3
+# Shadow Strike Arena • 0.6.18 • Windows x86_64 Development • Blade network build 0.6.0-dev3
 
-Install using a compatible Core Development build. For manual installs, unpack into a separate directory. Keep the executable, PCK, shared library, purr folder and notices together. Start ShadowStrikeArena.x86_64. On a Steam Deck you can add this executable to Steam as a non-Steam game. Physical Deck, Windows, macOS, Android and real wireless play have not been tested for this candidate.
+Install using a compatible Core Development build. For manual installs, unpack into a separate directory. Keep the executable, PCK, extension DLL, purr folder and notices together. Start ShadowStrikeArena.exe. Physical PCs and wireless networks have not been tested for this candidate.
 
-The normal game remains available. Every launch starts on Standard LAN. Watch the yellow spark for your return point in regular matches. The game reads and saves ordinary loadouts in the existing user profile. The trial ignores those loadouts during its own fights. For a completely separate profile, run from a shell in the extracted folder with `XDG_DATA_HOME="$PWD/playtest-data" ./ShadowStrikeArena.x86_64`.
+The normal game remains available. Every launch starts on Standard LAN. Watch the yellow spark for your return point in regular matches. The game reads and saves ordinary loadouts in the existing user profile. The trial ignores those loadouts during its own fights.
 
 ## Trying the Blade test
 
 Use two copies of this exact build on a trusted local network. Both players open Settings, select LAN, switch to Cheetah (Experimental) and return to the menu. Open LAN duel. One player selects Host Blade test, the second selects Join by IP and enters the host's local IPv4 address. Use UDP 32744. No account, relay, Internet matchmaking or nearby announcements. This mode uses Blade versus Blade on Sunfall Shrine with 5/5/5 stats. Use the game's normal buttons. To play another round, return to the main menu and host again. Use standard LAN in the Blade menu to return to the regular multiplayer mode, which offers all five weapons, custom builds, discovery and rematches on UDP 32742.
 
 Cheetah predicts movement and ordinary impacts and can visibly correct them. A short press can arrive late, especially over a poor link. Scores, knockouts and wins use confirmed results. If updates stop, watch for WAITING FOR LINK, SYNCING and a brief RESUME countdown. The host pauses the fight on a sustained gap. Both players reconnect to the same paused position before control resumes. This covers brief interruptions during a live session. After a timeout, return to the menu and host a new match. A disconnect can still interrupt a match. Prefer Standard for normal play while testing is underway.
+
+## Switchback
+
+Whip has a grounded throw. Press Down + Heavy on the same floor. Hold back through the catch to toss behind you, or let go to throw forward. A ready Dodge slips the loop. Coil checks up close, Flick reaches inside and a full Thunder steps into a farther snap.
 
 ## Return stroke
 
@@ -48,7 +52,7 @@ Pick any of the five weapons. Press View or C to start Position lab and cycle th
 
 Time a guard just before impact to recover sooner and answer pressure. An early guard still protects you and gives the opponent time to step away.
 
-Standard LAN starts by default. Both players need Standard LAN protocol 18. Use Standard for all five positional movesets. The separate experimental Cheetah test retains its classic Blade moves, three-second shadow and network build 0.6.0-dev3.
+Standard LAN starts by default. Both players need Standard LAN protocol 19. Use Standard for all five positional movesets. The separate experimental Cheetah test retains its classic Blade moves, three-second shadow and network build 0.6.0-dev3.
 
 ## Nunchucks attacks
 
