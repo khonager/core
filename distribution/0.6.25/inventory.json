@@ -1,8 +1,8 @@
 {
-  "original": "f5ecd27f24c2c8c602c19c9e90f2ea8788703eee97425b753248ed806b5d9e82",
-  "current": "8e80b924cac5c6ea8897a0077325ace4af1647186ac0182838a6b0a66af078c1",
-  "delta": "75e2970ca4b9dfa3abce8f3ccd0c74bb5e68d74af41a82adae5f880342181c91",
-  "bytes": 17176732,
+  "original": "8e80b924cac5c6ea8897a0077325ace4af1647186ac0182838a6b0a66af078c1",
+  "current": "d37045094a6974c819816b17b42f321d1d11b652931d669b0941485ad5bbaab1",
+  "delta": "5ec15b1875c92e14f4766940f25a8ed7c0ac3cbf81a6a8cee418194f33fbae76",
+  "bytes": 17277588,
   "files": {
     "ShadowStrikeArena-Linux/AUDIO.md": {
       "size": 2943,
@@ -29,16 +29,16 @@
       "sha256": "5b9321a4298cfeb6b34354164a1c3afc3db114569984c502b9b35d988fd58c57"
     },
     "ShadowStrikeArena-Linux/PLAY.md": {
-      "size": 9617,
-      "sha256": "2adad980b83e544bfd719caeccf8508dba6f97767563c719c65f525067b8b7b7"
+      "size": 9951,
+      "sha256": "b366b70e524a01dd82a1f1c1b8a86d801d405d1905730e23b12b5f40f81528b4"
     },
     "ShadowStrikeArena-Linux/PurrNotices.txt": {
       "size": 179151,
       "sha256": "85d03fcd8bcfac51244cdd292e46574fef2836b8c1109662619bea2fccd4bae1"
     },
     "ShadowStrikeArena-Linux/ShadowStrikeArena.pck": {
-      "size": 17176732,
-      "sha256": "8e80b924cac5c6ea8897a0077325ace4af1647186ac0182838a6b0a66af078c1"
+      "size": 17277588,
+      "sha256": "d37045094a6974c819816b17b42f321d1d11b652931d669b0941485ad5bbaab1"
     },
     "ShadowStrikeArena-Linux/ShadowStrikeArena.x86_64": {
       "size": 75827976,
@@ -93,8 +93,8 @@
       "sha256": "5b9321a4298cfeb6b34354164a1c3afc3db114569984c502b9b35d988fd58c57"
     },
     "ShadowStrikeArena-Windows/PLAY.md": {
-      "size": 9368,
-      "sha256": "05b698c853737ed0355366fe7ea543ee3c9ac8b4cd97d2da0a0704c8bdeaf685"
+      "size": 9702,
+      "sha256": "3ac200fca05c6fe5b81bc3b81ee64a04b73cc989241d2a5ef86f3534f5d03b75"
     },
     "ShadowStrikeArena-Windows/PurrNotices.txt": {
       "size": 216375,
@@ -105,8 +105,8 @@
       "sha256": "582330ed96d4981bc408e6db5cf2c46033c5e46c43254f229a6ab1ee1711f9eb"
     },
     "ShadowStrikeArena-Windows/ShadowStrikeArena.pck": {
-      "size": 17176732,
-      "sha256": "8e80b924cac5c6ea8897a0077325ace4af1647186ac0182838a6b0a66af078c1"
+      "size": 17277588,
+      "sha256": "d37045094a6974c819816b17b42f321d1d11b652931d669b0941485ad5bbaab1"
     },
     "ShadowStrikeArena-Windows/purr/game.dll": {
       "size": 1932288,
